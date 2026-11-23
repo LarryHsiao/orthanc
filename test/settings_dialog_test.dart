@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/link_preview_card.dart';
+import 'package:orthanc/link_preview_sample.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/settings_dialog.dart';
 import 'package:orthanc/settings_validation.dart';
@@ -296,6 +298,49 @@ void main() {
 
       final checkbox = tester.widget<CheckboxListTile>(linkPreviewCheckbox);
       expect(checkbox.value, expected);
+    });
+
+    double sampleOpacity(WidgetTester tester) => tester
+        .widget<Opacity>(
+          find.ancestor(
+            of: find.byKey(LinkPreviewCard.cardKey),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+
+    testWidgets('the sample card is shown greyed out while the box is off', (
+      tester,
+    ) async {
+      final expected = LinkPreviewSample.disabledOpacity;
+
+      await pumpDialog(tester);
+
+      await tester.ensureVisible(find.byKey(LinkPreviewCard.cardKey));
+      expect(find.byKey(LinkPreviewCard.cardKey), findsOneWidget);
+      expect(sampleOpacity(tester), expected);
+    });
+
+    testWidgets('ticking the box brings the sample card to full strength', (
+      tester,
+    ) async {
+      const expected = 1.0;
+
+      await pumpDialog(tester);
+      await tickLinkPreview(tester);
+
+      expect(sampleOpacity(tester), expected);
+    });
+
+    testWidgets('the sample card sits below the "Only" note', (tester) async {
+      await pumpDialog(tester);
+
+      final noteTop = tester.getTopLeft(find.textContaining('"Never" wins')).dy;
+      final expectedBelow = true;
+
+      final cardTop = tester.getTopLeft(find.byKey(LinkPreviewCard.cardKey)).dy;
+
+      expect(cardTop > noteTop, expectedBelow);
     });
 
     testWidgets('the checkbox is prefilled when the setting is on', (

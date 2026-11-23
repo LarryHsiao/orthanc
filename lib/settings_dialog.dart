@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'link_preview_sample.dart';
 import 'settings.dart';
 import 'settings_store.dart';
 import 'settings_validation.dart';
@@ -311,6 +312,18 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         'An empty "Only" list means any link not excluded above. '
         '"Never" wins over "Only".',
         style: caption,
+      ),
+      const SizedBox(height: 12),
+      const Text('Preview sample'),
+      const SizedBox(height: 4),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: LinkPreviewSample(
+          enabled: _linkPreviewEnabled,
+          scheme: _colorScheme,
+          fontFamily: terminalFontFamilyName(_fontFamily),
+          fontSize: _displayedFontSize,
+        ),
       ),
     ];
   }
