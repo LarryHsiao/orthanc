@@ -12,9 +12,9 @@
             <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.8.0/orthanc.dmg" sparkle:edSignature="sdsadxZDOtpa6fOBlBEv5Ooys/BjSgiwPiQnXS4eoCKQNo72vcbFMeZKnUlYSikiAwTci5gwBtu9OehcR4poCg==" sparkle:os="macos" length="22609454" type="application/octet-stream" />
         </item>
         <item>
-            <title>Version 1.8.0</title>
-            <pubDate>Mon, 16 Nov 2026 21:38:33 +0000</pubDate>
-            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.8.0/orthanc-setup-1.8.0.exe" sparkle:dsaSignature="MDwCHCfUR4sMNShJe3Es+5szFCY/AaLB4arkuSMHPyQCHAUiJOttRP1zohylFPEc/BUSlFazjzk6lvDhLD0=" sparkle:version="1.8.0+34" sparkle:os="windows" length="11472920" type="application/octet-stream" />
+            <title>Version 1.9.0</title>
+            <pubDate>Mon, 30 Nov 2026 06:25:17 +0000</pubDate>
+            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.9.0/orthanc-setup-1.9.0.exe" sparkle:dsaSignature="MDwCHE17POyhepKKbBlR/a+cGyYcHwkxMMXOHLU7Pb4CHBaTPmSQe1mQ81ujaN00wag+DkuWUzHOaKRWeCA=" sparkle:version="1.9.0+35" sparkle:os="windows" length="11541992" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
