@@ -196,7 +196,8 @@ class LinkPreviewLoadingCard extends StatelessWidget {
   }
 }
 
-/// One link's card: the site, the page's title and summary, and the link.
+/// One link's card: the site, the page's title, facts and summary, and the
+/// link.
 class LinkPreviewCard extends StatelessWidget {
   const LinkPreviewCard({
     super.key,
@@ -250,16 +251,20 @@ class LinkPreviewCard extends StatelessWidget {
     );
   }
 
-  /// The site, the title, the summary when there is one, and the link.
+  /// The site, the title, the facts and summary when there are any, and the
+  /// link.
   Widget _text(TextStyle base, TextStyle secondary) {
     final preview = hovered.preview;
     final description = preview.description;
+    final details = preview.details;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _line(preview.siteName, secondary),
         _line(preview.title, base.copyWith(fontWeight: FontWeight.bold)),
+        // Two lines, so a long status does not push the assignee off the card.
+        if (details != null) _line(details, base, maxLines: 2),
         if (description != null)
           _line(description, base, maxLines: descriptionLines),
         _line(hovered.url.toString(), secondary),

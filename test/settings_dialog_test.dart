@@ -1,7 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/jira_draft.dart';
+import 'package:orthanc/jira_section.dart';
+import 'package:orthanc/jira_tickets.dart';
+import 'package:orthanc/jira_tokens.dart';
+import 'package:orthanc/link_preview.dart';
 import 'package:orthanc/link_preview_card.dart';
 import 'package:orthanc/link_preview_sample.dart';
 import 'package:orthanc/settings.dart';
@@ -9,6 +16,10 @@ import 'package:orthanc/settings_dialog.dart';
 import 'package:orthanc/settings_validation.dart';
 import 'package:orthanc/terminal_font_families.dart';
 import 'package:orthanc/terminal_preview.dart';
+
+import 'jira_fakes.dart';
+
+const _card = LinkPreview(siteName: 'ABC-1', title: 'unused');
 
 void main() {
   late Directory tempDir;
@@ -40,6 +51,8 @@ void main() {
     bool Function(String)? exists,
     String version = '1.1.4',
     Future<void> Function(bool)? setLaunchAtLogin,
+    JiraTokens? jiraTokens,
+    JiraTickets? jiraTickets,
   }) async {
     final settings = ValueNotifier(initial);
     final file = File('${tempDir.path}/settings.json');
@@ -55,6 +68,8 @@ void main() {
               detectedDefault: 'cmd.exe',
               version: version,
               setLaunchAtLogin: setLaunchAtLogin ?? (_) async {},
+              jiraTokens: jiraTokens ?? FakeJiraTokens(),
+              jiraTickets: jiraTickets ?? FakeJiraTickets(_card),
             ),
             child: const Text('open'),
           ),
@@ -851,4 +866,329 @@ void main() {
       },
     );
   });
+
+  group('Jira', () {
+    const configured = Settings(
+      linkPreviewEnabled: true,
+      jiraSite: 'https://team.atlassian.net',
+      jiraEmail: 'me@example.com',
+    );
+    final siteField = find.byKey(JiraSection.siteKey);
+    final emailField = find.byKey(JiraSection.emailKey);
+    final tokenField = find.byKey(JiraSection.tokenKey);
+
+    Future<void> press(WidgetTester tester, String button) async {
+      final target = find.widgetWithText(TextButton, button);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> type(WidgetTester tester, Finder field, String text) async {
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('saving something else keeps the site and email', (
+      tester,
+    ) async {
+      final settings = await pumpDialog(tester, initial: configured);
+
+      await press(tester, 'Save');
+
+      expect(settings.value.jiraSite, configured.jiraSite);
+      expect(settings.value.jiraEmail, configured.jiraEmail);
+    });
+
+    testWidgets('Save stores the token apart from the settings file', (
+      tester,
+    ) async {
+      final tokens = FakeJiraTokens();
+      final settings = await pumpDialog(
+        tester,
+        initial: const Settings(linkPreviewEnabled: true),
+        jiraTokens: tokens,
+      );
+
+      await type(tester, siteField, 'team.atlassian.net');
+      await type(tester, emailField, 'me@example.com');
+      await type(tester, tokenField, ' secret ');
+      await press(tester, 'Save');
+
+      expect(tokens.saved, {'team.atlassian.net': 'secret'});
+      expect(settings.value.jiraSite, 'https://team.atlassian.net');
+      final written = File('${tempDir.path}/settings.json').readAsStringSync();
+      expect(written, isNot(contains('secret')));
+    });
+
+    testWidgets('a saved token is announced but never shown', (tester) async {
+      final tokens = FakeJiraTokens({'team.atlassian.net': 'secret'});
+
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      final field = tester.widget<TextField>(tokenField);
+      expect(field.controller!.text, isEmpty);
+      expect(field.obscureText, isTrue);
+      expect(field.decoration!.hintText, 'saved — type to replace');
+    });
+
+    testWidgets('Remove then Save deletes the token and the fields', (
+      tester,
+    ) async {
+      final tokens = FakeJiraTokens({'team.atlassian.net': 'secret'});
+      final settings = await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: tokens,
+      );
+
+      await press(tester, 'Remove');
+      await press(tester, 'Save');
+
+      expect(tokens.saved, isEmpty);
+      expect(settings.value.jiraSite, isNull);
+      expect(settings.value.jiraEmail, isNull);
+    });
+
+    testWidgets('Remove then Cancel keeps the token', (tester) async {
+      final tokens = FakeJiraTokens({'team.atlassian.net': 'secret'});
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      await press(tester, 'Remove');
+      await press(tester, 'Cancel');
+
+      expect(tokens.saved, {'team.atlassian.net': 'secret'});
+    });
+
+    testWidgets('moving to another site drops the old token', (tester) async {
+      final tokens = FakeJiraTokens({'team.atlassian.net': 'secret'});
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      await type(tester, siteField, 'other.atlassian.net');
+      await press(tester, 'Save');
+
+      expect(tokens.saved, isEmpty);
+    });
+
+    testWidgets('an http address blocks Save', (tester) async {
+      await pumpDialog(tester, initial: configured);
+
+      await type(tester, siteField, 'http://team.atlassian.net');
+
+      final save = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Save'),
+      );
+      expect(save.onPressed, isNull);
+      expect(find.text('Enter an https address.'), findsOneWidget);
+    });
+
+    testWidgets('Test connection uses the saved token and names the user', (
+      tester,
+    ) async {
+      final tickets = FakeJiraTickets(_card);
+      await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: FakeJiraTokens({'team.atlassian.net': 'secret'}),
+        jiraTickets: tickets,
+      );
+
+      await press(tester, 'Test connection');
+
+      expect(tickets.asked, [
+        'team.atlassian.net myself me@example.com secret',
+      ]);
+      expect(find.text('${jiraConnectedPrefix}A. Chen'), findsOneWidget);
+    });
+
+    testWidgets('Test connection reports a refused token', (tester) async {
+      final tickets = FakeJiraTickets(
+        _card,
+        check: (name: null, problem: jiraSignInMessage),
+      );
+      await pumpDialog(tester, initial: configured, jiraTickets: tickets);
+
+      await type(tester, tokenField, 'wrong');
+      await press(tester, 'Test connection');
+
+      expect(find.text(jiraSettingsSignInMessage), findsOneWidget);
+    });
+
+    testWidgets('Test connection asks for a token when there is none', (
+      tester,
+    ) async {
+      await pumpDialog(tester, initial: configured);
+
+      await press(tester, 'Test connection');
+
+      expect(find.text(jiraNoTokenMessage), findsOneWidget);
+    });
+
+    testWidgets('a keychain refusal keeps the dialog open and says so', (
+      tester,
+    ) async {
+      final settings = await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: _RefusingTokens(),
+      );
+
+      await type(tester, tokenField, 'secret');
+      await press(tester, 'Save');
+
+      expect(
+        find.text('Could not update the token in the system keychain.'),
+        findsOneWidget,
+      );
+      expect(settings.value, same(configured));
+    });
+
+    TextButton button(WidgetTester tester, String label) =>
+        tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+
+    testWidgets('an unusable address with preview off keeps the token', (
+      tester,
+    ) async {
+      const expected = {'team.atlassian.net': 'secret'};
+      final tokens = FakeJiraTokens(expected);
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      await type(tester, siteField, 'http://x');
+      await tester.ensureVisible(linkPreviewCheckbox);
+      await tester.tap(linkPreviewCheckbox);
+      await tester.pumpAndSettle();
+      await press(tester, 'Save');
+
+      expect(tokens.saved, expected);
+    });
+
+    testWidgets('a failed write on a new site keeps the old token', (
+      tester,
+    ) async {
+      const expected = {'team.atlassian.net': 'secret'};
+      final tokens = _RefusingTokens(expected);
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      await type(tester, siteField, 'other.atlassian.net');
+      await type(tester, tokenField, 'fresh');
+      await press(tester, 'Save');
+
+      expect(tokens.saved, expected);
+    });
+
+    testWidgets('typing again after Remove takes the removal back', (
+      tester,
+    ) async {
+      const expected = {'team.atlassian.net': 'secret'};
+      final tokens = FakeJiraTokens(expected);
+      await pumpDialog(tester, initial: configured, jiraTokens: tokens);
+
+      await press(tester, 'Remove');
+      await type(tester, siteField, 'team.atlassian.net');
+      await type(tester, emailField, 'me@example.com');
+      final hint = tester.widget<TextField>(tokenField).decoration!.hintText;
+      await press(tester, 'Save');
+
+      expect(hint, 'saved — type to replace');
+      expect(tokens.saved, expected);
+    });
+
+    testWidgets('nothing can dismiss or alter a save under way', (
+      tester,
+    ) async {
+      const expected = 'https://team.atlassian.net';
+      final tokens = _SlowTokens();
+      final settings = await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: tokens,
+      );
+
+      await type(tester, tokenField, 'secret');
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await tester.pump();
+      expect(button(tester, 'Cancel').onPressed, isNull);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      await tester.enterText(siteField, 'other.atlassian.net');
+      tokens.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(settings.value.jiraSite, expected);
+      expect(find.text('Settings'), findsNothing);
+    });
+
+    testWidgets('a test answering after an edit is dropped', (tester) async {
+      final tickets = _SlowTickets();
+      await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: FakeJiraTokens({'team.atlassian.net': 'secret'}),
+        jiraTickets: tickets,
+      );
+
+      await press(tester, 'Test connection');
+      await type(tester, emailField, 'else@example.com');
+      tickets.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(jiraConnectedPrefix), findsNothing);
+    });
+
+    testWidgets('a failed delete keeps the dialog open and says so', (
+      tester,
+    ) async {
+      const expected = 'Could not update the token in the system keychain.';
+      final settings = await pumpDialog(
+        tester,
+        initial: configured,
+        jiraTokens: _UndeletableTokens(),
+      );
+
+      await press(tester, 'Remove');
+      await press(tester, 'Save');
+
+      expect(find.text(expected), findsOneWidget);
+      expect(settings.value, same(configured));
+    });
+  });
+}
+
+class _SlowTickets extends FakeJiraTickets {
+  _SlowTickets() : super(_card);
+
+  final gate = Completer<void>();
+
+  @override
+  Future<JiraSignIn> signIn(Uri site, JiraAccount account) async {
+    await gate.future;
+    return super.signIn(site, account);
+  }
+}
+
+class _UndeletableTokens extends FakeJiraTokens {
+  @override
+  Future<void> delete(String host) async =>
+      throw PlatformException(code: 'denied');
+}
+
+class _SlowTokens extends FakeJiraTokens {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> write(String host, String token) async {
+    await gate.future;
+    await super.write(host, token);
+  }
+}
+
+class _RefusingTokens extends FakeJiraTokens {
+  _RefusingTokens([super.saved]);
+
+  @override
+  Future<void> write(String host, String token) async =>
+      throw PlatformException(code: 'denied');
 }

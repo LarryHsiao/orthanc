@@ -56,6 +56,18 @@ Everything since Milestone 1 has been ordinary feature work.
   out. A page is read up to 256 KB within 3 seconds; a picture must be PNG,
   JPEG, GIF or WebP up to 1 MB. A page in a character set other than UTF-8 or
   Latin-1 may show garbled text.
+- **Jira ticket cards.** With link previews on and Jira set up in Settings, a
+  link to `https://<your-site>/browse/KEY-123` shows the ticket instead: key,
+  type, title, status, priority, assignee and the start of its description,
+  asked of Jira Cloud's REST API. A ticket key that is not a link, and Jira
+  Server or Data Center, are not covered. Answers are reused for 60 seconds,
+  and the Never and Only lists apply to ticket links too. To set it up, make an
+  [API token](https://id.atlassian.com/manage-profile/security/api-tokens)
+  (the plain kind, not "with scopes"), then enter the site URL, your email and
+  the token in Settings; **Test connection** checks them. The token is kept in
+  the macOS Keychain or by Windows' secure storage, never in `settings.json`,
+  is filed by site host, and is sent only over https to that site — a redirect
+  is not followed.
 - **A focus you can see.** The focused pane carries a dimmed accent bar and
   border; a pane that finishes a burst of activity while unfocused fills its
   bar and frames its body in a dimmed palette-yellow until it is looked at,
@@ -177,12 +189,20 @@ Around those two:
   hand so each hop can be vetted.
 - `lib/link_preview_source.dart` — ties the user's Never and Only lists to
   that fetcher, so the page, each redirect and the picture all face them.
+- `lib/jira_tickets.dart` — asks a Jira site for a ticket, or who a token
+  signs in as, and reuses a ticket for 60 seconds.
+- `lib/jira_tokens.dart` — keeps each site's API token in the operating
+  system's secure storage.
+- `lib/jira_link.dart` — decides whether a hovered link is a ticket Jira can
+  be asked about.
+- `lib/jira_draft.dart`, `lib/jira_section.dart` — the Jira fields in Settings:
+  what is being edited, and how it is drawn.
 - `lib/link_preview_hover.dart` — decides when a resting pointer earns a
   card, and drops any answer the pointer has since left behind.
 - `lib/link_preview_card.dart` — the card and its loading line, and where
   they sit beside the link: below it, above it near the pane's bottom edge.
 
-Fourteen files hold pure decisions with no I/O, which is why they carry the
+Fifteen files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
 
 - `lib/shell_command.dart` — resolves the shell's absolute path per platform,
@@ -216,6 +236,8 @@ bulk of the tests:
   the screen, snapped to its top edge.
 - `lib/link_preview.dart` — reads a page's Open Graph facts out of its HTML
   by regex, falling back from `og:*` to `twitter:*` to the plain tags.
+- `lib/jira_ticket.dart` — which links are tickets on the configured site, and
+  the card an issue's JSON makes.
 - `lib/link_preview_policy.dart` — whether a link may be previewed at all,
   from the switch and the Never and Only lists; a line that is not a valid
   regex fails closed.
@@ -228,7 +250,8 @@ check; `pubspec.yaml` requires Dart `^3.10.7` at minimum.
 
 - **Windows** — Visual Studio 2022 with the *"Desktop development with C++"*
   workload. Flutter's Windows target builds native C++; the workload is not
-  optional, and Build Tools alone will not do.
+  optional, and Build Tools alone will not do. Add the **C++ ATL** component
+  too: `flutter_secure_storage` does not compile without it.
 - **macOS** — Xcode with its command-line tools.
 - **Both** — run `flutter doctor` first and clear anything it flags for your
   platform. Android and web toolchains are irrelevant here.
@@ -276,7 +299,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-793 tests across 57 files, 10 of them macOS-only and skipped elsewhere. The
+851 tests across 63 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and

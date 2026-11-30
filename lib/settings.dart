@@ -55,6 +55,8 @@ class Settings {
     this.linkPreviewEnabled = false,
     this.linkPreviewNever = defaultLinkPreviewNever,
     this.linkPreviewOnly = const [],
+    this.jiraSite,
+    this.jiraEmail,
   });
 
   final String? executablePath;
@@ -78,6 +80,14 @@ class Settings {
   /// Regex patterns, matched against the full URL. When non-empty, only a
   /// URL matching at least one is previewed; empty means "any".
   final List<String> linkPreviewOnly;
+
+  /// The Jira Cloud site whose ticket links preview as tickets, as an https
+  /// origin, or null when none is set up.
+  final String? jiraSite;
+
+  /// The account asked as. Its API token is not a setting: the operating
+  /// system keeps it — see [JiraTokens].
+  final String? jiraEmail;
 }
 
 /// A blank path means "use the default" — normalized to null wherever a
@@ -98,6 +108,8 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'linkPreviewEnabled': settings.linkPreviewEnabled,
     'linkPreviewNever': settings.linkPreviewNever,
     'linkPreviewOnly': settings.linkPreviewOnly,
+    'jiraSite': settings.jiraSite,
+    'jiraEmail': settings.jiraEmail,
   };
 }
 
@@ -115,6 +127,8 @@ Settings settingsFromJson(Map<String, dynamic> json) {
       fallback: defaultLinkPreviewNever,
     ),
     linkPreviewOnly: _patternList(json['linkPreviewOnly'], fallback: const []),
+    jiraSite: json['jiraSite'] as String?,
+    jiraEmail: json['jiraEmail'] as String?,
   );
 }
 

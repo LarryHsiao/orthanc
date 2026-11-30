@@ -23,7 +23,9 @@ Settings reconcileSettings({
       current.historyLines != next.historyLines ||
       current.linkPreviewEnabled != next.linkPreviewEnabled ||
       !listEquals(current.linkPreviewNever, next.linkPreviewNever) ||
-      !listEquals(current.linkPreviewOnly, next.linkPreviewOnly);
+      !listEquals(current.linkPreviewOnly, next.linkPreviewOnly) ||
+      current.jiraSite != next.jiraSite ||
+      current.jiraEmail != next.jiraEmail;
   return changed ? next : current;
 }
 

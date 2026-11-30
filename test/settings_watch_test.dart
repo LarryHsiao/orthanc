@@ -44,6 +44,19 @@ void main() {
     expect(result, same(next));
   });
 
+  for (final next in [
+    const Settings(jiraSite: 'https://team.atlassian.net'),
+    const Settings(jiraEmail: 'me@example.com'),
+  ]) {
+    test('returns next when a Jira field differs (${next.jiraEmail})', () {
+      const current = Settings();
+
+      final result = reconcileSettings(current: current, next: next);
+
+      expect(result, same(next));
+    });
+  }
+
   test('returns next when historyLines differs', () {
     const current = Settings(historyLines: 10000);
     const next = Settings(historyLines: 50000);

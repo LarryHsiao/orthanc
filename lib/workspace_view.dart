@@ -11,6 +11,9 @@ import 'package:path/path.dart' as p;
 import 'handoff_endpoint.dart';
 import 'handoff_offer.dart';
 import 'layout_node.dart';
+import 'jira_link.dart';
+import 'jira_tickets.dart';
+import 'jira_tokens.dart';
 import 'link_preview_fetch.dart';
 import 'link_preview_source.dart';
 import 'new_instance.dart';
@@ -109,6 +112,10 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   // One fetcher for the whole window, so a link's answer is cached across
   // every pane rather than fetched again by each.
   final _linkPreviewFetcher = LinkPreviewFetcher();
+  final _jiraLink = JiraLink(
+    tickets: JiraTickets(),
+    tokens: const KeychainJiraTokens(),
+  );
   late Workspace workspace;
   final _boundsKey = GlobalKey();
   String? _dragSourceId;
@@ -579,6 +586,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
                 linkPreview: LinkPreviewSource.forSettings(
                   settings,
                   _linkPreviewFetcher,
+                  jira: _jiraLink,
                 ),
                 onFocus: _onPaneFocus,
                 onKeyEvent: _onKey,

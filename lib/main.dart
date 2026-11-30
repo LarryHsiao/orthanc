@@ -11,6 +11,8 @@ import 'package:path_provider/path_provider.dart';
 import 'app_root.dart';
 import 'handoff_endpoint.dart';
 import 'home_directory.dart';
+import 'jira_tickets.dart';
+import 'jira_tokens.dart';
 import 'launch_at_login.dart';
 import 'new_instance.dart';
 import 'quake_geometry_store.dart';
@@ -166,6 +168,8 @@ class _OrthancAppState extends State<OrthancApp> {
     if (!context.mounted) return;
     showSettingsDialog(
       context,
+      jiraTokens: const KeychainJiraTokens(),
+      jiraTickets: JiraTickets(),
       settings: widget.settings,
       file: widget.settingsFile,
       exists: (path) => File(path).existsSync(),

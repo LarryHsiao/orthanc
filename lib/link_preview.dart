@@ -5,6 +5,7 @@ class LinkPreview {
   const LinkPreview({
     required this.siteName,
     required this.title,
+    this.details,
     this.description,
     this.imageUrl,
     this.imageBytes,
@@ -12,6 +13,9 @@ class LinkPreview {
 
   final String siteName;
   final String title;
+
+  /// A line of short facts under the title — a ticket's status and owner.
+  final String? details;
   final String? description;
 
   /// Absolute http(s) URL of the card image, or null when the page names none.
@@ -26,6 +30,7 @@ class LinkPreview {
   LinkPreview withImageBytes(Uint8List? bytes) => LinkPreview(
     siteName: siteName,
     title: title,
+    details: details,
     description: description,
     imageUrl: imageUrl,
     imageBytes: bytes,
@@ -36,6 +41,7 @@ class LinkPreview {
       other is LinkPreview &&
       other.siteName == siteName &&
       other.title == title &&
+      other.details == details &&
       other.description == description &&
       other.imageUrl == imageUrl &&
       _sameBytes(other.imageBytes, imageBytes);
@@ -44,6 +50,7 @@ class LinkPreview {
   int get hashCode => Object.hash(
     siteName,
     title,
+    details,
     description,
     imageUrl,
     imageBytes?.length,

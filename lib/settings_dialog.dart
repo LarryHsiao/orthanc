@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'jira_draft.dart';
+import 'jira_section.dart';
+import 'jira_tickets.dart';
+import 'jira_tokens.dart';
 import 'link_preview_sample.dart';
 import 'settings.dart';
 import 'settings_store.dart';
@@ -20,6 +24,8 @@ Future<void> showSettingsDialog(
   required String detectedDefault,
   required String version,
   required Future<void> Function(bool enabled) setLaunchAtLogin,
+  required JiraTokens jiraTokens,
+  required JiraTickets jiraTickets,
 }) {
   return showDialog(
     context: context,
@@ -30,6 +36,8 @@ Future<void> showSettingsDialog(
       detectedDefault: detectedDefault,
       version: version,
       setLaunchAtLogin: setLaunchAtLogin,
+      jiraTokens: jiraTokens,
+      jiraTickets: jiraTickets,
     ),
   );
 }
@@ -42,6 +50,8 @@ class _SettingsDialog extends StatefulWidget {
     required this.detectedDefault,
     required this.version,
     required this.setLaunchAtLogin,
+    required this.jiraTokens,
+    required this.jiraTickets,
   });
 
   final ValueNotifier<Settings> settings;
@@ -50,6 +60,8 @@ class _SettingsDialog extends StatefulWidget {
   final String detectedDefault;
   final String version;
   final Future<void> Function(bool enabled) setLaunchAtLogin;
+  final JiraTokens jiraTokens;
+  final JiraTickets jiraTickets;
 
   @override
   State<_SettingsDialog> createState() => _SettingsDialogState();
@@ -78,6 +90,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   late var _fontFamily = widget.settings.value.fontFamily;
   late var _fontSize = widget.settings.value.fontSize;
   late var _startQuakeAtLogin = widget.settings.value.startQuakeAtLogin;
+  late final _jira = JiraDraft(
+    site: widget.settings.value.jiraSite,
+    email: widget.settings.value.jiraEmail,
+    tokens: widget.jiraTokens,
+    tickets: widget.jiraTickets,
+  );
+  bool _saving = false;
+  String? _saveError;
 
   @override
   void initState() {
@@ -86,6 +106,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
     _historyLinesController.addListener(() => setState(() {}));
     _neverController.addListener(() => setState(() {}));
     _onlyController.addListener(() => setState(() {}));
+    _jira.addListener(() => setState(() {}));
   }
 
   @override
@@ -94,6 +115,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
     _historyLinesController.dispose();
     _neverController.dispose();
     _onlyController.dispose();
+    _jira.dispose();
     super.dispose();
   }
 
@@ -113,7 +135,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       _valid &&
       _historyLines != null &&
       _neverError == null &&
-      _onlyError == null;
+      _onlyError == null &&
+      !(_linkPreviewEnabled && _jira.siteInvalid) &&
+      !_saving;
 
   double get _displayedFontSize =>
       clampFontSize(_fontSize ?? defaultTerminalFontSize).roundToDouble();
@@ -123,126 +147,136 @@ class _SettingsDialogState extends State<_SettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Nothing may dismiss the dialog while a save is under way.
+    return PopScope(canPop: !_saving, child: _dialog(context));
+  }
+
+  Widget _dialog(BuildContext context) {
     return AlertDialog(
       title: const Text('Settings'),
       content: SizedBox(
         width: 380,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Startup executable path'),
-              const SizedBox(height: 4),
-              TextField(
-                key: _executablePathFieldKey,
-                controller: _controller,
-                decoration: InputDecoration(
-                  hintText: 'default: ${widget.detectedDefault} (detected)',
-                  errorText: _valid
-                      ? null
-                      : 'No file exists at this path — the old value is kept.',
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text('Scrollback history (lines)'),
-              const SizedBox(height: 4),
-              TextField(
-                key: _historyLinesFieldKey,
-                controller: _historyLinesController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  hintText: 'default: $defaultHistoryLines',
-                  errorText: _historyLines != null
-                      ? null
-                      : 'Enter a whole number between $minHistoryLines and '
-                            '$maxHistoryLines.',
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text('Terminal color scheme'),
-              const SizedBox(height: 4),
-              DropdownButton<TerminalColorScheme>(
-                value: _colorScheme,
-                isExpanded: true,
-                onChanged: (scheme) =>
-                    setState(() => _colorScheme = scheme ?? _colorScheme),
-                items: [
-                  for (final scheme in TerminalColorScheme.values)
-                    DropdownMenuItem(
-                      value: scheme,
-                      child: Text(terminalColorSchemeLabel(scheme)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Text('Terminal font'),
-              const SizedBox(height: 4),
-              DropdownButton<TerminalFontFamily>(
-                value: _fontFamily,
-                isExpanded: true,
-                onChanged: (family) =>
-                    setState(() => _fontFamily = family ?? _fontFamily),
-                items: [
-                  for (final family in TerminalFontFamily.values)
-                    DropdownMenuItem(
-                      value: family,
-                      child: Text(terminalFontFamilyLabel(family)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove),
-                        onPressed: _displayedFontSize <= minTerminalFontSize
-                            ? null
-                            : _decrementFontSize,
-                      ),
-                      Text('${_displayedFontSize.round()}'),
-                      IconButton(
-                        icon: const Icon(Icons.add),
-                        onPressed: _displayedFontSize >= maxTerminalFontSize
-                            ? null
-                            : _incrementFontSize,
-                      ),
-                    ],
+        child: _withSaveError(
+          context,
+          SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Startup executable path'),
+                const SizedBox(height: 4),
+                TextField(
+                  key: _executablePathFieldKey,
+                  controller: _controller,
+                  decoration: InputDecoration(
+                    hintText: 'default: ${widget.detectedDefault} (detected)',
+                    errorText: _valid
+                        ? null
+                        : 'No file exists at this path — the old value is kept.',
                   ),
-                  TextButton(
-                    onPressed: _fontIsDefault ? null : _resetFont,
-                    child: const Text('Reset font'),
+                ),
+                const SizedBox(height: 16),
+                const Text('Scrollback history (lines)'),
+                const SizedBox(height: 4),
+                TextField(
+                  key: _historyLinesFieldKey,
+                  controller: _historyLinesController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    hintText: 'default: $defaultHistoryLines',
+                    errorText: _historyLines != null
+                        ? null
+                        : 'Enter a whole number between $minHistoryLines and '
+                              '$maxHistoryLines.',
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TerminalPreview(
-                scheme: _colorScheme,
-                fontFamily: terminalFontFamilyName(_fontFamily),
-                fontSize: _displayedFontSize,
-              ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                value: _startQuakeAtLogin,
-                onChanged: (checked) =>
-                    setState(() => _startQuakeAtLogin = checked ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Start quake mode at login'),
-              ),
-              const Divider(height: 24),
-              ..._linkPreviewSection(context),
-              const SizedBox(height: 8),
-              Text(
-                'v${widget.version}',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey),
-              ),
-            ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Terminal color scheme'),
+                const SizedBox(height: 4),
+                DropdownButton<TerminalColorScheme>(
+                  value: _colorScheme,
+                  isExpanded: true,
+                  onChanged: (scheme) =>
+                      setState(() => _colorScheme = scheme ?? _colorScheme),
+                  items: [
+                    for (final scheme in TerminalColorScheme.values)
+                      DropdownMenuItem(
+                        value: scheme,
+                        child: Text(terminalColorSchemeLabel(scheme)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Terminal font'),
+                const SizedBox(height: 4),
+                DropdownButton<TerminalFontFamily>(
+                  value: _fontFamily,
+                  isExpanded: true,
+                  onChanged: (family) =>
+                      setState(() => _fontFamily = family ?? _fontFamily),
+                  items: [
+                    for (final family in TerminalFontFamily.values)
+                      DropdownMenuItem(
+                        value: family,
+                        child: Text(terminalFontFamilyLabel(family)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove),
+                          onPressed: _displayedFontSize <= minTerminalFontSize
+                              ? null
+                              : _decrementFontSize,
+                        ),
+                        Text('${_displayedFontSize.round()}'),
+                        IconButton(
+                          icon: const Icon(Icons.add),
+                          onPressed: _displayedFontSize >= maxTerminalFontSize
+                              ? null
+                              : _incrementFontSize,
+                        ),
+                      ],
+                    ),
+                    TextButton(
+                      onPressed: _fontIsDefault ? null : _resetFont,
+                      child: const Text('Reset font'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TerminalPreview(
+                  scheme: _colorScheme,
+                  fontFamily: terminalFontFamilyName(_fontFamily),
+                  fontSize: _displayedFontSize,
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  value: _startQuakeAtLogin,
+                  onChanged: (checked) =>
+                      setState(() => _startQuakeAtLogin = checked ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Start quake mode at login'),
+                ),
+                const Divider(height: 24),
+                ..._linkPreviewSection(context),
+                const Divider(height: 24),
+                JiraSection(draft: _jira, enabled: _linkPreviewEnabled),
+                const SizedBox(height: 8),
+                Text(
+                  'v${widget.version}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -258,13 +292,31 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           child: const Text('Reset scheme'),
         ),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _saving ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         TextButton(
           onPressed: _canSave ? _save : null,
           child: const Text('Save'),
         ),
+      ],
+    );
+  }
+
+  /// [fields] with the save error, if any, pinned beneath them where it is
+  /// in view however far they are scrolled.
+  Widget _withSaveError(BuildContext context, Widget fields) {
+    final error = _saveError;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(child: fields),
+        if (error != null)
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
       ],
     );
   }
@@ -382,8 +434,26 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   String _patternMessage(PatternError error) =>
       'Line ${error.line}: invalid pattern — ${error.reason}.';
 
-  void _save() {
-    final updated = Settings(
+  Future<bool> _storeToken() async {
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await _jira.commit();
+      return true;
+    } on Exception {
+      if (!mounted) return false;
+      setState(() {
+        _saving = false;
+        _saveError = 'Could not update the token in the system keychain.';
+      });
+      return false;
+    }
+  }
+
+  Settings _editedSettings() {
+    return Settings(
       executablePath: normalizeExecutablePath(_controller.text),
       colorScheme: _colorScheme,
       fontFamily: _fontFamily,
@@ -393,9 +463,24 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       linkPreviewEnabled: _linkPreviewEnabled,
       linkPreviewNever: patternLinesFromText(_neverController.text),
       linkPreviewOnly: patternLinesFromText(_onlyController.text),
+      // An unusable address (editable only while preview is on, where it
+      // blocks Save) leaves the stored one alone.
+      jiraSite: _jira.siteInvalid
+          ? widget.settings.value.jiraSite
+          : _jira.site?.toString(),
+      jiraEmail: _jira.email,
     );
-    if (_startQuakeAtLogin != widget.settings.value.startQuakeAtLogin) {
-      widget.setLaunchAtLogin(_startQuakeAtLogin);
+  }
+
+  /// The settings are read off the fields before anything is awaited, so what
+  /// is saved matches the token stored for it. The token goes first: if the
+  /// keychain refuses, no setting is saved and the dialog stays open. A new
+  /// token already written when deleting the old one fails stays stored.
+  Future<void> _save() async {
+    final updated = _editedSettings();
+    if (!await _storeToken() || !mounted) return;
+    if (updated.startQuakeAtLogin != widget.settings.value.startQuakeAtLogin) {
+      widget.setLaunchAtLogin(updated.startQuakeAtLogin);
     }
     widget.settings.value = updated;
     writeSettings(updated, file: widget.file);
