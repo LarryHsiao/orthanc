@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Releases before 1.1.18 are not recorded here; their notes are generated from
 commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/releases).
 
+## [1.9.0] - 2026-11-30
+
+### Added
+
+- Jira ticket cards. With link previews on, resting the pointer on a ticket
+  link (`https://<your-site>/browse/KEY-123`) shows the ticket's key, type,
+  title, status, priority, assignee and the start of its description. A
+  ticket key that is not a link is not previewed, and only Jira Cloud is
+  supported.
+- Settings takes your Jira site URL, email and API token, with "Test
+  connection" and "Remove". Create the token on Atlassian's API tokens page
+  (the plain kind, not "with scopes"). The token is kept in the macOS
+  Keychain or Windows' secure storage, never in the settings file, and is
+  sent only over https to your site.
+- Ticket links obey the same "Never preview" and "Only preview" lists as
+  other links. A ticket is asked for again after 60 seconds, and a refused
+  token or missing ticket is reported on the card.
+
 ## [1.8.0] - 2026-11-17
 
 ### Added
