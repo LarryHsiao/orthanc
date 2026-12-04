@@ -5,16 +5,16 @@
         <description>Orthanc release feed</description>
         <language>en</language>
         <item>
-            <title>Version 1.8.0</title>
-            <sparkle:version>34</sparkle:version>
-            <sparkle:shortVersionString>1.8.0</sparkle:shortVersionString>
-            <pubDate>Mon, 16 Nov 2026 21:33:13 +0000</pubDate>
-            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.8.0/orthanc.dmg" sparkle:edSignature="sdsadxZDOtpa6fOBlBEv5Ooys/BjSgiwPiQnXS4eoCKQNo72vcbFMeZKnUlYSikiAwTci5gwBtu9OehcR4poCg==" sparkle:os="macos" length="22609454" type="application/octet-stream" />
-        </item>
-        <item>
             <title>Version 1.9.0</title>
             <pubDate>Mon, 30 Nov 2026 06:25:17 +0000</pubDate>
             <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.9.0/orthanc-setup-1.9.0.exe" sparkle:dsaSignature="MDwCHE17POyhepKKbBlR/a+cGyYcHwkxMMXOHLU7Pb4CHBaTPmSQe1mQ81ujaN00wag+DkuWUzHOaKRWeCA=" sparkle:version="1.9.0+35" sparkle:os="windows" length="11541992" type="application/octet-stream" />
+        </item>
+        <item>
+            <title>Version 1.9.0</title>
+            <sparkle:version>35</sparkle:version>
+            <sparkle:shortVersionString>1.9.0</sparkle:shortVersionString>
+            <pubDate>Fri, 04 Dec 2026 00:51:36 +0000</pubDate>
+            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.9.0/orthanc.dmg" sparkle:edSignature="9VpLhlfgoVpsZ/rWUp7R1Uog9OH7B9pjx0AY1SeoAevdxSuFdS1WjhZSJGX7i/5n+ANzH7WPzOo+y/L1gaFcDg==" sparkle:os="macos" length="22847697" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
