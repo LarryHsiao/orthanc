@@ -135,7 +135,7 @@ macOS, Windows Terminal on Windows.
 | New window          | `Cmd+N`             | `Ctrl+N`       |
 | Toggle quake window | `` Ctrl+` ``        | `` Ctrl+` ``   |
 | Copy                | `Cmd+C`             | `Ctrl+Shift+C` |
-| Paste               | `Cmd+V`             | `Ctrl+Shift+V` |
+| Paste               | `Cmd+V`             | `Ctrl+V`       |
 
 Every binding demands exactly its own modifiers and no others; anything not
 listed reaches the terminal untouched. `Ctrl+D` is bound on neither platform: it
@@ -144,12 +144,14 @@ one row here that is not scoped to Orthanc: it is a system-wide hotkey,
 claimed only while a quake instance runs, and consumed globally — including
 inside the quake window's own terminal. Copy and Paste are the one row where
 the two platforms differ in more than the chord: on Windows the binding is
-Orthanc's own, ahead of the terminal, for both. On macOS, Copy is still
-`xterm`'s own keyboard handling underneath, untouched — but Paste is not:
-`xterm`'s `TerminalView` hard-codes its own Cmd+V handler with no override
-slot, so Orthanc reroutes the key through a custom shortcut map and its own
-`Actions` widget to check the clipboard for a file first, falling back to
-`xterm`'s own text-paste behavior only when there isn't one.
+Orthanc's own, ahead of the terminal, for both — and Paste answers to
+`Ctrl+Shift+V` as well as `Ctrl+V`, as in Windows Terminal, at the cost of the
+terminal's own `Ctrl+V` (readline's quoted-insert, Vim's visual block). On
+macOS, Copy is still `xterm`'s own keyboard handling underneath, untouched —
+but Paste is not: `xterm`'s `TerminalView` hard-codes its own Cmd+V handler
+with no override slot, so Orthanc reroutes the key through a custom shortcut
+map and its own `Actions` widget to check the clipboard for a file first,
+falling back to `xterm`'s own text-paste behavior only when there isn't one.
 
 ## How it works
 

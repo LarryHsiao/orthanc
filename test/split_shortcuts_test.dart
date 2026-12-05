@@ -202,10 +202,20 @@ void main() {
       expect(action, expected);
     });
 
-    test('Ctrl+V is left for the terminal — readline quoted-insert', () {
+    test('Ctrl+V pastes the clipboard, as in Windows Terminal', () {
+      final action = windowsAction(LogicalKeyboardKey.keyV, control: true);
+
+      expect(action, isA<PasteClipboard>());
+    });
+
+    test('Ctrl+Alt+V is left for the terminal — extra modifier', () {
       const expected = null;
 
-      final action = windowsAction(LogicalKeyboardKey.keyV, control: true);
+      final action = windowsAction(
+        LogicalKeyboardKey.keyV,
+        control: true,
+        alt: true,
+      );
 
       expect(action, expected);
     });

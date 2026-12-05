@@ -27,7 +27,7 @@ List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
       ShortcutEntry('Move focus down', 'Alt+Down'),
       ShortcutEntry('Collapse/expand pane', 'Shift+Alt+Z'),
       ShortcutEntry('Copy', 'Ctrl+Shift+C'),
-      ShortcutEntry('Paste', 'Ctrl+Shift+V'),
+      ShortcutEntry('Paste', 'Ctrl+V'),
     ];
   }
   const quakeToggle = ShortcutEntry('Toggle quake window', '⌘`');

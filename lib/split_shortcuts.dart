@@ -101,11 +101,19 @@ PaneAction? _windowsAction(
     if (key == LogicalKeyboardKey.keyW) return const ClosePane();
     // Windows Terminal's own copy/paste chords, bound here rather than left
     // to xterm's keyboard handling — unreliable on Windows (see the
-    // right-click Copy/Paste menu's own history). Ctrl+C stays SIGINT and
-    // Ctrl+V stays readline's quoted-insert, since neither matches without
-    // Shift.
+    // right-click Copy/Paste menu's own history). Ctrl+C stays SIGINT, since
+    // it does not match without Shift.
     if (key == LogicalKeyboardKey.keyC) return const CopySelection();
     if (key == LogicalKeyboardKey.keyV) return const PasteClipboard();
+  }
+  // Plain Ctrl+V pastes too, as Windows Terminal binds it by default. It costs
+  // the terminal its own Ctrl+V (readline's quoted-insert, Vim's visual block)
+  // — bound anyway, by request, so an image pastes with the usual chord.
+  if (isControlPressed &&
+      !isShiftPressed &&
+      !isAltPressed &&
+      key == LogicalKeyboardKey.keyV) {
+    return const PasteClipboard();
   }
   // Windows has no menu bar to hang "New Window" from, so the chord is the
   // only way to ask for a second instance there. It costs the terminal its

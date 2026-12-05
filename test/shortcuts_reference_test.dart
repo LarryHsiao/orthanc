@@ -50,7 +50,7 @@ void main() {
       final entries = paneShortcuts(isWindows: true);
 
       expectContains(entries, const ShortcutEntry('Copy', 'Ctrl+Shift+C'));
-      expectContains(entries, const ShortcutEntry('Paste', 'Ctrl+Shift+V'));
+      expectContains(entries, const ShortcutEntry('Paste', 'Ctrl+V'));
     },
   );
 
