@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Releases before 1.1.18 are not recorded here; their notes are generated from
 commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/releases).
 
+## [1.10.0] - 2026-12-05
+
+### Changed
+
+- On Windows, plain `Ctrl+V` now pastes, as in Windows Terminal, and does
+  everything `Ctrl+Shift+V` does: a copied file pastes its path, and a copied
+  image (a screenshot, an image from a browser or LINE) is saved as a PNG and
+  its path pasted. `Ctrl+Shift+V` still pastes too. The terminal no longer
+  receives plain `Ctrl+V`, so readline's quoted-insert and Vim's visual block
+  are no longer reachable with it; in Vim, `Ctrl+Q` still starts a visual
+  block.
+
 ## [1.9.0] - 2026-11-30
 
 ### Added
