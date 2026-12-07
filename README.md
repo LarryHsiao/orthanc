@@ -13,10 +13,10 @@ Linux is not supported.
 
 ## Status: shipping
 
-Thirty-two tagged releases stand, `v1.0.0` through `v1.8.0`, built and published
-for both platforms. Milestones 0 and 1 are complete and walked by hand on macOS
-and Windows alike. `flutter test` runs 783 green on Windows, where 10
-macOS-only tests are skipped.
+Thirty-four tagged releases stand, `v1.0.0` through `v1.10.0`, built and
+published for both platforms. Milestones 0 and 1 are complete and walked by hand
+on macOS and Windows alike. `flutter test` runs 852 tests, 10 of them
+macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
 
@@ -77,9 +77,10 @@ Everything since Milestone 1 has been ordinary feature work.
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.
 - **A quake-style drop-down terminal.** The **Quake Window** menu item starts
-  a dedicated instance that answers `` Ctrl+` `` from anywhere — snapped to
-  the top edge of whichever screen the cursor is on, full width, half height
-  by default or the last size it was resized to. Picking the menu item again
+  a dedicated instance that answers `` Cmd+` `` (macOS) or `` Ctrl+` ``
+  (Windows) from anywhere — snapped to the top edge of whichever screen the
+  cursor is on, full width, half height by default or the last size it was
+  resized to. Picking the menu item again
   summons the existing instance instead of opening a second one. Typing
   `exit` in its last pane hides the window rather than ending the process, so
   the hotkey survives it. macOS slides the window down, borderless — no
@@ -88,7 +89,10 @@ Everything since Milestone 1 has been ordinary feature work.
   intact. Windows shows/hides instantly, keeps its title bar (its close
   button ends the instance), and minimizes rather than hides, so the taskbar
   button survives too — there is no Windows slide, since the window's content
-  is a swap-chain-backed surface `AnimateWindow` cannot capture.
+  is a swap-chain-backed surface `AnimateWindow` cannot capture. A Settings
+  checkbox, **Start quake mode at login**, off by default, registers it as a
+  login item — a `launchd` agent on macOS, a `Run` registry value on
+  Windows.
 - **Copy, Copy Path and Paste from a right-click menu**, reachable by gesture
   rather than a shell convention.
   - **Copy** — enabled only with an active selection.
@@ -98,8 +102,10 @@ Everything since Milestone 1 has been ordinary feature work.
     cover (PowerShell, say) and before the first prompt is drawn.
   - **Paste** — always offered; a no-op with nothing on the clipboard. A
     file copied in Finder or Explorer is read as a file (see below), same
-    as a drop; only when the clipboard holds no plausible file does it
-    fall back to plain text.
+    as a drop. An image with no file behind it — a screenshot, or a picture
+    copied from a browser or LINE — is saved to a temporary PNG and that
+    path is written the same way. Only when the clipboard holds neither does
+    it fall back to plain text.
   - Copy and Paste also answer to a keyboard chord (see *Key bindings*
     below) — on Windows, bound directly by Orthanc rather than left to the
     terminal engine's own keytab, which was unreliable there; on macOS,
@@ -118,6 +124,27 @@ Everything since Milestone 1 has been ordinary feature work.
   paste reads as "a program owns this pane" — there is no announced prompt
   to tell the two cases apart. A copied web link is never mistaken for a
   file, even though macOS's own clipboard APIs can blur the two.
+- **Copying keeps indentation.** A program that moves the cursor instead of
+  printing spaces — Ink, behind Claude Code, does — leaves unwritten cells
+  between its glyphs; those copy as spaces, so an indented command keeps its
+  leading blanks. Blanks after a line's last character are trimmed, so a
+  trailing `\` still continues the shell line.
+- **Click-to-copy blocks.** A program that writes a block to
+  `orthanc-copy/<name>` in the system temp folder and prints
+  `⧉ copy:<name>` above it gets that line drawn as a yellow `⧉ Copy <name>`
+  chip; a click copies the file exactly as written and the chip reads
+  `✓ Copied` for about a second and a half. A name with a path separator, a
+  leading dot or a Windows device name, a missing file, or a file that is
+  not valid UTF-8 copies nothing.
+- **Rearrange panes by dragging their title.** Dropping on another pane's
+  centre swaps the two; dropping on an edge moves the pane to that side. On
+  macOS a pane can also be dragged out to another running Orthanc window,
+  taking its live process and the tail of its scrollback with it; on
+  Windows that drag simply cancels.
+- **Small comforts.** A **Keyboard Shortcuts…** menu item (the app menu on
+  macOS, the title-bar menu on Windows) lists every hotkey for the current
+  platform. On macOS, Quit and `Cmd+Q` ask before closing. After an update,
+  a one-time banner reads *Updated to v…* on the next launch.
 
 ### Key bindings
 
@@ -133,7 +160,7 @@ macOS, Windows Terminal on Windows.
 | Collapse / expand   | `Cmd+Shift+Enter`   | `Alt+Shift+Z`  |
 | Open hyperlink      | `Cmd`+click         | `Ctrl`+click   |
 | New window          | `Cmd+N`             | `Ctrl+N`       |
-| Toggle quake window | `` Ctrl+` ``        | `` Ctrl+` ``   |
+| Toggle quake window | `` Cmd+` ``         | `` Ctrl+` ``   |
 | Copy                | `Cmd+C`             | `Ctrl+Shift+C` |
 | Paste               | `Cmd+V`             | `Ctrl+V`       |
 
@@ -203,8 +230,16 @@ Around those two:
   card, and drops any answer the pointer has since left behind.
 - `lib/link_preview_card.dart` — the card and its loading line, and where
   they sit beside the link: below it, above it near the pane's bottom edge.
+- `lib/copy_marker.dart`, `lib/copy_marker_chips.dart` — find a
+  `⧉ copy:<name>` line in the terminal, read its file from the temp folder,
+  and draw the chip over it.
+- `lib/handoff_endpoint.dart` — where each running instance listens for a
+  pane dragged out of another window, and which of those endpoints are
+  still alive.
+- `lib/launch_at_login.dart` — registers and removes quake mode as a login
+  item on each platform.
 
-Fifteen files hold pure decisions with no I/O, which is why they carry the
+Eighteen files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
 
 - `lib/shell_command.dart` — resolves the shell's absolute path per platform,
@@ -243,6 +278,12 @@ bulk of the tests:
 - `lib/link_preview_policy.dart` — whether a link may be previewed at all,
   from the switch and the Never and Only lists; a line that is not a valid
   regex fails closed.
+- `lib/selection_text.dart` — the text a selection copies as: unwritten
+  cells between glyphs become spaces, trailing blanks are trimmed.
+- `lib/handoff_offer.dart` — the versioned message a pane handoff sends
+  ahead of its pty; a receiver on another version declines it.
+- `lib/handoff_scrollback.dart` — a pane's scrollback, capped to its tail
+  and made safe to replay into the receiving window's terminal.
 
 ## Prerequisites
 
@@ -301,7 +342,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-851 tests across 63 files, 10 of them macOS-only and skipped elsewhere. The
+852 tests across 64 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and
@@ -337,11 +378,11 @@ publishing it to the `appcast.xml` feed.
   `--publish`. `scripts/ci_build_macos_dmg.sh` does the same unattended, taking
   the certificate and credentials from environment variables and building its
   own temporary keychain.
-
-**None of this is needed to run or develop the app** — only to cut a release.
 - **Icons** — `scripts/generate_app_icon.py` draws the app icon and writes every
   size both platforms consume, in place. It *is* the artwork's source; no vector
   file stands behind it. Requires Pillow.
+
+**None of this is needed to run or develop the app** — only to cut a release.
 
 ## The pinned dependencies
 
