@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Releases before 1.1.18 are not recorded here; their notes are generated from
 commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/releases).
 
+## [1.11.0] - 2026-12-10
+
+### Added
+
+- Agent status in the pane bar. A pane running Claude Code 2.1.295 or later
+  shows `working`, `blocked: <reason>`, `done` or `error` at the right of its
+  bar, with the full text on hover, and an unfocused pane is highlighted when
+  it becomes blocked, done or failed. Nothing to configure. It does not report
+  from inside tmux, and a pane moved to another window shows no status until
+  the program next reports one.
+
+### Changed
+
+- On Windows, panes are now hosted by Microsoft's redistributable ConPTY,
+  installed beside the app, in place of the one built into Windows, which
+  never lets Claude Code learn that status is supported.
+
 ## [1.10.0] - 2026-12-05
 
 ### Changed
