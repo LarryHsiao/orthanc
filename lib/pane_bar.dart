@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'pane_title.dart';
+import 'program_status.dart';
 import 'session.dart';
 
 /// The thin strip naming a pane.
@@ -37,6 +38,29 @@ class PaneBar extends StatefulWidget {
   static const height = 22.0;
 
   static const dragKey = Key('pane-drag-label');
+
+  static const statusKey = Key('pane-status');
+
+  /// The most of the bar's width the status may take, so a long reason never
+  /// squeezes the title out altogether.
+  static const _statusWidthShare = 0.6;
+
+  /// For text a program wrote, in the title or the status. Same reasoning as
+  /// TerminalView's fallback in pane_view.dart: it can carry the dingbat
+  /// glyphs Claude Code uses in-terminal (✢ ✳ ✻ ✽ ⏺), and without an explicit
+  /// fallback the platform's own font cascade substitutes its color emoji font
+  /// for them.
+  static const _glyphFallback = [
+    'Menlo',
+    'Monaco',
+    'Consolas',
+    'Liberation Mono',
+    // See terminalFontFamilyFallback's doc comment: none of the fonts above
+    // carry ⏺ (U+23FA) in monochrome on stock macOS, so without this entry the
+    // OS's own fallback cascade substitutes Apple Color Emoji instead.
+    'STIX Two Math',
+    'Noto Sans Symbols',
+  ];
 
   final Session session;
   final bool focused;
@@ -112,14 +136,17 @@ class _PaneBarState extends State<PaneBar> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(color: fill),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _editing ? _editField(ink) : _draggableTitle(ink),
-                ),
-                if (widget.canCollapse)
-                  _collapseIcon(emphasized ? ink : scheme.onSurfaceVariant),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  Expanded(
+                    child: _editing ? _editField(ink) : _draggableTitle(ink),
+                  ),
+                  _status(ink, constraints.maxWidth),
+                  if (widget.canCollapse)
+                    _collapseIcon(emphasized ? ink : scheme.onSurfaceVariant),
+                ],
+              ),
             ),
           );
         },
@@ -163,6 +190,44 @@ class _PaneBarState extends State<PaneBar> {
     );
   }
 
+  /// What the program reports it is doing — see [Session.programStatus].
+  /// Takes no room at all when there is nothing to say.
+  Widget _status(Color ink, double barWidth) {
+    return ValueListenableBuilder(
+      valueListenable: widget.session.programStatus,
+      builder: (context, status, child) {
+        final label = statusLabel(status);
+        if (label.isEmpty) return const SizedBox.shrink();
+        return ConstrainedBox(
+          key: PaneBar.statusKey,
+          constraints: BoxConstraints(
+            maxWidth: barWidth * PaneBar._statusWidthShare,
+          ),
+          child: Tooltip(
+            message: label,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  // Blocked is the one that waits on the reader.
+                  fontWeight: status?.state == ProgramState.blocked
+                      ? FontWeight.w700
+                      : FontWeight.w400,
+                  color: ink,
+                  fontFamilyFallback: PaneBar._glyphFallback,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _collapseIcon(Color ink) => Text(
     widget.collapsed ? '⤡' : '⤢',
     style: TextStyle(fontSize: 12, color: ink),
@@ -182,23 +247,7 @@ class _PaneBarState extends State<PaneBar> {
               fontSize: 11,
               fontWeight: widget.focused ? FontWeight.w700 : FontWeight.w400,
               color: ink,
-              // Same reasoning as TerminalView's fallback in pane_view.dart:
-              // an activity title set via OSC 2 can carry the same dingbat
-              // glyphs Claude Code uses in-terminal (✢ ✳ ✻ ✽ ⏺), and without
-              // an explicit fallback here the platform's own font cascade
-              // substitutes its color emoji font for them.
-              fontFamilyFallback: const [
-                'Menlo',
-                'Monaco',
-                'Consolas',
-                'Liberation Mono',
-                // See terminalFontFamilyFallback's doc comment: none of the
-                // fonts above carry ⏺ (U+23FA) in monochrome on stock
-                // macOS, so without this entry the OS's own fallback
-                // cascade substitutes Apple Color Emoji instead.
-                'STIX Two Math',
-                'Noto Sans Symbols',
-              ],
+              fontFamilyFallback: PaneBar._glyphFallback,
             ),
           ),
         ),

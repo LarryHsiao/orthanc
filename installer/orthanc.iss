@@ -54,6 +54,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#MyAppSourceDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyAppSourceDir}\*.dll";            DestDir: "{app}"; Flags: ignoreversion
+; The console host conpty.dll starts, bundled by flutter_pty. Without it panes
+; fall back to Windows' own ConPTY and programs cannot report their status.
+Source: "{#MyAppSourceDir}\OpenConsole.exe";  DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyAppSourceDir}\data\*";           DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

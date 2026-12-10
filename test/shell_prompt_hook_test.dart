@@ -146,6 +146,21 @@ void main() {
     });
   });
 
+  group('prompt mark', () {
+    test('bash and zsh announce each new prompt with OSC 133;A', () {
+      const expected = r'\033]133;A\033\\';
+
+      expect(bashPromptHookScript(userBashrc: null), contains(expected));
+      expect(zshPromptHookScript(userZshrc: null), contains(expected));
+    });
+
+    test('cmd announces each new prompt with OSC 133;A', () {
+      const expected = r'$E]133;A$E\';
+
+      expect(cmdPromptHookArguments().last, contains(expected));
+    });
+  });
+
   group('zshEnvHookScript', () {
     test('sources the user zshenv file when one is given', () {
       final expected =

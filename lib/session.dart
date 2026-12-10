@@ -10,6 +10,7 @@ import 'package:xterm/xterm.dart';
 
 import 'home_directory.dart';
 import 'pane_title.dart';
+import 'program_status.dart';
 import 'pty_environment.dart';
 import 'settings.dart';
 import 'shell_prompt_hook.dart';
@@ -27,6 +28,7 @@ class Session {
   }) {
     activity.addListener(_onActivityChanged);
     focusNode.addListener(_onFocusChanged);
+    terminal.onPrivateOSC = _onPrivateOsc;
   }
 
   final String id;
@@ -70,9 +72,17 @@ class Session {
   /// docs/superpowers/specs/2026-07-23-orthanc-pane-rename-design.md.
   late final ValueNotifier<String> manualName = ValueNotifier('');
 
-  /// Whether this pane finished a burst of [activity] changes while
-  /// unfocused and has not been looked at since — [PaneBar] fills its bar
-  /// and [PaneView] frames its body until [focusNode] gains focus. Driven
+  /// What the program says it is doing, via OSC 7501 (see
+  /// program_status.dart); null for a program that does not report.
+  late final ValueNotifier<ProgramStatus?> programStatus = ValueNotifier(null);
+
+  /// Whether this pane wants looking at and has not been looked at since —
+  /// [PaneBar] fills its bar and [PaneView] frames its body until [focusNode]
+  /// gains focus. A program that reports [programStatus] says so itself: it
+  /// is blocked, done or failed.
+  ///
+  /// For any other program this is a burst of [activity] changes that ended
+  /// while unfocused. That is driven
   /// purely by how often [activity] changes, never by what it says: Claude
   /// Code's title updates roughly once a second while it works and stops
   /// the instant a turn completes, so a burst followed by
@@ -92,7 +102,63 @@ class Session {
   bool _armed = false;
   Timer? _quietTimer;
 
+  // OSC 133;A, which the shell's prompt hook sends as it draws a new prompt.
+  static const _shellMarkOsc = '133';
+  static const _promptStartMark = 'A';
+
+  // Whether a live program is reporting its status, so its title says nothing
+  // the report has not. Ends at the next shell prompt even when the last
+  // status stays on show.
+  bool _programReports = false;
+
+  void _onPrivateOsc(String code, List<String> args) {
+    if (_disposed) return;
+    if (code == _shellMarkOsc && args.firstOrNull == _promptStartMark) {
+      _onShellPrompt();
+      return;
+    }
+    if (code != programStatusOsc) return;
+    // The parser splits on semicolons; put the body back together.
+    switch (parseProgramStatus(args.join(';'))) {
+      // Answered at once: the program follows its query with a
+      // device-attributes request, and takes that answer arriving first to
+      // mean the protocol is unsupported.
+      case StatusQuery():
+        terminal.onOutput?.call(programStatusReply);
+      case StatusReport(:final status):
+        _onStatusReported(status);
+      case null:
+        break;
+    }
+  }
+
+  void _onStatusReported(ProgramStatus? status) {
+    _quietTimer?.cancel();
+    _armed = false;
+    _programReports = status != null;
+    programStatus.value = status;
+    needsAttention.value = switch (status?.state) {
+      ProgramState.blocked ||
+      ProgramState.done ||
+      ProgramState.error => !focusNode.hasFocus,
+      _ => false,
+    };
+  }
+
+  /// The shell has its prompt back, so whatever was running has ended. A
+  /// program that was killed never withdrew its status: drop one that claims
+  /// to be under way. A result (done, error) is still worth reading.
+  void _onShellPrompt() {
+    _programReports = false;
+    final state = programStatus.value?.state;
+    if (state != ProgramState.working && state != ProgramState.blocked) return;
+    programStatus.value = null;
+    needsAttention.value = false;
+  }
+
   void _onActivityChanged() {
+    // A program that reports its status needs no guessing from its title.
+    if (_programReports) return;
     final now = clock.now();
     final last = _lastActivityChangeAt;
     _lastActivityChangeAt = now;
@@ -229,6 +295,7 @@ class Session {
     _processExited = true;
     if (!_exited.isCompleted) _exited.complete(code);
     if (_disposed) return;
+    programStatus.value = null;
     terminal.write('the process exited with exit code $code');
   }
 
@@ -285,6 +352,7 @@ class Session {
     name.dispose();
     manualName.dispose();
     needsAttention.dispose();
+    programStatus.dispose();
     terminalController.dispose();
   }
 }

@@ -151,7 +151,12 @@ flutter:
 # pty_offer_reply/pty_send, AF_UNIX + SCM_RIGHTS on POSIX) built for
 # orthanc's own cross-instance pane-handoff feature, still in progress.
 # The fork's own commit history is the source of truth for this API;
-# Windows mirror of the transfer protocol is not yet built.
+# the Windows mirror of the transfer protocol compiles but is unverified.
+#
+# On Windows it also bundles Microsoft's redistributable ConPTY (conpty.dll
+# and OpenConsole.exe, windows/conpty/ in the fork). The system's own drops a
+# terminal's replies to OSC queries, so Claude Code could not report its
+# status to a pane.
 #
 # Override until a real release includes any of this.
 dependency_overrides:
@@ -162,4 +167,4 @@ dependency_overrides:
   flutter_pty:
     git:
       url: https://github.com/LarryHsiao/flutter_pty.git
-      ref: ddee434
+      ref: 0f912bc

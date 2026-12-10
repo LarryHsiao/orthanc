@@ -37,7 +37,9 @@ ShellKind? shellKind(String executable) {
   }
 }
 
-/// The OSC 1 + OSC 2 sequence, in shell syntax, that announces the shell's
+/// OSC 133;A, which marks the start of a new prompt (so a status left by a
+/// program that has since ended is dropped — see Session), then the OSC 1 +
+/// OSC 2 sequence, in shell syntax, that announces the shell's
 /// own working directory as both the pane's current activity (OSC 2) and,
 /// deliberately, its name (OSC 1) — this only ever fires from an idle
 /// prompt redraw, when no foreground child process could have set a name of
@@ -47,7 +49,7 @@ ShellKind? shellKind(String executable) {
 /// program's name lingering as a permanent prefix.
 const _titleHookFunction = r'''
 __orthanc_title_hook() {
-  printf '\033]1;%s\033\\\033]2;%s\033\\' "$PWD" "$PWD"
+  printf '\033]133;A\033\\\033]1;%s\033\\\033]2;%s\033\\' "$PWD" "$PWD"
 }
 ''';
 
@@ -98,14 +100,15 @@ String zshProfileHookScript({required String? userZshProfile}) {
   return '[ -f "$userZshProfile" ] && source "$userZshProfile"\n';
 }
 
-/// The `cmd.exe` arguments that make it announce its own path as the pane's
+/// The `cmd.exe` arguments that make it mark each new prompt (OSC 133;A) and
+/// announce its own path as the pane's
 /// current activity (and, deliberately, its name — see [_titleHookFunction]
 /// for why resetting both here is safe) on every prompt: `$P` (path) and
 /// `$G$S` (`> `, cmd's own default prompt tail) are both re-evaluated by
 /// cmd.exe on every prompt redraw, so — unlike bash/zsh — no rc-file
 /// injection is needed.
 List<String> cmdPromptHookArguments() {
-  return ['/K', r'prompt $E]1;$P$E\$E]2;$P$E\$P$G$S'];
+  return ['/K', r'prompt $E]133;A$E\$E]1;$P$E\$E]2;$P$E\$P$G$S'];
 }
 
 /// What to hand `Pty.start`, on top of what [executable] already needs, so

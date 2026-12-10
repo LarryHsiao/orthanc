@@ -15,7 +15,7 @@ Linux is not supported.
 
 Thirty-four tagged releases stand, `v1.0.0` through `v1.10.0`, built and
 published for both platforms. Milestones 0 and 1 are complete and walked by hand
-on macOS and Windows alike. `flutter test` runs 852 tests, 10 of them
+on macOS and Windows alike. `flutter test` runs 887 tests, 10 of them
 macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
@@ -72,7 +72,18 @@ Everything since Milestone 1 has been ordinary feature work.
   border; a pane that finishes a burst of activity while unfocused fills its
   bar and frames its body in a dimmed palette-yellow until it is looked at,
   content-blind by design — it reacts to how often the title changes, never
-  to what it says.
+  to what it says. A program that reports its own status (next) is not guessed
+  at this way.
+- **Agent status in the pane bar.** A program that speaks the
+  [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status)
+  (OSC 7501), as Claude Code 2.1.295 and later does, shows `working`,
+  `blocked: <reason>`, `done` or `error` at the right of its bar, with the full
+  text on hover; an unfocused pane is highlighted when it becomes blocked,
+  done or failed. Nothing to configure. A `working` or `blocked` left behind
+  by a program that was killed is dropped at the next `bash`, `zsh` or `cmd`
+  prompt. On Windows this relies on the ConPTY bundled by the `flutter_pty`
+  fork; it does not report from inside tmux. A pane moved to another window
+  shows no status until the program next reports one.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.
@@ -239,8 +250,11 @@ Around those two:
 - `lib/launch_at_login.dart` — registers and removes quake mode as a login
   item on each platform.
 
-Eighteen files hold pure decisions with no I/O, which is why they carry the
+Nineteen files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
+
+- `lib/program_status.dart` — reads an OSC 7501 status report, and words it
+  for the pane bar.
 
 - `lib/shell_command.dart` — resolves the shell's absolute path per platform,
   since a GUI app launched outside a shell does not inherit an interactive
@@ -287,9 +301,11 @@ bulk of the tests:
 
 ## Prerequisites
 
-Built and tested against **Flutter 3.38.7 (stable), Dart 3.10.7**. Nothing in
-the repo pins the version, so if you hit an SDK error that is the first thing to
-check; `pubspec.yaml` requires Dart `^3.10.7` at minimum.
+Built and tested against **Flutter 3.47.9 (stable), Dart 3.13.7**, pinned in
+`.fvmrc`: with [fvm](https://fvm.app), run `fvm use` once and prefix commands
+with `fvm` (`fvm flutter test`). Without fvm, match that version by hand if you
+hit an SDK error. After switching from an older SDK, delete
+`build/unit_test_assets`, or tests fail to load the `ink_sparkle` shader.
 
 - **Windows** — Visual Studio 2022 with the *"Desktop development with C++"*
   workload. Flutter's Windows target builds native C++; the workload is not
@@ -342,7 +358,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-852 tests across 64 files, 10 of them macOS-only and skipped elsewhere. The
+887 tests across 66 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and
@@ -386,8 +402,8 @@ publishing it to the `appcast.xml` feed.
 
 ## The pinned dependencies
 
-`pubspec.yaml` overrides `xterm` and `flutter_pty` with forks, against four
-defects. Each is documented in full beside its override.
+`pubspec.yaml` overrides `xterm` and `flutter_pty` with forks, against five
+defects. Each is documented beside its override.
 
 1. **`xterm` misread private-marker SGR.** `CSI > Ps ; Ps m` — a keyboard-mode
    control, not a text style — was parsed as SGR, underlining the whole session.
@@ -405,6 +421,11 @@ defects. Each is documented in full beside its override.
    space-bearing path — Git for Windows' `C:\Program Files\Git\bin\bash.exe`
    among them — was misparsed by the child. It also wrote the executable twice.
    Not filed upstream.
+5. **Windows' own ConPTY drops a terminal's replies to OSC queries**, so a
+   program cannot learn what the terminal supports, and Claude Code never
+   reported its status. The `flutter_pty` fork bundles Microsoft's
+   redistributable ConPTY (x64, MIT) and falls back to the system's when it is
+   absent.
 
 ## License
 
