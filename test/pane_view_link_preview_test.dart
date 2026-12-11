@@ -319,9 +319,9 @@ void main() {
     const expected = true;
     final pictured = preview.withImageBytes(
       base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
-      '60e6kgAAAABJRU5ErkJggg==',
-    ),
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+        '60e6kgAAAABJRU5ErkJggg==',
+      ),
     );
     await pumpWithText(
       tester,
@@ -367,7 +367,12 @@ void main() {
     await mouseAt(tester, onFirstRow(tester));
     await restOnLink(tester);
 
-    await pumpPane(tester, session, source: _FakeSource(preview), collapsed: true);
+    await pumpPane(
+      tester,
+      session,
+      source: _FakeSource(preview),
+      collapsed: true,
+    );
     await tester.pump();
 
     expect(find.byKey(LinkPreviewCard.cardKey).evaluate().isNotEmpty, expected);

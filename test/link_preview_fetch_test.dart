@@ -276,7 +276,8 @@ void main() {
       ContentType? type,
       List<int>? body,
     }) async {
-      request.response.headers.contentType = type ?? ContentType('image', 'png');
+      request.response.headers.contentType =
+          type ?? ContentType('image', 'png');
       request.response.add(body ?? pngBytes);
       await request.response.close();
     }
@@ -303,24 +304,30 @@ void main() {
       expect(hits['/i.png'], expected);
     });
 
-    test('a page and an image under one URL do not share a cache entry', () async {
-      const expected = [true, true];
-      onRequest = (request) async {
-        if (request.headers.value('accept') == 'image/*') {
-          return image(request);
-        }
-        await _html(request, '<title>Page</title>');
-      };
-      final fetcher = LinkPreviewFetcher();
+    test(
+      'a page and an image under one URL do not share a cache entry',
+      () async {
+        const expected = [true, true];
+        onRequest = (request) async {
+          if (request.headers.value('accept') == 'image/*') {
+            return image(request);
+          }
+          await _html(request, '<title>Page</title>');
+        };
+        final fetcher = LinkPreviewFetcher();
 
-      final page = await fetcher.fetch(base.resolve('/x'), isAllowed: allowAll);
-      final img = await fetcher.fetchImage(
-        base.resolve('/x'),
-        isAllowed: allowAll,
-      );
+        final page = await fetcher.fetch(
+          base.resolve('/x'),
+          isAllowed: allowAll,
+        );
+        final img = await fetcher.fetchImage(
+          base.resolve('/x'),
+          isAllowed: allowAll,
+        );
 
-      expect([page != null, img != null], expected);
-    });
+        expect([page != null, img != null], expected);
+      },
+    );
 
     test('an HTML response is not accepted as an image', () async {
       const expected = null;
@@ -350,26 +357,27 @@ void main() {
       expect(result, expected);
     });
 
-    test('an image over the byte cap is dropped whole, not truncated', () async {
-      const expected = null;
-      onRequest = (request) => image(request, body: List.filled(500, 1));
+    test(
+      'an image over the byte cap is dropped whole, not truncated',
+      () async {
+        const expected = null;
+        onRequest = (request) => image(request, body: List.filled(500, 1));
 
-      final result = await LinkPreviewFetcher(maxImageBytes: 100).fetchImage(
-        base.resolve('/i.png'),
-        isAllowed: allowAll,
-      );
+        final result = await LinkPreviewFetcher(
+          maxImageBytes: 100,
+        ).fetchImage(base.resolve('/i.png'), isAllowed: allowAll);
 
-      expect(result, expected);
-    });
+        expect(result, expected);
+      },
+    );
 
     test('an image exactly at the byte cap is kept', () async {
       const expected = 100;
       onRequest = (request) => image(request, body: List.filled(100, 1));
 
-      final result = await LinkPreviewFetcher(maxImageBytes: 100).fetchImage(
-        base.resolve('/i.png'),
-        isAllowed: allowAll,
-      );
+      final result = await LinkPreviewFetcher(
+        maxImageBytes: 100,
+      ).fetchImage(base.resolve('/i.png'), isAllowed: allowAll);
 
       expect(result?.length, expected);
     });

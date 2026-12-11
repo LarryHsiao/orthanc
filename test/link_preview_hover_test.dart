@@ -55,11 +55,7 @@ void main() {
   testWidgets('a loaded preview is shown with its link and cell', (
     tester,
   ) async {
-    final expected = HoveredPreview(
-      url: linkA,
-      preview: previewA,
-      cell: cell,
-    );
+    final expected = HoveredPreview(url: linkA, preview: previewA, cell: cell);
     hover.pointerOver(linkA, cell);
     await advance(tester, delay);
 
@@ -137,11 +133,7 @@ void main() {
   testWidgets('a result for an earlier link never replaces the current one', (
     tester,
   ) async {
-    final expected = HoveredPreview(
-      url: linkB,
-      preview: previewB,
-      cell: cell,
-    );
+    final expected = HoveredPreview(url: linkB, preview: previewB, cell: cell);
     hover.pointerOver(linkA, cell);
     await advance(tester, delay);
     hover.pointerOver(linkB, cell);
@@ -205,7 +197,9 @@ void main() {
     expect([hover.loading.value?.url, hover.loading.value?.cell], expected);
   });
 
-  testWidgets('nothing is loading before the delay has elapsed', (tester) async {
+  testWidgets('nothing is loading before the delay has elapsed', (
+    tester,
+  ) async {
     const expected = null;
     hover.pointerOver(linkA, cell);
 
@@ -260,7 +254,9 @@ void main() {
     expect(hover.loading.value, expected);
   });
 
-  testWidgets('moving to another link replaces what is loading', (tester) async {
+  testWidgets('moving to another link replaces what is loading', (
+    tester,
+  ) async {
     hover.pointerOver(linkA, cell);
     await advance(tester, delay);
 
