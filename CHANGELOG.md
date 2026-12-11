@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Releases before 1.1.18 are not recorded here; their notes are generated from
 commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/releases).
 
+## [1.12.0] - 2026-12-11
+
+### Added
+
+- A Link pane that pictures every session reporting its status, docked full
+  width along the top or bottom edge with Cmd+Shift+L (Ctrl+Shift+L on
+  Windows) or the Link Pane menu item. Each finished answer leaves its mark,
+  and clicking a session focuses its pane. Its bar title or a right click
+  switches the theme, moves it to the other edge or closes it; `[` and `]`
+  step through the themes while it holds focus. The theme, the edge and
+  whether it was left open are remembered.
+- Themes: Heartbeat, Sequencer, Neural Link, City at Night, Night Sky, and
+  Village, where each session is a villager of one of twenty trades in a
+  night village. Villagers work at their yards, walk errands to the well
+  and stop where they stand when blocked; an answer piles goods at their
+  door, a failed trade's house goes dark and smokes, and resting the
+  pointer on a villager names it.
+
 ## [1.11.0] - 2026-12-10
 
 ### Added
