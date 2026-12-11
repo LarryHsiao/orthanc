@@ -148,6 +148,9 @@ class NightSky implements LinkDisplay {
   }
 
   @override
+  void hover(String? id) {}
+
+  @override
   void answer(String id) {
     if (!_stars.containsKey(id)) return;
     final partner = _nearestUnjoined(id);

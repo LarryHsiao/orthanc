@@ -146,6 +146,9 @@ class NightCity implements LinkDisplay {
   ]);
 
   @override
+  void hover(String? id) {}
+
+  @override
   void answer(String id) {
     final building = _buildings[id];
     if (building == null || building.floors >= floorCap) return;

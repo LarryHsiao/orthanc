@@ -130,6 +130,9 @@ class StepSequence implements LinkDisplay {
 
   /// Writes a note at the playhead — or strikes the one there again.
   @override
+  void hover(String? id) {}
+
+  @override
   void answer(String id) => _tracks[id]?.notes[step] = 0;
 
   @override

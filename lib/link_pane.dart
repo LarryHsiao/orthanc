@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +14,7 @@ import 'link_night_sky.dart';
 import 'link_step_sequence.dart';
 import 'link_stage.dart';
 import 'link_theme.dart';
+import 'link_village.dart';
 import 'pane_bar.dart';
 import 'pane_view.dart';
 import 'program_status.dart';
@@ -65,13 +68,28 @@ Workspace moveLinkPane(Workspace workspace, {required DockEdge to}) {
   return rest.dock(paneId: linkPaneId, edge: to, share: linkPaneShare);
 }
 
-/// How the Link pane makes the picture for [theme].
-LinkDisplay Function() linkDisplayFor(LinkTheme theme) => switch (theme) {
+/// The settings to keep once a Link pane opens: with a village seed rolled
+/// from [random] the first time, or null once one is kept.
+Settings? villageSeedRoll(Settings settings, Random random) {
+  if (settings.linkVillageSeed != null) return null;
+  return settings.withLink(villageSeed: random.nextInt(villageSeedRange));
+}
+
+/// Village seeds are drawn from below this.
+const villageSeedRange = 1 << 31;
+
+/// How the Link pane makes the picture for [theme]; the Village is rolled
+/// from [villageSeed].
+LinkDisplay Function() linkDisplayFor(
+  LinkTheme theme, {
+  required int villageSeed,
+}) => switch (theme) {
   LinkTheme.heartbeat => Heartbeat.new,
   LinkTheme.sequencer => StepSequence.new,
   LinkTheme.neuralLink => NeuralLink.new,
   LinkTheme.city => NightCity.new,
   LinkTheme.nightSky => NightSky.new,
+  LinkTheme.village => () => Village(seed: villageSeed),
 };
 
 /// What the window hands its Link pane: its focus, what it shows, where it
@@ -84,6 +102,7 @@ class LinkPaneControls {
     required this.onTheme,
     required this.onMove,
     required this.onClose,
+    required this.villageSeed,
   });
 
   /// The pane's keyboard focus, held by the window rather than by any
@@ -99,6 +118,9 @@ class LinkPaneControls {
   final void Function(LinkTheme theme) onTheme;
   final void Function(DockEdge edge) onMove;
   final VoidCallback onClose;
+
+  /// The seed the Village theme's village is rolled from.
+  final int villageSeed;
 }
 
 /// A standalone pane showing every session in the window that reports its
@@ -195,7 +217,6 @@ class LinkPaneView extends StatelessWidget {
                 for (final session in all) ...[
                   session.programStatus,
                   session.name,
-                  session.activity,
                   session.manualName,
                 ],
               ]),
@@ -278,8 +299,9 @@ class LinkPaneView extends StatelessWidget {
             ),
           ),
           Flexible(
-            child: Text(
-              _summary(linked),
+            child: Text.rich(
+              _summary(_counts(linked)),
+              semanticsLabel: _summaryWords(_counts(linked)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: style,
@@ -359,8 +381,9 @@ class LinkPaneView extends StatelessWidget {
     );
   }
 
-  /// `2 working · 1 blocked` — the states present, in a fixed order.
-  static String _summary(List<Session> linked) {
+  /// Each state present among [linked] with how many hold it, in a fixed
+  /// order.
+  static List<(ProgramState, int)> _counts(List<Session> linked) {
     final counts = <ProgramState, int>{};
     for (final session in linked) {
       final state = session.programStatus.value!.state;
@@ -368,9 +391,24 @@ class LinkPaneView extends StatelessWidget {
     }
     return [
       for (final state in _countedStates)
-        if (counts[state] case final count?) '$count ${state.name}',
-    ].join(' · ');
+        if (counts[state] case final count?) (state, count),
+    ];
   }
+
+  /// `⏳ 2 · ❓ 1` — each state by its mark and count.
+  static TextSpan _summary(List<(ProgramState, int)> counts) => TextSpan(
+    children: [
+      for (final (i, (state, count)) in counts.indexed) ...[
+        if (i > 0) const TextSpan(text: ' · '),
+        TextSpan(text: statusMark(state), style: PaneBar.emojiStyle),
+        TextSpan(text: ' $count'),
+      ],
+    ],
+  );
+
+  /// `2 working · 1 blocked` — the same counts in words, for a screen reader.
+  static String _summaryWords(List<(ProgramState, int)> counts) =>
+      [for (final (state, count) in counts) '$count ${state.name}'].join(' · ');
 
   Widget _body(List<Session> linked) {
     if (linked.isEmpty) {
@@ -388,9 +426,13 @@ class LinkPaneView extends StatelessWidget {
     return LinkStage(
       sessions: linked,
       palette: LinkPalette.of(theme),
-      // A new theme is a new stage: the old picture is let go whole.
-      key: ValueKey(controls.theme),
-      createDisplay: linkDisplayFor(controls.theme),
+      // A new theme or village is a new stage: the old picture is let go
+      // whole.
+      key: ValueKey((controls.theme, controls.villageSeed)),
+      createDisplay: linkDisplayFor(
+        controls.theme,
+        villageSeed: controls.villageSeed,
+      ),
       onSelect: onSelect,
     );
   }

@@ -48,3 +48,21 @@ String paneTitle({
   if (manualName.isEmpty) return base;
   return '$manualName — $base';
 }
+
+/// What the Link pane calls a session: the name the user gave its pane, else
+/// its project — the last part of the folder its shell last announced in
+/// [name] — else the program by its file name. Never the running program's
+/// own title, which changes as it works and says what it is doing, not
+/// where.
+String linkName({
+  required String name,
+  required String manualName,
+  required String executable,
+}) {
+  if (manualName.isNotEmpty) return manualName;
+  if (looksLikePath(name)) return _lastPathSegment(name);
+  return _lastPathSegment(executable).replaceFirst(_executableSuffix, '');
+}
+
+/// A Windows program's file extension, left off its name.
+final _executableSuffix = RegExp(r'\.exe$', caseSensitive: false);
