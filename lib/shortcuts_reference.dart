@@ -8,9 +8,9 @@ class ShortcutEntry {
 }
 
 /// Every pane shortcut bound in `paneAction` (split_shortcuts.dart) and the
-/// app menu's New Window item, labelled for display, plus Copy/Paste — bound
-/// in `paneAction` on Windows, but left to xterm's own keytab on macOS, where
-/// it is listed here only for discoverability. Branches by platform the same
+/// app menu's New Window and Link Pane items, labelled for display, plus
+/// Copy/Paste — bound in `paneAction` on Windows, but left to xterm's own
+/// keytab on macOS, where it is listed here only for discoverability. Branches by platform the same
 /// way `paneAction` itself does — mac symbols vs Windows chord text.
 List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
   if (isWindows) {
@@ -26,6 +26,7 @@ List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
       ShortcutEntry('Move focus up', 'Alt+Up'),
       ShortcutEntry('Move focus down', 'Alt+Down'),
       ShortcutEntry('Collapse/expand pane', 'Shift+Alt+Z'),
+      ShortcutEntry('Open link pane', 'Ctrl+Shift+L'),
       ShortcutEntry('Copy', 'Ctrl+Shift+C'),
       ShortcutEntry('Paste', 'Ctrl+V'),
     ];
@@ -42,6 +43,7 @@ List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
     ShortcutEntry('Move focus up', '⌘⌥↑'),
     ShortcutEntry('Move focus down', '⌘⌥↓'),
     ShortcutEntry('Collapse/expand pane', '⌘⇧⏎'),
+    ShortcutEntry('Open link pane', '⌘⇧L'),
     ShortcutEntry('Copy', '⌘C'),
     ShortcutEntry('Paste', '⌘V'),
   ];

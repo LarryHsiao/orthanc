@@ -32,6 +32,9 @@ class AppRoot extends StatefulWidget {
     required this.onEmpty,
     required this.supportDir,
     required this.paneOffers,
+    required this.linkPaneRequests,
+    required this.saveSettings,
+    required this.remembersLinkPane,
   });
 
   final ValueNotifier<Settings> settings;
@@ -46,6 +49,16 @@ class AppRoot extends StatefulWidget {
 
   /// Forwarded to [WorkspaceView] — panes arriving from another window.
   final Stream<PtyOffer> paneOffers;
+
+  /// Forwarded to [WorkspaceView] — the "Link Pane" menu choices.
+  final Stream<void> linkPaneRequests;
+
+  /// Forwarded to [WorkspaceView] — keeps the Link pane's settings.
+  final void Function(Settings settings) saveSettings;
+
+  /// Forwarded to [WorkspaceView] — whether this window keeps the Link
+  /// pane's open-or-closed memory.
+  final bool remembersLinkPane;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -104,6 +117,9 @@ class _AppRootState extends State<AppRoot> {
             onEmpty: widget.onEmpty,
             supportDir: widget.supportDir,
             paneOffers: widget.paneOffers,
+            linkPaneRequests: widget.linkPaneRequests,
+            saveSettings: widget.saveSettings,
+            remembersLinkPane: widget.remembersLinkPane,
           ),
         ),
       ],

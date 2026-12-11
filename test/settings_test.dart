@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 
 void main() {
@@ -210,5 +212,79 @@ void main() {
     });
 
     expect(result.linkPreviewOnly, expected);
+  });
+
+  test('the Link pane docks at the top by default', () {
+    const expected = DockEdge.top;
+
+    final result = settingsFromJson(const {});
+
+    expect(result.linkEdge, expected);
+  });
+
+  test('round-trips linkEdge through json', () {
+    const expected = DockEdge.bottom;
+    const settings = Settings(linkEdge: expected);
+
+    final result = settingsFromJson(settingsToJson(settings));
+
+    expect(result.linkEdge, expected);
+  });
+
+  test('an unrecognized linkEdge name decodes to the top', () {
+    const expected = DockEdge.top;
+
+    final result = settingsFromJson(const {'linkEdge': 'sideways'});
+
+    expect(result.linkEdge, expected);
+  });
+
+  group('the Link pane', () {
+    test('opens on the Heartbeat, closed, by default', () {
+      const expected = (theme: LinkTheme.heartbeat, open: false);
+      const settings = Settings();
+
+      expect((theme: settings.linkTheme, open: settings.linkOpen), expected);
+    });
+
+    test('round-trips its theme and open state through json', () {
+      const expected = (theme: LinkTheme.nightSky, open: true);
+      const settings = Settings(linkTheme: LinkTheme.nightSky, linkOpen: true);
+
+      final read = settingsFromJson(settingsToJson(settings));
+
+      expect((theme: read.linkTheme, open: read.linkOpen), expected);
+    });
+
+    test('an unrecognized theme name decodes to the Heartbeat', () {
+      const expected = LinkTheme.heartbeat;
+
+      final read = settingsFromJson({'linkTheme': 'lava lamp'});
+
+      expect(read.linkTheme, expected);
+    });
+
+    test('withLink changes only what it is given', () {
+      const expected = (
+        executable: '/bin/zsh',
+        edge: DockEdge.bottom,
+        theme: LinkTheme.city,
+        open: true,
+      );
+      const settings = Settings(
+        executablePath: '/bin/zsh',
+        linkEdge: DockEdge.bottom,
+        linkOpen: true,
+      );
+
+      final changed = settings.withLink(theme: LinkTheme.city);
+
+      expect((
+        executable: changed.executablePath,
+        edge: changed.linkEdge,
+        theme: changed.linkTheme,
+        open: changed.linkOpen,
+      ), expected);
+    });
   });
 }

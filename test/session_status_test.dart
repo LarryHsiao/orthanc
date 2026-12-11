@@ -155,4 +155,46 @@ void main() {
       expect(session.needsAttention.value, expected);
     });
   });
+
+  test('counts an answer when working turns to done', () {
+    const expected = 1;
+    final session = _session();
+    session.terminal.write(_osc('state=working'));
+
+    session.terminal.write(_osc('state=done'));
+
+    expect(session.answers.value, expected);
+  });
+
+  test('counts no answer for a done with no work before it', () {
+    const expected = 0;
+    final session = _session();
+
+    session.terminal.write(_osc('state=done'));
+
+    expect(session.answers.value, expected);
+  });
+
+  test('counts no answer when work ends in an error', () {
+    const expected = 0;
+    final session = _session();
+    session.terminal.write(_osc('state=working'));
+
+    session.terminal.write(_osc('state=error'));
+
+    expect(session.answers.value, expected);
+  });
+
+  test('counts each answer of a session once', () {
+    const expected = 2;
+    final session = _session();
+
+    for (var turn = 0; turn < 2; turn++) {
+      session.terminal.write(_osc('state=working'));
+      session.terminal.write(_osc('state=done'));
+      session.terminal.write(_osc('state=done'));
+    }
+
+    expect(session.answers.value, expected);
+  });
 }

@@ -18,6 +18,14 @@ class Sessions {
   final _byId = <String, Session>{};
   var _next = 0;
 
+  final _all = ValueNotifier<List<Session>>(const []);
+
+  /// Every live session, in the order they arrived — what the Link pane
+  /// watches to see panes come and go.
+  ValueListenable<List<Session>> get all => _all;
+
+  void _publish() => _all.value = List.unmodifiable(_byId.values);
+
   /// Starts a session running the configured executable, or the detected
   /// shell when none is configured — the same command for every pane.
   Session spawn() => _register(
@@ -42,25 +50,34 @@ class Sessions {
       historyLines: settings.value.historyLines,
     );
     _byId[session.id] = session;
+    _publish();
     return session;
   }
 
   Session? operator [](String id) => _byId[id];
 
   void remove(String id) {
-    _byId.remove(id)?.dispose();
+    final session = _byId.remove(id);
+    _publish();
+    session?.dispose();
   }
 
   /// Removes [id] from the registry without disposing it — the session
   /// keeps running under whoever takes it over next, e.g. a pane handed
   /// off to another window. Unlike [remove], nothing about the session
   /// itself is torn down here; the caller now owns its whole lifecycle.
-  Session? detach(String id) => _byId.remove(id);
+  Session? detach(String id) {
+    final session = _byId.remove(id);
+    _publish();
+    return session;
+  }
 
   void disposeAll() {
-    for (final session in _byId.values) {
+    final leaving = [..._byId.values];
+    _byId.clear();
+    _publish();
+    for (final session in leaving) {
       session.dispose();
     }
-    _byId.clear();
   }
 }

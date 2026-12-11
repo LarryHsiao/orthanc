@@ -313,4 +313,22 @@ void main() {
 
     expect(action, expected);
   });
+
+  test('Ctrl+Shift+L opens the Link pane on Windows', () {
+    final action = windowsAction(
+      LogicalKeyboardKey.keyL,
+      control: true,
+      shift: true,
+    );
+
+    expect(action, isA<OpenLinkPane>());
+  });
+
+  test('Cmd+Shift+L is left to the macOS app menu', () {
+    const PaneAction? expected = null;
+
+    final action = macAction(LogicalKeyboardKey.keyL, meta: true, shift: true);
+
+    expect(action, expected);
+  });
 }

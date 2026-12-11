@@ -76,6 +76,12 @@ class Session {
   /// program_status.dart); null for a program that does not report.
   late final ValueNotifier<ProgramStatus?> programStatus = ValueNotifier(null);
 
+  /// How many times the program has gone from working to done — one per
+  /// answer, which the Link pane shows as it arrives. Only that edge counts:
+  /// a done with no work before it, or work that ends in an error, is not an
+  /// answer.
+  late final ValueNotifier<int> answers = ValueNotifier(0);
+
   /// Whether this pane wants looking at and has not been looked at since —
   /// [PaneBar] fills its bar and [PaneView] frames its body until [focusNode]
   /// gains focus. A program that reports [programStatus] says so itself: it
@@ -136,6 +142,10 @@ class Session {
     _quietTimer?.cancel();
     _armed = false;
     _programReports = status != null;
+    if (programStatus.value?.state == ProgramState.working &&
+        status?.state == ProgramState.done) {
+      answers.value++;
+    }
     programStatus.value = status;
     needsAttention.value = switch (status?.state) {
       ProgramState.blocked ||
@@ -353,6 +363,7 @@ class Session {
     manualName.dispose();
     needsAttention.dispose();
     programStatus.dispose();
+    answers.dispose();
     terminalController.dispose();
   }
 }

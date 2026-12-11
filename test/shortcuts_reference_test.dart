@@ -69,4 +69,15 @@ void main() {
       }
     }
   });
+
+  test('both platforms list the Link pane chord', () {
+    expectContains(
+      paneShortcuts(isWindows: true),
+      const ShortcutEntry('Open link pane', 'Ctrl+Shift+L'),
+    );
+    expectContains(
+      paneShortcuts(isWindows: false),
+      const ShortcutEntry('Open link pane', '⌘⇧L'),
+    );
+  });
 }

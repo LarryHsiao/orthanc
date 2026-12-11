@@ -13,6 +13,7 @@ namespace {
 constexpr UINT_PTR kSettingsMenuId = 0x1000;
 constexpr UINT_PTR kShortcutsMenuId = 0x1010;
 constexpr UINT_PTR kQuakeMenuId = 0x1020;
+constexpr UINT_PTR kLinkMenuId = 0x1030;
 
 // WM_HOTKEY ids are a separate namespace from menu ids — no multiple-of-16
 // constraint applies.
@@ -51,8 +52,8 @@ void SetLaunchAtLogin(bool enabled) {
 }
 
 // The title bar's native right-click/system menu has no Flutter-side
-// equivalent, so this appends "Settings…", "Keyboard Shortcuts…" and "Quake
-// Window" to it directly via Win32.
+// equivalent, so this appends "Settings…", "Keyboard Shortcuts…", "Quake
+// Window" and "Link Pane" to it directly via Win32.
 void AppendSettingsMenuItem(HWND hwnd) {
   HMENU menu = GetSystemMenu(hwnd, FALSE);
   if (!menu) return;
@@ -60,6 +61,7 @@ void AppendSettingsMenuItem(HWND hwnd) {
   AppendMenu(menu, MF_STRING, kSettingsMenuId, L"Settings…");
   AppendMenu(menu, MF_STRING, kShortcutsMenuId, L"Keyboard Shortcuts…");
   AppendMenu(menu, MF_STRING, kQuakeMenuId, L"Quake Window");
+  AppendMenu(menu, MF_STRING, kLinkMenuId, L"Link Pane");
 }
 
 // The work area of the display under the cursor, as an EncodableMap Dart's
@@ -316,6 +318,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       }
       if ((wparam & 0xFFF0) == kQuakeMenuId && system_menu_channel_) {
         system_menu_channel_->InvokeMethod("openQuake", nullptr);
+        return 0;
+      }
+      if ((wparam & 0xFFF0) == kLinkMenuId && system_menu_channel_) {
+        system_menu_channel_->InvokeMethod("openLink", nullptr);
         return 0;
       }
       break;

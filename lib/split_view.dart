@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
 import 'layout_node.dart';
+import 'link_pane.dart';
 import 'link_preview_source.dart';
 import 'pane_bar.dart';
 import 'pane_view.dart';
@@ -42,6 +43,7 @@ class SplitView extends StatelessWidget {
     required this.dragHoverId,
     required this.dragHoverSide,
     required this.fileDropHoverId,
+    required this.link,
     this.linkPreview,
   });
 
@@ -91,6 +93,10 @@ class SplitView extends StatelessWidget {
   /// answers the same question for a pane dragged in from this window.
   final String? fileDropHoverId;
 
+  /// What the window hands its Link pane — see [LinkPaneControls].
+  /// Threaded verbatim through the recursion.
+  final LinkPaneControls link;
+
   /// Where a hovered link's preview comes from, handed to every pane — null
   /// (the default) for none. Threaded verbatim through the recursion.
   final LinkPreviewSource? linkPreview;
@@ -106,6 +112,7 @@ class SplitView extends StatelessWidget {
   Widget _pane(String sessionId) => _shrinkablePane(sessionId);
 
   Widget _shrinkablePane(String sessionId) {
+    if (sessionId == linkPaneId) return _linkPane();
     final session = sessions[sessionId];
     if (session == null) return const SizedBox.shrink();
     return PaneView(
@@ -131,6 +138,27 @@ class SplitView extends StatelessWidget {
       linkPreview: linkPreview,
     );
   }
+
+  Widget _linkPane() => LinkPaneView(
+    sessions: sessions.all,
+    controls: link,
+    focused: highlightFocus && focusedId == linkPaneId,
+    theme: theme,
+    onFocus: () => onFocus(linkPaneId),
+    onKeyEvent: onKeyEvent,
+    onSelect: onFocus,
+    canCollapse: collapsibleIds.contains(linkPaneId),
+    collapsed: collapsedIds.contains(linkPaneId),
+    onToggleCollapse: () => onToggleCollapse(linkPaneId),
+    onExpand: () => onExpand(linkPaneId),
+    canDrag: canDrag,
+    onDragStart: onDragStart,
+    onDragUpdate: onDragUpdate,
+    onDragEnd: onDragEnd,
+    isBeingDragged: linkPaneId == dragSourceId,
+    isDropTarget: linkPaneId == dragHoverId,
+    dropSide: linkPaneId == dragHoverId ? dragHoverSide : null,
+  );
 
   /// Whether any direct pane child of [split] is currently collapsed —
   /// always false whenever [split] isn't a column at all.
@@ -270,6 +298,7 @@ class SplitView extends StatelessWidget {
       dragHoverId: dragHoverId,
       dragHoverSide: dragHoverSide,
       fileDropHoverId: fileDropHoverId,
+      link: link,
       linkPreview: linkPreview,
     );
   }

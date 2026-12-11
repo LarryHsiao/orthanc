@@ -11,6 +11,8 @@ import 'package:orthanc/jira_tokens.dart';
 import 'package:orthanc/link_preview.dart';
 import 'package:orthanc/link_preview_card.dart';
 import 'package:orthanc/link_preview_sample.dart';
+import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/settings_dialog.dart';
 import 'package:orthanc/settings_validation.dart';
@@ -142,6 +144,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settings.value.colorScheme, expected);
+  });
+
+  testWidgets('Save keeps the Link pane edge the dialog does not show', (
+    tester,
+  ) async {
+    const expected = DockEdge.bottom;
+    final settings = await pumpDialog(
+      tester,
+      initial: const Settings(linkEdge: expected),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(settings.value.linkEdge, expected);
+  });
+
+  testWidgets('Save keeps the Link pane theme and open state', (tester) async {
+    const expected = (theme: LinkTheme.neuralLink, open: true);
+    final settings = await pumpDialog(
+      tester,
+      initial: const Settings(linkTheme: LinkTheme.neuralLink, linkOpen: true),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect((
+      theme: settings.value.linkTheme,
+      open: settings.value.linkOpen,
+    ), expected);
   });
 
   testWidgets('shows the app version', (tester) async {

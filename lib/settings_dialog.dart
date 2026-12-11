@@ -469,6 +469,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           ? widget.settings.value.jiraSite
           : _jira.site?.toString(),
       jiraEmail: _jira.email,
+      // Not shown here: chosen from the Link pane itself.
+      linkEdge: widget.settings.value.linkEdge,
+      linkTheme: widget.settings.value.linkTheme,
+      linkOpen: widget.settings.value.linkOpen,
     );
   }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_pane.dart';
+import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/pane_view.dart';
 import 'package:orthanc/sessions.dart';
 import 'package:orthanc/settings.dart';
@@ -56,6 +58,14 @@ void main() {
                 dragHoverId: null,
                 dragHoverSide: null,
                 fileDropHoverId: fileDropHoverId,
+                link: LinkPaneControls(
+                  focusNode: FocusNode(),
+                  theme: LinkTheme.heartbeat,
+                  edge: null,
+                  onTheme: (_) {},
+                  onMove: (_) {},
+                  onClose: () {},
+                ),
               ),
             ),
           ),
@@ -226,5 +236,30 @@ void main() {
 
       expect(find.byKey(PaneView.fileDropHighlightKey), findsNothing);
     });
+  });
+
+  testWidgets('the Link pane id draws the Link pane beside the terminals', (
+    tester,
+  ) async {
+    const expected = (link: 1, terminals: 1);
+    final sessions = newSessions();
+    final only = sessions.spawn();
+
+    await pumpSplitView(
+      tester,
+      node: SplitNode(
+        axis: SplitAxis.column,
+        children: [const PaneNode(linkPaneId), PaneNode(only.id)],
+        ratios: const [linkPaneShare, 1 - linkPaneShare],
+      ),
+      focusedId: linkPaneId,
+      highlightFocus: true,
+      sessions: sessions,
+    );
+
+    expect((
+      link: find.byType(LinkPaneView).evaluate().length,
+      terminals: find.byType(PaneView).evaluate().length,
+    ), expected);
   });
 }
