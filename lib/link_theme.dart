@@ -5,7 +5,8 @@ enum LinkTheme {
   sequencer('Sequencer'),
   neuralLink('Neural Link'),
   city('City at Night'),
-  nightSky('Night Sky');
+  nightSky('Night Sky'),
+  village('Village');
 
   const LinkTheme(this.label);
 

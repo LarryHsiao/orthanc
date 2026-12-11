@@ -9,6 +9,7 @@ void main() {
       'Neural Link',
       'City at Night',
       'Night Sky',
+      'Village',
     ];
 
     expect([for (final theme in LinkTheme.values) theme.label], expected);
@@ -23,11 +24,11 @@ void main() {
   test('the next after the last comes round to the first', () {
     const expected = LinkTheme.heartbeat;
 
-    expect(LinkTheme.nightSky.next, expected);
+    expect(LinkTheme.village.next, expected);
   });
 
   test('the previous before the first comes round to the last', () {
-    const expected = LinkTheme.nightSky;
+    const expected = LinkTheme.village;
 
     expect(LinkTheme.heartbeat.previous, expected);
   });

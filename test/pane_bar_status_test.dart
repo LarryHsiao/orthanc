@@ -41,20 +41,23 @@ void main() {
     expect(find.byKey(PaneBar.statusKey), findsNothing);
   });
 
-  testWidgets('shows the status as the program reports it', (tester) async {
-    const expected = 'working';
-    final session = await pumpPaneBar(tester);
-
-    session.programStatus.value = const ProgramStatus(ProgramState.working, '');
-    await tester.pump();
-
-    expect(find.text(expected), findsOneWidget);
-  });
-
-  testWidgets('shows why a program is blocked, in full on hover', (
+  testWidgets('shows the state as its mark alone while working', (
     tester,
   ) async {
-    const expected = 'blocked: trust this folder';
+    const expected = '⏳';
+    final session = await pumpPaneBar(tester);
+
+    session.programStatus.value = const ProgramStatus(
+      ProgramState.working,
+      'compiling',
+    );
+    await tester.pump();
+
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('shows why a program is blocked after its mark', (tester) async {
+    const expected = '❓ trust this folder';
     final session = await pumpPaneBar(tester);
 
     session.programStatus.value = const ProgramStatus(
@@ -63,8 +66,63 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text(expected), findsOneWidget);
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('shows why a program failed after its mark', (tester) async {
+    const expected = '❌ rate limit reached';
+    final session = await pumpPaneBar(tester);
+
+    session.programStatus.value = const ProgramStatus(
+      ProgramState.error,
+      'rate limit reached',
+    );
+    await tester.pump();
+
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('shows a finished program as its mark alone', (tester) async {
+    const expected = '✅';
+    final session = await pumpPaneBar(tester);
+
+    session.programStatus.value = const ProgramStatus(
+      ProgramState.done,
+      'all green',
+    );
+    await tester.pump();
+
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('shows a blocked program with no reason as its mark alone', (
+    tester,
+  ) async {
+    const expected = '❓';
+    final session = await pumpPaneBar(tester);
+
+    session.programStatus.value = const ProgramStatus(ProgramState.blocked, '');
+    await tester.pump();
+
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('keeps the state in words on hover and for screen readers', (
+    tester,
+  ) async {
+    const expected = 'blocked: trust this folder';
+    final semantics = tester.ensureSemantics();
+    final session = await pumpPaneBar(tester);
+
+    session.programStatus.value = const ProgramStatus(
+      ProgramState.blocked,
+      'trust this folder',
+    );
+    await tester.pump();
+
     expect(find.byTooltip(expected), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(expected)), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('a long reason is cut short in a narrow pane, not overflowed', (

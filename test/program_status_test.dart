@@ -128,4 +128,50 @@ void main() {
       expect(label, expected);
     });
   });
+
+  group('statusMark', () {
+    test('marks each state the bars show', () {
+      const expected = {
+        ProgramState.idle: '',
+        ProgramState.working: '⏳',
+        ProgramState.blocked: '❓',
+        ProgramState.done: '✅',
+        ProgramState.error: '❌',
+      };
+
+      final marks = {
+        for (final state in ProgramState.values) state: statusMark(state),
+      };
+
+      expect(marks, expected);
+    });
+  });
+
+  group('statusReason', () {
+    test('is the message when blocked or failed', () {
+      const expected = ['trust this folder', 'rate limit reached'];
+
+      final reasons = [
+        statusReason(
+          const ProgramStatus(ProgramState.blocked, 'trust this folder'),
+        ),
+        statusReason(
+          const ProgramStatus(ProgramState.error, 'rate limit reached'),
+        ),
+      ];
+
+      expect(reasons, expected);
+    });
+
+    test('is empty while working or when done, whatever the message', () {
+      const expected = ['', ''];
+
+      final reasons = [
+        statusReason(const ProgramStatus(ProgramState.working, 'compiling')),
+        statusReason(const ProgramStatus(ProgramState.done, 'all green')),
+      ];
+
+      expect(reasons, expected);
+    });
+  });
 }

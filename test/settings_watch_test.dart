@@ -180,4 +180,13 @@ void main() {
 
     expect(result, same(next));
   });
+
+  test('returns next when linkVillageSeed differs', () {
+    const current = Settings();
+    const next = Settings(linkVillageSeed: 5);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
+  });
 }

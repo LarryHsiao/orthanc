@@ -473,6 +473,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       linkEdge: widget.settings.value.linkEdge,
       linkTheme: widget.settings.value.linkTheme,
       linkOpen: widget.settings.value.linkOpen,
+      linkVillageSeed: widget.settings.value.linkVillageSeed,
     );
   }
 

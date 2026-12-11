@@ -100,4 +100,66 @@ void main() {
 
     expect(result, expected);
   });
+
+  group('linkName', () {
+    test('a name the user gave the pane wins', () {
+      const expected = 'api work';
+
+      final name = linkName(
+        name: '/Users/larry/orthanc',
+        manualName: 'api work',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+
+    test('otherwise the project folder the shell last announced', () {
+      const expected = 'orthanc';
+
+      final name = linkName(
+        name: '/Users/larry/orthanc',
+        manualName: '',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+
+    test('a Windows folder gives its last part too', () {
+      const expected = 'orthanc';
+
+      final name = linkName(
+        name: r'C:\Users\larry\orthanc',
+        manualName: '',
+        executable: 'pwsh.exe',
+      );
+
+      expect(name, expected);
+    });
+
+    test("never the program's own wording", () {
+      const expected = 'zsh';
+
+      final name = linkName(
+        name: '✳ Refactoring the link pane',
+        manualName: '',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+
+    test('with no folder announced, the program by its file name', () {
+      const expected = 'pwsh';
+
+      final name = linkName(
+        name: '',
+        manualName: '',
+        executable: r'C:\Program Files\PowerShell\7\pwsh.exe',
+      );
+
+      expect(name, expected);
+    });
+  });
 }

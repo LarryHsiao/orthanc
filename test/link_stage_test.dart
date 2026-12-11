@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/link_display.dart';
@@ -24,6 +25,7 @@ Session _reporting(String id, String state) {
 class _Recording implements LinkDisplay {
   List<LinkMember> members = const [];
   final answers = <String>[];
+  final hovers = <String?>[];
   var advanced = Duration.zero;
 
   @override
@@ -31,6 +33,9 @@ class _Recording implements LinkDisplay {
 
   @override
   void answer(String id) => answers.add(id);
+
+  @override
+  void hover(String? id) => hovers.add(id);
 
   @override
   void advance(Duration elapsed) => advanced += elapsed;
@@ -131,6 +136,27 @@ void main() {
 
     expect(selected, expected);
   });
+
+  testWidgets(
+    'a pointer over a session tells the display, and leaving clears it',
+    (tester) async {
+      const expected = ['a', null];
+      final display = _Recording();
+      await _pump(tester, [
+        _reporting('a', 'working'),
+      ], createDisplay: () => display);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(find.byType(LinkStage)));
+      await tester.pump();
+      await mouse.moveTo(const Offset(1, 1));
+      await tester.pump();
+
+      expect(display.hovers, expected);
+    },
+  );
 
   testWidgets('nothing ticks or listens once the stage is gone', (
     tester,
@@ -261,5 +287,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(tester.takeException(), expected);
+  });
+
+  testWidgets("names each session by its project, not its program's words", (
+    tester,
+  ) async {
+    const expected = ['orthanc'];
+    final display = _Recording();
+    final session = _reporting('a', 'working')
+      ..name.value = '/Users/larry/orthanc'
+      ..activity.value = '✳ Refactoring the link pane';
+
+    await _pump(tester, [session], createDisplay: () => display);
+
+    expect([for (final m in display.members) m.name], expected);
   });
 }

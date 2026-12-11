@@ -86,14 +86,31 @@ StatusSignal? parseProgramStatus(String body) {
   return StatusReport(ProgramStatus(state, message));
 }
 
-/// What the pane bar shows for [status]; empty when there is nothing to say.
+/// [status] in words, for a tooltip and a screen reader; empty when there is
+/// nothing to say.
 String statusLabel(ProgramStatus? status) {
   if (status == null || status.state == ProgramState.idle) return '';
+  final reason = statusReason(status);
+  if (reason.isEmpty) return status.state.name;
+  return '${status.state.name}: $reason';
+}
+
+/// The mark the bars show for [state] in place of its name; empty when idle.
+String statusMark(ProgramState state) => switch (state) {
+  ProgramState.idle => '',
+  ProgramState.working => '⏳',
+  ProgramState.blocked => '❓',
+  ProgramState.done => '✅',
+  ProgramState.error => '❌',
+};
+
+/// The program's own words when [status] is one the reader acts on —
+/// blocked or failed — and empty otherwise.
+String statusReason(ProgramStatus status) {
   final explains =
       status.state == ProgramState.blocked ||
       status.state == ProgramState.error;
-  if (!explains || status.message.isEmpty) return status.state.name;
-  return '${status.state.name}: ${status.message}';
+  return explains ? status.message : '';
 }
 
 /// `key=value` pairs separated by colons. A value may itself hold `=`.

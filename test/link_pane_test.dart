@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ import 'package:orthanc/link_night_sky.dart';
 import 'package:orthanc/link_stage.dart';
 import 'package:orthanc/link_step_sequence.dart';
 import 'package:orthanc/link_theme.dart';
+import 'package:orthanc/link_village.dart';
 import 'package:orthanc/session.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/settings.dart';
@@ -48,6 +51,7 @@ Future<void> _pump(
             onTheme: onTheme ?? (_) {},
             onMove: onMove ?? (_) {},
             onClose: onClose ?? () {},
+            villageSeed: 1,
           ),
           focused: false,
           theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
@@ -147,7 +151,7 @@ void main() {
   });
 
   testWidgets('the bar counts the linked sessions by state', (tester) async {
-    const expected = '2 working · 1 blocked';
+    const expected = '⏳ 2 · ❓ 1';
 
     await _pump(tester, [
       _reporting('a', 'working'),
@@ -155,7 +159,23 @@ void main() {
       _reporting('c', 'working'),
     ]);
 
-    expect(find.text(expected), findsOneWidget);
+    expect(find.text(expected, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('the bar reads its counts in words to a screen reader', (
+    tester,
+  ) async {
+    const expected = '2 working · 1 blocked';
+    final semantics = tester.ensureSemantics();
+
+    await _pump(tester, [
+      _reporting('a', 'working'),
+      _reporting('b', 'blocked'),
+      _reporting('c', 'working'),
+    ]);
+
+    expect(find.bySemanticsLabel(expected), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('a collapsed Link pane stages nothing and nothing ticks', (
@@ -295,7 +315,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.nightSky];
+      const expected = [LinkTheme.village];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -309,10 +329,18 @@ void main() {
   });
 
   test('each theme makes its own display', () {
-    const expected = [Heartbeat, StepSequence, NeuralLink, NightCity, NightSky];
+    const expected = [
+      Heartbeat,
+      StepSequence,
+      NeuralLink,
+      NightCity,
+      NightSky,
+      Village,
+    ];
 
     final made = [
-      for (final theme in LinkTheme.values) linkDisplayFor(theme)(),
+      for (final theme in LinkTheme.values)
+        linkDisplayFor(theme, villageSeed: 1)(),
     ];
 
     expect([for (final display in made) display.runtimeType], expected);
@@ -342,6 +370,7 @@ void main() {
                 onTheme: chosen.add,
                 onMove: (_) {},
                 onClose: () {},
+                villageSeed: 1,
               ),
               focused: false,
               theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
@@ -400,6 +429,27 @@ void main() {
 
       expect(chosen, expectedChosen);
       expect(passed, expectedPassed);
+    });
+  });
+
+  group('the village seed', () {
+    test('is rolled the first time a Link pane opens', () {
+      final expected = Random(1).nextInt(villageSeedRange);
+
+      final rolled = villageSeedRoll(const Settings(), Random(1));
+
+      expect(rolled?.linkVillageSeed, expected);
+    });
+
+    test('is kept once rolled', () {
+      const expected = null;
+
+      final rolled = villageSeedRoll(
+        const Settings(linkVillageSeed: 42),
+        Random(1),
+      );
+
+      expect(rolled, expected);
     });
   });
 }

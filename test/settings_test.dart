@@ -264,6 +264,30 @@ void main() {
       expect(read.linkTheme, expected);
     });
 
+    test('holds no village seed until one is rolled', () {
+      const expected = null;
+
+      expect(const Settings().linkVillageSeed, expected);
+    });
+
+    test('round-trips its village seed through json', () {
+      const expected = 123456;
+      const settings = Settings(linkVillageSeed: 123456);
+
+      final read = settingsFromJson(settingsToJson(settings));
+
+      expect(read.linkVillageSeed, expected);
+    });
+
+    test('withLink keeps the village seed it is not given', () {
+      const expected = 99;
+      const settings = Settings(linkVillageSeed: 99);
+
+      final changed = settings.withLink(theme: LinkTheme.village);
+
+      expect(changed.linkVillageSeed, expected);
+    });
+
     test('withLink changes only what it is given', () {
       const expected = (
         executable: '/bin/zsh',

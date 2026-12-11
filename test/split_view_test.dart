@@ -65,6 +65,7 @@ void main() {
                   onTheme: (_) {},
                   onMove: (_) {},
                   onClose: () {},
+                  villageSeed: 1,
                 ),
               ),
             ),

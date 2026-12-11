@@ -177,6 +177,19 @@ void main() {
     ), expected);
   });
 
+  testWidgets('Save keeps the village seed', (tester) async {
+    const expected = 31337;
+    final settings = await pumpDialog(
+      tester,
+      initial: const Settings(linkVillageSeed: 31337),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(settings.value.linkVillageSeed, expected);
+  });
+
   testWidgets('shows the app version', (tester) async {
     const expected = 'v1.1.4';
 

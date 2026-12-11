@@ -41,6 +41,13 @@ class PaneBar extends StatefulWidget {
 
   static const statusKey = Key('pane-status');
 
+  /// For a status mark: the platform's colour emoji font, named outright,
+  /// since [_glyphFallback] deliberately keeps program text monochrome.
+  static const emojiStyle = TextStyle(
+    fontFamily: 'Apple Color Emoji',
+    fontFamilyFallback: ['Segoe UI Emoji'],
+  );
+
   /// The most of the bar's width the status may take, so a long reason never
   /// squeezes the title out altogether.
   static const _statusWidthShare = 0.6;
@@ -207,14 +214,15 @@ class _PaneBarState extends State<PaneBar> {
             message: label,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                label,
+              child: Text.rich(
+                _statusSpan(status!),
+                semanticsLabel: label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11,
                   // Blocked is the one that waits on the reader.
-                  fontWeight: status?.state == ProgramState.blocked
+                  fontWeight: status.state == ProgramState.blocked
                       ? FontWeight.w700
                       : FontWeight.w400,
                   color: ink,
@@ -225,6 +233,17 @@ class _PaneBarState extends State<PaneBar> {
           ),
         );
       },
+    );
+  }
+
+  /// The state's mark, then the reason when there is one to act on.
+  static TextSpan _statusSpan(ProgramStatus status) {
+    final reason = statusReason(status);
+    return TextSpan(
+      children: [
+        TextSpan(text: statusMark(status.state), style: PaneBar.emojiStyle),
+        if (reason.isNotEmpty) TextSpan(text: ' $reason'),
+      ],
     );
   }
 

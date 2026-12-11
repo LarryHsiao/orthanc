@@ -97,6 +97,9 @@ class Heartbeat implements LinkDisplay {
   }
 
   @override
+  void hover(String? id) {}
+
+  @override
   void answer(String id) => _traces[id]?.pending.addAll(_spike);
 
   @override

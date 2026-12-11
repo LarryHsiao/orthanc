@@ -77,6 +77,10 @@ abstract interface class LinkDisplay {
   /// to focus — null over empty ground.
   String? memberAt(Offset point, Size size);
 
+  /// The pointer rests over session [id]'s picture, or over none when
+  /// null. A display may name or mark it; most need do nothing.
+  void hover(String? id);
+
   /// Lets go of whatever the display holds; it is not used again.
   void dispose();
 }

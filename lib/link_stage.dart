@@ -71,10 +71,10 @@ class _LinkStageState extends State<LinkStage>
 
   static LinkMember _member(Session session) => LinkMember(
     id: session.id,
-    name: paneTitle(
+    name: linkName(
       name: session.name.value,
-      activity: session.activity.value,
       manualName: session.manualName.value,
+      executable: session.executable,
     ),
     state: session.programStatus.value!.state,
   );
@@ -105,17 +105,23 @@ class _LinkStageState extends State<LinkStage>
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, constraints) => GestureDetector(
-        onTapUp: (details) {
-          final id = _display.memberAt(
-            details.localPosition,
-            constraints.biggest,
-          );
-          if (id != null) widget.onSelect(id);
-        },
-        child: CustomPaint(
-          size: constraints.biggest,
-          painter: _StagePainter(_display, widget.palette, _frames),
+      builder: (context, constraints) => MouseRegion(
+        onHover: (event) => _display.hover(
+          _display.memberAt(event.localPosition, constraints.biggest),
+        ),
+        onExit: (_) => _display.hover(null),
+        child: GestureDetector(
+          onTapUp: (details) {
+            final id = _display.memberAt(
+              details.localPosition,
+              constraints.biggest,
+            );
+            if (id != null) widget.onSelect(id);
+          },
+          child: CustomPaint(
+            size: constraints.biggest,
+            painter: _StagePainter(_display, widget.palette, _frames),
+          ),
         ),
       ),
     );
