@@ -125,6 +125,10 @@ class OrthancApp extends StatefulWidget {
 class _OrthancAppState extends State<OrthancApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   static const _systemMenuChannel = MethodChannel('orthanc/system_menu');
+
+  /// "Link Pane" menu choices, passed down to [WorkspaceView] — the macOS
+  /// app menu item below, and the Windows system menu over the channel.
+  final _linkPaneRequests = StreamController<void>.broadcast();
   QuakeWindow? _quakeWindow;
   StreamSubscription<FileSystemEvent>? _summonSubscription;
 
@@ -139,6 +143,7 @@ class _OrthancAppState extends State<OrthancApp> {
       if (call.method == 'openSettings') _openSettings();
       if (call.method == 'openShortcuts') _openShortcuts();
       if (call.method == 'openQuake') _summonOrSpawnQuake();
+      if (call.method == 'openLink') _linkPaneRequests.add(null);
     });
     if (widget.kind == InstanceKind.quake) {
       _quakeWindow = QuakeWindow(
@@ -158,7 +163,15 @@ class _OrthancAppState extends State<OrthancApp> {
     final quakeLock = widget.quakeLock;
     if (quakeLock != null) releaseQuakeLock(quakeLock);
     _summonSubscription?.cancel();
+    _linkPaneRequests.close();
     super.dispose();
+  }
+
+  /// Takes [settings] as the app's own, and writes them to the file every
+  /// window watches.
+  void _saveSettings(Settings settings) {
+    widget.settings.value = settings;
+    writeSettings(settings, file: widget.settingsFile);
   }
 
   Future<void> _openSettings() async {
@@ -254,6 +267,15 @@ class _OrthancAppState extends State<OrthancApp> {
               onSelected: _summonOrSpawnQuake,
             ),
             PlatformMenuItem(
+              label: 'Link Pane',
+              shortcut: const SingleActivator(
+                LogicalKeyboardKey.keyL,
+                meta: true,
+                shift: true,
+              ),
+              onSelected: () => _linkPaneRequests.add(null),
+            ),
+            PlatformMenuItem(
               label: 'Settings…',
               shortcut: const SingleActivator(
                 LogicalKeyboardKey.comma,
@@ -302,6 +324,9 @@ class _OrthancAppState extends State<OrthancApp> {
                 onEmpty: _onEmpty,
                 supportDir: widget.supportDir,
                 paneOffers: widget.paneOffers,
+                linkPaneRequests: _linkPaneRequests.stream,
+                saveSettings: _saveSettings,
+                remembersLinkPane: widget.kind != InstanceKind.quake,
               ),
             ),
           ),

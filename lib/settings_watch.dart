@@ -25,7 +25,10 @@ Settings reconcileSettings({
       !listEquals(current.linkPreviewNever, next.linkPreviewNever) ||
       !listEquals(current.linkPreviewOnly, next.linkPreviewOnly) ||
       current.jiraSite != next.jiraSite ||
-      current.jiraEmail != next.jiraEmail;
+      current.jiraEmail != next.jiraEmail ||
+      current.linkEdge != next.linkEdge ||
+      current.linkTheme != next.linkTheme ||
+      current.linkOpen != next.linkOpen;
   return changed ? next : current;
 }
 

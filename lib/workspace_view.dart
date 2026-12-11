@@ -11,6 +11,8 @@ import 'package:path/path.dart' as p;
 import 'handoff_endpoint.dart';
 import 'handoff_offer.dart';
 import 'layout_node.dart';
+import 'link_pane.dart';
+import 'link_theme.dart';
 import 'jira_link.dart';
 import 'jira_tickets.dart';
 import 'jira_tokens.dart';
@@ -80,9 +82,21 @@ class WorkspaceView extends StatefulWidget {
     required this.onEmpty,
     required this.supportDir,
     required this.paneOffers,
+    required this.linkPaneRequests,
+    required this.saveSettings,
+    required this.remembersLinkPane,
   });
 
   final ValueNotifier<Settings> settings;
+
+  /// Keeps [settings] as given — in memory, and in the settings file every
+  /// window reads — when the Link pane's theme, edge or open state changes.
+  final void Function(Settings settings) saveSettings;
+
+  /// Whether this window opens with the Link pane when it was last left
+  /// open, and records its opening and closing. False for the quake
+  /// window, which stands apart from that memory.
+  final bool remembersLinkPane;
 
   /// Called once the last pane closes, with the exit code of whichever
   /// session closed it (0 for a close by hotkey, which has no process exit
@@ -101,6 +115,11 @@ class WorkspaceView extends StatefulWidget {
   /// Panes arriving from another window, one [PtyOffer] per drag —
   /// `main()`'s single [Pty.listen] call for this process's whole life.
   final Stream<PtyOffer> paneOffers;
+
+  /// One event per "Link Pane" menu choice — the app menu on macOS, the
+  /// window's system menu on Windows. The Windows chord arrives as a key
+  /// instead, through [paneAction].
+  final Stream<void> linkPaneRequests;
 
   @override
   State<WorkspaceView> createState() => _WorkspaceViewState();
@@ -136,16 +155,84 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   final _closed = <String>{};
 
   StreamSubscription<PtyOffer>? _offerSubscription;
+  StreamSubscription<void>? _linkRequestSubscription;
+
+  /// The Link pane's keyboard focus. It belongs to no session, so the
+  /// window holds it — see [_focusNodeFor].
+  final _linkFocus = FocusNode(debugLabel: 'link pane');
 
   @override
   void initState() {
     super.initState();
     // First run opens one session — there is no empty state to design.
     final first = _open();
-    workspace = Workspace.single(first.id);
+    final remembered = widget.settings.value;
+    workspace = restoreLinkPane(
+      Workspace.single(first.id),
+      open: widget.remembersLinkPane && remembered.linkOpen,
+      edge: remembered.linkEdge,
+    );
     _requestFocus(first.id, before: first.start);
     _offerSubscription = widget.paneOffers.listen(_handleOffer);
+    _linkRequestSubscription = widget.linkPaneRequests.listen(
+      (_) => _openLinkPane(),
+    );
   }
+
+  /// The focus node behind pane [id], whether a session's or the Link
+  /// pane's.
+  FocusNode? _focusNodeFor(String id) =>
+      id == linkPaneId ? _linkFocus : sessions[id]?.focusNode;
+
+  /// Docks the Link pane along the remembered edge, or focuses it when this
+  /// window already has one.
+  void _openLinkPane() {
+    setState(() {
+      workspace = workspace.dock(
+        paneId: linkPaneId,
+        edge: widget.settings.value.linkEdge,
+        share: linkPaneShare,
+      );
+    });
+    _requestFocus(linkPaneId);
+    _rememberLinkOpen(true);
+  }
+
+  /// Notes whether the Link pane is open, for the windows opened next.
+  ///
+  /// A window closing with the pane still in it records nothing: closing
+  /// the window is not closing the pane, so the next window opens with it.
+  void _rememberLinkOpen(bool open) {
+    final changed = linkOpenChange(
+      widget.settings.value,
+      open: open,
+      remember: widget.remembersLinkPane,
+    );
+    if (changed != null) widget.saveSettings(changed);
+  }
+
+  /// Shows [theme] in the Link pane, and in every Link pane opened after.
+  void _chooseLinkTheme(LinkTheme theme) {
+    final settings = widget.settings.value;
+    if (settings.linkTheme == theme) return;
+    widget.saveSettings(settings.withLink(theme: theme));
+  }
+
+  /// Docks the Link pane along [edge], and opens it there from now on.
+  void _moveLinkPane(DockEdge edge) {
+    setState(() => workspace = moveLinkPane(workspace, to: edge));
+    _requestFocus(linkPaneId);
+    widget.saveSettings(widget.settings.value.withLink(edge: edge));
+  }
+
+  LinkPaneControls _linkControls(Settings settings) => LinkPaneControls(
+    focusNode: _linkFocus,
+    theme: settings.linkTheme,
+    edge: workspace.dockedEdge(linkPaneId),
+    onTheme: _chooseLinkTheme,
+    onMove: _moveLinkPane,
+    onClose: () => _close(linkPaneId),
+  );
 
   /// Answers a pane offered by another window. Rejects outright — never
   /// reaching [Pty.accept] — for anything that doesn't decode as exactly
@@ -219,6 +306,12 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// [onEmpty] returns rather than terminating the process. A close by
   /// hotkey has no process exit code yet, so it keeps using 0.
   void _close(String id, {int exitCode = 0}) {
+    // No process stands behind the Link pane, so no late exit can race its
+    // close — and it must stay closable again after being reopened.
+    if (id == linkPaneId) {
+      _rememberLinkOpen(false);
+      return _finishRemoval(id);
+    }
     if (!_closed.add(id)) return;
     _finishRemoval(id, exitCode: exitCode);
   }
@@ -233,7 +326,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// gone by then — see [Session.handOffTo].
   void _finishRemoval(String id, {int exitCode = 0}) {
     final next = workspace.close(id);
-    if (next == null) {
+    // A window left with only the Link pane has nothing left to watch.
+    if (next == null || holdsOnlyLinkPane(next)) {
       sessions.disposeAll();
       widget.onEmpty(exitCode);
       _reopen();
@@ -242,7 +336,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     // Claims focus before the departing session's node is disposed, so
     // primary focus never passes through the root scope — a key pressed in
     // that gap would otherwise be dropped entirely (see _onKey's doc).
-    sessions[next.focusedId]?.focusNode.requestFocus();
+    _focusNodeFor(next.focusedId)?.requestFocus();
     sessions.remove(id);
     setState(() => workspace = next);
     _requestFocus(next.focusedId);
@@ -467,7 +561,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     WidgetsBinding.instance.endOfFrame.then((_) {
       if (!mounted) return;
       before?.call();
-      sessions[id]?.focusNode.requestFocus();
+      _focusNodeFor(id)?.requestFocus();
     });
   }
 
@@ -529,6 +623,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
         _copyFocusedSelection();
       case PasteClipboard():
         _pasteIntoFocused();
+      case OpenLinkPane():
+        _openLinkPane();
     }
   }
 
@@ -547,6 +643,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   @override
   void dispose() {
     _offerSubscription?.cancel();
+    _linkRequestSubscription?.cancel();
+    _linkFocus.dispose();
     sessions.disposeAll();
     super.dispose();
   }
@@ -612,6 +710,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
                 dragHoverId: _dragHoverId,
                 dragHoverSide: _dragHoverSide,
                 fileDropHoverId: _fileDropHoverId,
+                link: _linkControls(settings),
               ),
             ),
           ),

@@ -176,6 +176,54 @@ class Workspace {
     );
   }
 
+  /// Lays [paneId] across the whole width of the window, along [edge],
+  /// taking [share] of its height: the whole tree becomes one column split
+  /// holding the docked pane and everything that was there before. When
+  /// [paneId] is already in the tree, it is focused and nothing moves —
+  /// a window holds at most one of a docked pane.
+  ///
+  /// Once placed, the docked pane is an ordinary leaf: it moves, resizes,
+  /// collapses and closes through the same operations as any other.
+  Workspace dock({
+    required String paneId,
+    required DockEdge edge,
+    required double share,
+  }) {
+    if (sessionIds.contains(paneId)) return focus(paneId);
+
+    final docked = PaneNode(paneId);
+    final atTop = edge == DockEdge.top;
+    final wrapped = SplitNode(
+      axis: SplitAxis.column,
+      children: atTop ? [docked, root] : [root, docked],
+      ratios: atTop ? [share, 1 - share] : [1 - share, share],
+    );
+
+    return Workspace(
+      root: wrapped,
+      focusedId: paneId,
+      collapsedIds: _reconciledCollapse(wrapped, collapsedIds),
+    );
+  }
+
+  /// The window edge [paneId] lies docked along — the first or last row of
+  /// the whole tree's column — or null where it sits in among the others.
+  DockEdge? dockedEdge(String paneId) {
+    final top = root;
+    if (top is! SplitNode || top.axis != SplitAxis.column) return null;
+    if (top.children.firstOrNull case PaneNode(
+      sessionId: final id,
+    ) when id == paneId) {
+      return DockEdge.top;
+    }
+    if (top.children.lastOrNull case PaneNode(
+      sessionId: final id,
+    ) when id == paneId) {
+      return DockEdge.bottom;
+    }
+    return null;
+  }
+
   /// Removes a pane, returning null when it was the last one.
   ///
   /// Removal runs the splitting rules backwards: take the pane out, and if its

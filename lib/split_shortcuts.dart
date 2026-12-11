@@ -33,6 +33,12 @@ class NewWindow extends PaneAction {
   const NewWindow();
 }
 
+/// Windows only as a chord — macOS reaches the same action through its app
+/// menu's "Link Pane" item, as it does for [NewWindow].
+class OpenLinkPane extends PaneAction {
+  const OpenLinkPane();
+}
+
 /// Windows only — xterm's own keyboard handling of `Ctrl+Shift+C` is
 /// unreliable there, per _windowsAction's doc comment; macOS keeps xterm's
 /// own `Cmd+C`, which already works.
@@ -105,6 +111,9 @@ PaneAction? _windowsAction(
     // it does not match without Shift.
     if (key == LogicalKeyboardKey.keyC) return const CopySelection();
     if (key == LogicalKeyboardKey.keyV) return const PasteClipboard();
+    // Costs the terminal nothing it binds: Ctrl+L without Shift still
+    // clears the screen.
+    if (key == LogicalKeyboardKey.keyL) return const OpenLinkPane();
   }
   // Plain Ctrl+V pastes too, as Windows Terminal binds it by default. It costs
   // the terminal its own Ctrl+V (readline's quoted-insert, Vim's visual block)

@@ -121,4 +121,47 @@ void main() {
 
     expect(spawned.id, isNot(adopted.id));
   });
+
+  test('lists every live session as it arrives', () {
+    final sessions = Sessions(settings: ValueNotifier(const Settings()));
+
+    final first = sessions.spawn();
+    final second = sessions.adopt(executable: '/bin/zsh');
+    final expected = [first, second];
+
+    expect(sessions.all.value, expected);
+  });
+
+  test('drops a removed session from the list', () {
+    final sessions = Sessions(settings: ValueNotifier(const Settings()));
+    final kept = sessions.spawn();
+    final removed = sessions.spawn();
+    final expected = [kept];
+
+    sessions.remove(removed.id);
+
+    expect(sessions.all.value, expected);
+  });
+
+  test('drops a detached session from the list', () {
+    final sessions = Sessions(settings: ValueNotifier(const Settings()));
+    final kept = sessions.spawn();
+    final detached = sessions.spawn();
+    final expected = [kept];
+
+    sessions.detach(detached.id);
+
+    expect(sessions.all.value, expected);
+  });
+
+  test('tells its listeners when the list changes', () {
+    const expected = 1;
+    final sessions = Sessions(settings: ValueNotifier(const Settings()));
+    var calls = 0;
+    sessions.all.addListener(() => calls++);
+
+    sessions.spawn();
+
+    expect(calls, expected);
+  });
 }

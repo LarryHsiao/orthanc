@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/settings_store.dart';
 import 'package:orthanc/settings_watch.dart';
@@ -150,5 +152,32 @@ void main() {
     }
 
     expect(settings.value.colorScheme, expected);
+  });
+
+  test('returns next when linkEdge differs', () {
+    const current = Settings(linkEdge: DockEdge.top);
+    const next = Settings(linkEdge: DockEdge.bottom);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
+  });
+
+  test('returns next when linkTheme differs', () {
+    const current = Settings();
+    const next = Settings(linkTheme: LinkTheme.sequencer);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
+  });
+
+  test('returns next when linkOpen differs', () {
+    const current = Settings();
+    const next = Settings(linkOpen: true);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
   });
 }

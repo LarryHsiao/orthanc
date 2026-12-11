@@ -1,3 +1,6 @@
+import 'layout_node.dart';
+import 'link_theme.dart';
+
 /// The named terminal color schemes a user may pick in Settings. The actual
 /// xterm TerminalTheme each maps to lives in terminal_color_schemes.dart —
 /// this file only needs the closed set of identifiers a preference can hold.
@@ -57,6 +60,9 @@ class Settings {
     this.linkPreviewOnly = const [],
     this.jiraSite,
     this.jiraEmail,
+    this.linkEdge = DockEdge.top,
+    this.linkTheme = LinkTheme.heartbeat,
+    this.linkOpen = false,
   });
 
   final String? executablePath;
@@ -88,6 +94,36 @@ class Settings {
   /// The account asked as. Its API token is not a setting: the operating
   /// system keeps it — see [JiraTokens].
   final String? jiraEmail;
+
+  /// The edge a new Link pane docks along — the last one chosen.
+  final DockEdge linkEdge;
+
+  /// The picture a new Link pane opens on — the last one chosen, in any
+  /// window.
+  final LinkTheme linkTheme;
+
+  /// Whether the Link pane was last left open, so a new window opens with
+  /// it.
+  final bool linkOpen;
+
+  /// These settings with the Link pane's [edge], [theme] or [open] state
+  /// changed, and everything else kept.
+  Settings withLink({DockEdge? edge, LinkTheme? theme, bool? open}) => Settings(
+    executablePath: executablePath,
+    colorScheme: colorScheme,
+    fontFamily: fontFamily,
+    fontSize: fontSize,
+    startQuakeAtLogin: startQuakeAtLogin,
+    historyLines: historyLines,
+    linkPreviewEnabled: linkPreviewEnabled,
+    linkPreviewNever: linkPreviewNever,
+    linkPreviewOnly: linkPreviewOnly,
+    jiraSite: jiraSite,
+    jiraEmail: jiraEmail,
+    linkEdge: edge ?? linkEdge,
+    linkTheme: theme ?? linkTheme,
+    linkOpen: open ?? linkOpen,
+  );
 }
 
 /// A blank path means "use the default" — normalized to null wherever a
@@ -110,6 +146,9 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'linkPreviewOnly': settings.linkPreviewOnly,
     'jiraSite': settings.jiraSite,
     'jiraEmail': settings.jiraEmail,
+    'linkEdge': settings.linkEdge.name,
+    'linkTheme': settings.linkTheme.name,
+    'linkOpen': settings.linkOpen,
   };
 }
 
@@ -129,6 +168,10 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     linkPreviewOnly: _patternList(json['linkPreviewOnly'], fallback: const []),
     jiraSite: json['jiraSite'] as String?,
     jiraEmail: json['jiraEmail'] as String?,
+    linkEdge: DockEdge.values.asNameMap()[json['linkEdge']] ?? DockEdge.top,
+    linkTheme:
+        LinkTheme.values.asNameMap()[json['linkTheme']] ?? LinkTheme.heartbeat,
+    linkOpen: json['linkOpen'] as bool? ?? false,
   );
 }
 

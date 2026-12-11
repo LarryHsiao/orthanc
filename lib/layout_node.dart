@@ -13,6 +13,10 @@ enum SplitAxis { row, column }
 /// A direction to look in for a neighbouring pane.
 enum Direction { left, right, up, down }
 
+/// The window edge a pane docked across the whole width sits along — see
+/// [Workspace.dock].
+enum DockEdge { top, bottom }
+
 /// How close to a pane's own edge a drop must land to mean "insert here"
 /// rather than "swap" — a fraction of that pane's own width or height.
 const dropEdgeBand = 0.25;
