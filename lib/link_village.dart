@@ -40,12 +40,12 @@ Rect? _clashOf(Rect rect, List<Rect> placed, double gap) {
 
 /// A village, seen from above at an angle: each session is a villager
 /// working from its trade's building — a smithy, a stall, a mage's tower.
-/// Several of one trade share the building and stand side by side at its
-/// door.
+/// A village holds only some trades' buildings: a villager whose trade has
+/// none lodges in another's. All who share a building stand side by side at
+/// its door.
 ///
-/// The village is rolled once from a seed the settings keep, so every
-/// window and every launch shows the same one; a session's trade is drawn
-/// from its id, so it keeps its trade while it lives.
+/// The village is rolled from a seed; a session's trade is drawn from its
+/// id, so it keeps its trade while it lives.
 class Village implements LinkDisplay {
   /// [random] scatters the smith's sparks and picks villagers' rests and
   /// strolls; a test may pass a seeded one.
@@ -106,7 +106,7 @@ class Village implements LinkDisplay {
   static const _sceneTop = -405.0;
   static const _sceneBottom = 185.0;
 
-  /// How far apart villagers of one trade stand, in tiles.
+  /// How far apart villagers of one house stand, in tiles.
   static const _villagerSpacing = .9;
 
   /// How far outside a villager a click still finds it.
@@ -202,8 +202,8 @@ class Village implements LinkDisplay {
     _rehome();
   }
 
-  /// Each villager's home before its trade's door, beside any others of
-  /// the same trade; a newcomer starts out there.
+  /// Each villager's home before its house's door, beside any others of
+  /// the same house; a newcomer starts out there.
   void _rehome() {
     for (final MapEntry(key: id, value: home) in _homes().entries) {
       (_walks[id] ??= VillagerWalk(home: home)).moveHome(home);
@@ -218,7 +218,7 @@ class Village implements LinkDisplay {
     if (!_members.containsKey(id)) return;
     _flashes[id] = _flashSeconds;
     _piles.update(
-      tradeOf(_seed, id),
+      _houseOf(id).trade,
       (count) => min(count + 1, pileLimit),
       ifAbsent: () => 1,
     );
@@ -247,21 +247,21 @@ class Village implements LinkDisplay {
   @visibleForTesting
   double flashOf(String id) => (_flashes[id] ?? 0) / _flashSeconds;
 
-  /// How many goods lie piled at [trade]'s door.
-  int pileOf(VillageTrade trade) => _piles[trade] ?? 0;
+  /// How many goods lie piled at the door of the house [trade] lives in.
+  int pileOf(VillageTrade trade) => _piles[_layout.houseOf(trade).trade] ?? 0;
 
   /// Where session [id]'s villager is, in ground tiles.
   @visibleForTesting
   Offset walkOf(String id) => _walks[id]!.at;
 
-  /// The trades whose doors stand lit: all but those gone dark.
+  /// The buildings, by trade, whose doors stand lit: all but those gone dark.
   Set<VillageTrade> get litDoors =>
-      VillageTrade.values.toSet().difference(darkTrades);
+      {for (final b in _layout.buildings) b.trade}.difference(darkTrades);
 
-  /// The trades with a failed session, whose buildings stand dark.
+  /// The buildings, by trade, that house a failed session and stand dark.
   Set<VillageTrade> get darkTrades => {
     for (final m in _members.values)
-      if (m.state == ProgramState.error) tradeOf(_seed, m.id),
+      if (m.state == ProgramState.error) _houseOf(m.id).trade,
   };
 
   /// Where session [id]'s villager stands in a picture of [size].
@@ -407,7 +407,7 @@ class Village implements LinkDisplay {
       );
   }
 
-  /// [building], dark and smoking hard when its trade has a failed
+  /// [building], dark and smoking hard when it houses a failed
   /// session, else lit with a thin wisp from its chimney.
   void _paintBuilding(
     Canvas canvas,
@@ -654,7 +654,7 @@ class Village implements LinkDisplay {
   /// where it walks, half tiles down the screen.
   double _rowOf(String id) {
     final walk = _walks[id]!;
-    final door = _doorOf(id);
+    final door = _houseOf(id).door;
     if ((walk.at - walk.home).distance < _nearHome) {
       return door.down + _villagerRow;
     }
@@ -662,9 +662,8 @@ class Village implements LinkDisplay {
     return at.dx + at.dy - 2 * VillageLayout.centre - 1 + _villagerRow;
   }
 
-  /// The door session [id] stands at.
-  VillageTile _doorOf(String id) =>
-      _layout.buildings.firstWhere((b) => b.trade == tradeOf(_seed, id)).door;
+  /// The building session [id]'s villager lives in.
+  VillageBuilding _houseOf(String id) => _layout.houseOf(tradeOf(_seed, id));
 
   /// Where each villager is now, at full size around the square's middle.
   Map<String, Offset> _villagers() => {
@@ -672,21 +671,21 @@ class Village implements LinkDisplay {
       id: villageIso(walk.at.dx, walk.at.dy),
   };
 
-  /// Each villager's home, in ground tiles: its trade's door, side by side
-  /// with any others of the same trade.
+  /// Each villager's home, in ground tiles: its house's door, side by side
+  /// with any others of the same house.
   Map<String, Offset> _homes() {
-    final groups = <VillageTrade, List<String>>{};
+    final groups = <VillageBuilding, List<String>>{};
     for (final id in _members.keys) {
-      groups.putIfAbsent(tradeOf(_seed, id), () => []).add(id);
+      groups.putIfAbsent(_houseOf(id), () => []).add(id);
     }
     return {
-      for (final ids in groups.values)
+      for (final MapEntry(key: house, value: ids) in groups.entries)
         for (final (k, id) in ids.indexed)
           id: Offset(
-            _doorOf(id).x +
+            house.door.x +
                 _half +
                 (k - (ids.length - 1) / 2) * _villagerSpacing,
-            _doorOf(id).y + _half,
+            house.door.y + _half,
           ),
     };
   }

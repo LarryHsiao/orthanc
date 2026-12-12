@@ -14,6 +14,25 @@ import 'package:orthanc/terminal_color_schemes.dart';
 
 const _size = Size(900, 230);
 const _seed = 7;
+final _layout = VillageLayout.roll(_seed);
+
+/// The trade whose building session [id] lives in.
+VillageTrade _houseOf(String id) => _layout.houseOf(tradeOf(_seed, id)).trade;
+
+/// A session whose trade has no building, so it lodges in another's.
+String _lodger() {
+  final built = {for (final b in _layout.buildings) b.trade};
+  for (var id = 0; ; id++) {
+    if (!built.contains(tradeOf(_seed, '$id'))) return '$id';
+  }
+}
+
+/// A session of [trade].
+String _ofTrade(VillageTrade trade) {
+  for (var id = 0; ; id++) {
+    if (tradeOf(_seed, '$id') == trade) return '$id';
+  }
+}
 
 LinkMember _member(String id, [ProgramState state = ProgramState.working]) =>
     LinkMember(id: id, name: 'session $id', state: state);
@@ -454,6 +473,31 @@ void _lifeTests() {
       village.dispose();
     });
 
+    test("a lodger's answer piles goods at the house it lodges in", () {
+      const expected = 1;
+      final id = _lodger();
+      final village = _village([id])..answer(id);
+
+      final piled = village.pileOf(_houseOf(id));
+
+      expect(piled, expected);
+      village.dispose();
+    });
+
+    test('a lodger stands apart from its host at the door', () {
+      final expected = greaterThan(Village.villagerRadius * 2);
+      final lodger = _lodger();
+      final host = _ofTrade(_houseOf(lodger));
+      final village = _village([lodger, host]);
+
+      final apart =
+          (village.villagerAt(lodger, _size) - village.villagerAt(host, _size))
+              .distance;
+
+      expect(apart, expected);
+      village.dispose();
+    });
+
     test('an answer for a session not in the village leaves nothing', () {
       const expected = 0;
       final village = _village(['1'])..answer('ghost');
@@ -465,7 +509,7 @@ void _lifeTests() {
     });
 
     test('only a trade with a failed session goes dark', () {
-      final expected = {tradeOf(_seed, '2')};
+      final expected = {_houseOf('2')};
       final village = Village(seed: _seed)
         ..sync([_member('1'), _member('2', ProgramState.error)]);
 
@@ -502,7 +546,7 @@ void _lifeTests() {
         for (final m in members)
           if (order.indexOf(m.id) <
               order.indexWhere(
-                (p) => p is VillageBuilding && p.trade == tradeOf(_seed, m.id),
+                (p) => p is VillageBuilding && p.trade == _houseOf(m.id),
               ))
             '${tradeOf(_seed, m.id)}',
       ];
@@ -535,7 +579,7 @@ void _lifeTests() {
         ..sync([for (final id in ids) _member(id, ProgramState.idle)]);
       final order = village.drawOrder;
       final house = order.indexWhere(
-        (p) => p is VillageBuilding && p.trade == tradeOf(_seed, ids.first),
+        (p) => p is VillageBuilding && p.trade == _houseOf(ids.first),
       );
 
       final hidden = [
@@ -548,17 +592,16 @@ void _lifeTests() {
     });
 
     test("no light pools before a failed trade's door", () {
-      final expected = (
-        dark: tradeOf(_seed, '1'),
-        lit: VillageTrade.values.length - 1,
-      );
+      final expected = (dark: _houseOf('1'), lit: _layout.buildings.length - 1);
       final village = Village(seed: _seed)
         ..sync([_member('1', ProgramState.error)]);
 
       final lit = village.litDoors;
 
       expect((
-        dark: VillageTrade.values.firstWhere((t) => !lit.contains(t)),
+        dark: _layout.buildings
+            .map((b) => b.trade)
+            .firstWhere((t) => !lit.contains(t)),
         lit: lit.length,
       ), expected);
       village.dispose();

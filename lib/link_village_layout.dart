@@ -142,7 +142,8 @@ class VillageTree {
 /// Where everything in a village stands, rolled once from a seed: the same
 /// seed always gives the same village.
 ///
-/// The buildings stand in four rows across the screen: two behind the
+/// From [minBuildings] to [maxBuildings] buildings, each of its own trade,
+/// stand on lots picked from four rows across the screen: two behind the
 /// square, one beside it, one before it. From each door a road runs
 /// down the screen to its row's street; the street runs to the
 /// middle, and a road down the middle joins every street to the square.
@@ -159,11 +160,14 @@ class VillageLayout {
   factory VillageLayout.roll(int seed) {
     final random = Random(seed);
     final trades = [...VillageTrade.values]..shuffle(random);
+    final count =
+        minBuildings + random.nextInt(maxBuildings - minBuildings + 1);
+    final lots = ([..._slots]..shuffle(random)).take(count).toList();
     final buildings = [
-      for (final (i, slot) in _slots.indexed) _place(trades[i], slot, random),
+      for (final (i, slot) in lots.indexed) _place(trades[i], slot, random),
     ];
     final roads = [
-      for (final (i, slot) in _slots.indexed)
+      for (final (i, slot) in lots.indexed)
         _road(buildings[i].door, slot.street, _square),
     ];
     final torches = [
@@ -184,6 +188,9 @@ class VillageLayout {
       trees: _plant(random, around: taken),
     );
   }
+
+  static const minBuildings = 3;
+  static const maxBuildings = 10;
 
   /// The ground runs this many tiles along x and along y.
   static const span = 56;
@@ -258,6 +265,13 @@ class VillageLayout {
   /// One beside each door, and one at each corner of the square.
   final List<VillageTile> torches;
   final List<VillageTree> trees;
+
+  /// The building a villager of [trade] lives in: its trade's own where the
+  /// village has one, else one it lodges in, always the same.
+  VillageBuilding houseOf(VillageTrade trade) => buildings.firstWhere(
+    (b) => b.trade == trade,
+    orElse: () => buildings[trade.index % buildings.length],
+  );
 
   /// Every tile a road runs over.
   Set<VillageTile> get lanes => {for (final road in roads) ...road};

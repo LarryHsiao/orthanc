@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Releases before 1.1.18 are not recorded here; their notes are generated from
 commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/releases).
 
+## [Unreleased]
+
+### Changed
+
+- The Village theme now rolls a new village at every launch and in every new
+  window, with three to ten buildings. A villager whose trade has no building lodges in another's.
+
 ## [1.12.0] - 2026-12-11
 
 ### Added

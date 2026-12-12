@@ -20,11 +20,13 @@ void main() {
     expect(alike, expected);
   });
 
-  test('every kind of front is used in a village', () {
+  test('every kind of front is used', () {
     final expected = VillageFront.values.toSet();
 
     final fronts = {
-      for (final b in VillageLayout.roll(7).buildings) VillageArt.frontOf(b),
+      for (var seed = 0; seed < 50; seed++)
+        for (final b in VillageLayout.roll(seed).buildings)
+          VillageArt.frontOf(b),
     };
 
     expect(fronts, expected);

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
@@ -175,10 +174,6 @@ class _WorkspaceViewState extends State<WorkspaceView> {
       edge: remembered.linkEdge,
     );
     _requestFocus(first.id, before: first.start);
-    if (restored) {
-      // Settings may not be written while the tree is being built.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _rollVillageSeed());
-    }
     _offerSubscription = widget.paneOffers.listen(_handleOffer);
     _linkRequestSubscription = widget.linkPaneRequests.listen(
       (_) => _openLinkPane(),
@@ -193,7 +188,6 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// Docks the Link pane along the remembered edge, or focuses it when this
   /// window already has one.
   void _openLinkPane() {
-    _rollVillageSeed();
     setState(() {
       workspace = workspace.dock(
         paneId: linkPaneId,
@@ -203,13 +197,6 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     });
     _requestFocus(linkPaneId);
     _rememberLinkOpen(true);
-  }
-
-  /// Rolls the village the first time any Link pane opens, and keeps it.
-  void _rollVillageSeed() {
-    if (!mounted) return;
-    final rolled = villageSeedRoll(widget.settings.value, Random());
-    if (rolled != null) widget.saveSettings(rolled);
   }
 
   /// Notes whether the Link pane is open, for the windows opened next.
@@ -246,9 +233,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     onTheme: _chooseLinkTheme,
     onMove: _moveLinkPane,
     onClose: () => _close(linkPaneId),
-    // Rolled as the first Link pane opens, so zero stands in only before
-    // that — never under the Village, which only an open pane can choose.
-    villageSeed: settings.linkVillageSeed ?? 0,
+    villageSeed: villageSeedOfThisRun,
   );
 
   /// Answers a pane offered by another window. Rejects outright — never

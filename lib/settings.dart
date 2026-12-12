@@ -63,7 +63,6 @@ class Settings {
     this.linkEdge = DockEdge.top,
     this.linkTheme = LinkTheme.heartbeat,
     this.linkOpen = false,
-    this.linkVillageSeed,
   });
 
   final String? executablePath;
@@ -107,19 +106,9 @@ class Settings {
   /// it.
   final bool linkOpen;
 
-  /// The seed the Village theme's village is rolled from — rolled the first
-  /// time a Link pane opens and kept from then on, so every window and every
-  /// launch shows the same village. Null until then.
-  final int? linkVillageSeed;
-
-  /// These settings with the Link pane's [edge], [theme], [open] state or
-  /// [villageSeed] changed, and everything else kept.
-  Settings withLink({
-    DockEdge? edge,
-    LinkTheme? theme,
-    bool? open,
-    int? villageSeed,
-  }) => Settings(
+  /// These settings with the Link pane's [edge], [theme] or [open] state
+  /// changed, and everything else kept.
+  Settings withLink({DockEdge? edge, LinkTheme? theme, bool? open}) => Settings(
     executablePath: executablePath,
     colorScheme: colorScheme,
     fontFamily: fontFamily,
@@ -134,7 +123,6 @@ class Settings {
     linkEdge: edge ?? linkEdge,
     linkTheme: theme ?? linkTheme,
     linkOpen: open ?? linkOpen,
-    linkVillageSeed: villageSeed ?? linkVillageSeed,
   );
 }
 
@@ -161,7 +149,6 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'linkEdge': settings.linkEdge.name,
     'linkTheme': settings.linkTheme.name,
     'linkOpen': settings.linkOpen,
-    'linkVillageSeed': settings.linkVillageSeed,
   };
 }
 
@@ -185,7 +172,6 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     linkTheme:
         LinkTheme.values.asNameMap()[json['linkTheme']] ?? LinkTheme.heartbeat,
     linkOpen: json['linkOpen'] as bool? ?? false,
-    linkVillageSeed: (json['linkVillageSeed'] as num?)?.toInt(),
   );
 }
 

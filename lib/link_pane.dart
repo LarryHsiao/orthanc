@@ -68,15 +68,12 @@ Workspace moveLinkPane(Workspace workspace, {required DockEdge to}) {
   return rest.dock(paneId: linkPaneId, edge: to, share: linkPaneShare);
 }
 
-/// The settings to keep once a Link pane opens: with a village seed rolled
-/// from [random] the first time, or null once one is kept.
-Settings? villageSeedRoll(Settings settings, Random random) {
-  if (settings.linkVillageSeed != null) return null;
-  return settings.withLink(villageSeed: random.nextInt(villageSeedRange));
-}
-
 /// Village seeds are drawn from below this.
 const villageSeedRange = 1 << 31;
+
+/// The seed this run of the app rolls its village from: a new one at every
+/// launch, and the same however often the pane is closed and opened.
+final villageSeedOfThisRun = Random().nextInt(villageSeedRange);
 
 /// How the Link pane makes the picture for [theme]; the Village is rolled
 /// from [villageSeed].
