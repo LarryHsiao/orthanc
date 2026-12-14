@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warp Drive 新主題示意</title>
+<meta name="claude:search" content="Link pane 新主題 Warp Drive 示意：從太空船背後看，一排引擎噴嘴，每個 session 一具引擎；噴火的引擎越多，船越快，星星從消失點拉成越長的光線。卡住的噴嘴黃圈閃爍，答完一題噴大火加速。深色太空、終端機面板風格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Warp Drive：越多 agent 在跑，船越快</h1>
+<p class="lede">從太空船背後看，每個 session 是一具引擎。噴火的引擎越多，船越快，星星從前方的消失點拉成越長的光線。全部停下，星星就慢慢縮回小點。</p>
+<div class="pane">
+  <div class="bar"><span>◉</span><b>Warp Drive</b><span id="hint"></span></div>
+  <canvas id="cv"></canvas>
+</div>
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="140" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><button class="act" id="all">全部開跑</button><button class="act" id="none">全部停下</button><button class="act" id="reroll">重新啟動（重骰）</button></div>
+    <small class="m">預設照你的用法：pane 約 200 px、10 個 session、3 個在跑。試試「全部開跑」和「全部停下」。名字和數字是假資料。</small>
+  </div>
+  <div class="box">
+    <h2>每個 session</h2>
+    <div id="list"></div>
+  </div>
+</div>
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：噴火</b><p>噴嘴亮起青白色的火焰，微微跳動。每多一具在噴，曲速就加一級。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>答完一題：大火＋加速</b><p>那具引擎噴一下大火、擴散一圈光環，船往前衝一下，冒出「+1」。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：黃圈閃爍</b><p>熄火，噴嘴外圈一閃一閃的黃光，名字變黃色粗體。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：待機小火</b><p>熄掉主火，中間留一點綠色的待機火。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：暗掉</b><p>噴嘴全暗，只剩一點灰。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：亂噴火花</b><p>紅色火花不規則亂噴。</p></div>
+</div>
+</main>
+<script>
+{
+const HINT='滑鼠移到引擎上會顯示名字';
+// Seen from behind: one wide stern, a row of engine nozzles; stars stream
+// out of the vanishing point ahead, longer the faster the ship goes.
+let speed=0,boost=0,stars=[];
+const THEME={
+  roll(){const r=rng(seed);stars=Array.from({length:160},()=>({a:r()*Math.PI*2,d:r(),s:.5+r()}))},
+  make(name,state){return{name,state,count:Math.floor(Math.random()*12),pop:0,flare:0,fire:state==='working'?1:0,sparks:[],phase:Math.random()*6.28}},
+  answer(it){it.flare=1;boost=Math.min(boost+1.2,3)},
+  start(){speed=working()},
+  advance(d,dt){
+    const target=working()+boost;speed+=(target-speed)*Math.min(1,dt*(target>speed?.8:.4));boost=Math.max(0,boost-dt*.8);
+    for(const s of stars){s.d+=d*(.04+speed*.05)*s.s*(.3+s.d);if(s.d>1.2){s.d=.02;s.a=Math.random()*Math.PI*2}}
+    for(const it of items){it.fire+=((it.state==='working'?1:0)-it.fire)*Math.min(1,dt*4);it.flare=Math.max(0,it.flare-dt*1.2);
+      for(const p of it.sparks){p.t+=d;p.x+=p.vx*d;p.y+=p.vy*d}it.sparks=it.sparks.filter(p=>p.t<.6)}
+  },
+  geo(){const n=items.length,hullW=Math.min(W*.86,n*84+40),hullH=Math.min(46,H*.26),cx=W/2,top=H-30-hullH;
+    const sp=(hullW-40)/Math.max(n,1),r=Math.max(5,Math.min(13,sp*.32));return{n,hullW,hullH,cx,top,sp,r,left:cx-hullW/2+20,vy:top*.55}},
+  at(x,y){const g=this.geo();const i=Math.floor((x-g.left)/g.sp);return i>=0&&i<items.length&&y>g.top-20?items[i]:null},
+  paint(){
+    const g=this.geo();
+    ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+    // star streaks out of the vanishing point
+    const vx=g.cx,vy=g.vy,reach=Math.hypot(W,H)*.6,len=Math.min(.35,.01+speed*.03);
+    for(const s of stars){
+      const r1=s.d*reach,r0=Math.max(0,s.d-len*s.d*2)*reach;
+      const c=Math.cos(s.a),si=Math.sin(s.a);
+      ctx.strokeStyle=alpha(mix(P.fg,P.working,Math.min(1,speed/10)*.5),Math.min(1,s.d*1.5)*.8);ctx.lineWidth=.6+s.d*1.2;
+      ctx.beginPath();ctx.moveTo(vx+c*r0,vy+si*r0*.6);ctx.lineTo(vx+c*r1+.5,vy+si*r1*.6);ctx.stroke();
+    }
+    // the stern
+    const L=g.cx-g.hullW/2,R=g.cx+g.hullW/2;
+    ctx.fillStyle=mix(P.bg,P.fg,.12);ctx.beginPath();ctx.moveTo(L+18,g.top-10);ctx.lineTo(R-18,g.top-10);ctx.lineTo(R,g.top+g.hullH*.4);ctx.lineTo(R-10,g.top+g.hullH);ctx.lineTo(L+10,g.top+g.hullH);ctx.lineTo(L,g.top+g.hullH*.4);ctx.closePath();ctx.fill();
+    ctx.fillStyle=alpha(P.fg,.07);ctx.fillRect(L+18,g.top-10,g.hullW-36,2);
+    for(const[x,c]of[[L+6,P.error],[R-6,P.done]]){ctx.fillStyle=alpha(c,clock%1.6<.15?1:.35);ctx.beginPath();ctx.arc(x,g.top+g.hullH*.4,1.8,0,7);ctx.fill()}
+    // HUD
+    ctx.font='600 11px "JetBrains Mono",monospace';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=alpha(P.working,.95);
+    ctx.fillText(`warp ${speed.toFixed(1)}`,10,8);ctx.fillStyle=alpha(P.fg,.55);ctx.font='10px "JetBrains Mono",monospace';ctx.fillText(`${working()} engines firing`,10,24);
+    const cy=g.top+g.hullH*.5;
+    items.forEach((it,i)=>{
+      const x=g.left+g.sp*(i+.5),st=it.state;
+      // nozzle bell
+      ctx.fillStyle=mix(P.bg,'#000000',.3);ctx.beginPath();ctx.arc(x,cy,g.r+2,0,7);ctx.fill();
+      ctx.strokeStyle=alpha(P.fg,.25);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,cy,g.r+2,0,7);ctx.stroke();
+      if(hover===it){ctx.strokeStyle=alpha(P.fg,.6);ctx.beginPath();ctx.arc(x,cy,g.r+5,0,7);ctx.stroke()}
+      if(it.fire>.02){const f=it.fire*(.85+.15*Math.sin(clock*30+it.phase));glow(x,cy,g.r*.9*f+it.flare*g.r,P.working,f)}
+      if(it.flare>0){ctx.strokeStyle=alpha(P.fg,it.flare);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,cy,g.r+4+(1-it.flare)*22,0,7);ctx.stroke()}
+      if(st==='blocked'){const on=clock%1<.6;ctx.strokeStyle=alpha(P.blocked,on?1:.3);ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,cy,g.r+2,0,7);ctx.stroke();if(on){ctx.save();ctx.shadowColor=P.blocked;ctx.shadowBlur=10;ctx.stroke();ctx.restore()}}
+      if(st==='done')glow(x,cy,g.r*.35,P.done,.9);
+      if(st==='idle'){ctx.fillStyle=alpha(P.idle,.25);ctx.beginPath();ctx.arc(x,cy,g.r*.4,0,7);ctx.fill()}
+      if(st==='error'){if(Math.random()<.5)glow(x,cy,g.r*.5*Math.random(),P.error,.8);if(Math.random()<.3)it.sparks.push({x,y:cy,vx:(Math.random()-.5)*60,vy:-Math.random()*50,t:0})}
+      for(const p of it.sparks){ctx.fillStyle=alpha(P.error,1-p.t/.6);ctx.fillRect(p.x,p.y,1.5,1.5)}
+      if(it.pop>0){ctx.font='600 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle=alpha(P.fg,it.pop);ctx.fillText('+1',x,g.top-14-(1-it.pop)*14)}
+      ctx.font=nameFont(it);ctx.fillStyle=nameColor(it);ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(g.sp>58?`${it.name} ${it.count}`:it.name,x,H-6,g.sp);
+    });
+  }
+};
+
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let auto=true,H=200,W=800,clock=0,hover=null,items=[],seed=Date.now()%9973;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(s){return()=>{s=Math.imul(s^s>>>15,1|s);s^=s+Math.imul(s^s>>>7,61|s);return((s^s>>>14)>>>0)/4294967296}}
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return'#'+[ch(16),ch(8),ch(0)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function glow(x,y,r,c,k=1){const reach=r*3,g=ctx.createRadialGradient(x,y,0,x,y,reach);g.addColorStop(0,`rgba(255,255,255,${.9*k})`);g.addColorStop(.3,alpha(c,.8*k));g.addColorStop(1,alpha(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,reach,0,7);ctx.fill()}
+function nameColor(it){return hover===it?P.fg:it.state==='blocked'?P.blocked:it.state==='error'?P.error:alpha(P.fg,.8)}
+function nameFont(it,size=10){return`${it.state==='blocked'||hover===it?700:400} ${size}px "JetBrains Mono",monospace`}
+const working=()=>items.filter(i=>i.state==='working').length;
+function setCount(n){
+  while(items.length<n){const name=NAMES.find(x=>!items.some(s=>s.name===x));if(!name)break;items.push(THEME.make(name,START[NAMES.indexOf(name)]))}
+  items.length=Math.min(items.length,n);renderList();
+}
+function set(it,st){it.state=st;renderList()}
+function answer(it){if(it&&it.state!=='error'){it.count++;it.pop=1;THEME.answer(it)}}
+let last=performance.now(),autoT=0;
+const busy=()=>items.filter(s=>s.state==='working'||s.state==='blocked').length;
+function demo(){
+  const c=items[Math.floor(Math.random()*items.length)],x=Math.random();if(!c)return;
+  if(c.state==='working'){if(x<.45)answer(c);else if(x<.55)set(c,'blocked');else if(x<.68)set(c,'done')}
+  else if(c.state==='blocked'){if(x<.35)set(c,'working')}
+  else if(c.state==='done'){if(x<.35&&busy()<5)set(c,'working');else if(x<.5)set(c,'idle')}
+  else if(c.state==='idle'){if(x<.35&&busy()<5)set(c,'working')}
+  else if(x<.25)set(c,'working');
+  if(Math.random()<.02){const t=items.find(q=>q.state==='working');if(t)set(t,'error')}
+}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;const d=reduce?0:dt;clock+=d;
+  for(const it of items)it.pop=Math.max(0,it.pop-dt*.9);
+  THEME.advance(d,dt);
+  if(auto){autoT+=dt;if(autoT>1.1){autoT=0;demo()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  THEME.paint();
+  requestAnimationFrame(tick);
+}
+function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){document.getElementById('list').innerHTML=items.map((s,i)=>`<div class="who"><span class="n">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('')}
+document.getElementById('auto').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);auto=t.dataset.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ans)answer(items[+t.dataset.ans]);else{stopAuto();set(items[+t.parentElement.dataset.i],t.dataset.s)}});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('all').addEventListener('click',()=>{stopAuto();for(const c of items)c.state='working';renderList()});
+document.getElementById('none').addEventListener('click',()=>{stopAuto();for(const c of items)if(c.state==='working')c.state='done';renderList()});
+document.getElementById('reroll').addEventListener('click',()=>{seed=(seed*7919+13)%1000003;THEME.roll()});
+cv.addEventListener('mousemove',e=>{hover=THEME.at(e.offsetX,e.offsetY);document.getElementById('hint').textContent=hover?`${hover.name} · 答了 ${hover.count} 題 · 點一下＝答完一題`:HINT});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>answer(THEME.at(e.offsetX,e.offsetY)));
+const ro=new ResizeObserver(size);ro.observe(cv);
+size();THEME.roll();setCount(10);THEME.start&&THEME.start();requestAnimationFrame(tick);
+
+}
+</script>
+</body>
+</html>
