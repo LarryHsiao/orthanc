@@ -75,12 +75,38 @@ void main() {
     expect(link.chordCount, expected);
   });
 
-  test('a chord fades in at its own pace, whatever the roster', () {
-    const expected = .25;
-    final link = NeuralLink(random: _FirstThenSecond())
-      ..sync([for (var i = 0; i < 14; i++) _member('$i')]);
+  test('a chord runs from the session that answered before', () {
+    const expected = [('a', 'b')];
+    final link = _wired(['a', 'b']);
+
     link
-      ..answer('0')
+      ..answer('a')
+      ..advance(_seconds(1))
+      ..answer('b')
+      ..advance(_seconds(1));
+
+    expect(link.chords, expected);
+  });
+
+  test('a session answering twice in a row draws no chord', () {
+    const expected = 0;
+    final link = _wired(['a', 'b']);
+
+    link
+      ..answer('a')
+      ..advance(_seconds(1))
+      ..answer('a')
+      ..advance(_seconds(1));
+
+    expect(link.chordCount, expected);
+  });
+
+  test('a chord fades in at its own pace', () {
+    const expected = .25;
+    final link = _wired(['a', 'b'])
+      ..answer('a')
+      ..advance(_seconds(1))
+      ..answer('b')
       ..advance(_seconds(1 / 1.4));
 
     link.advance(_seconds(.5));
@@ -88,27 +114,29 @@ void main() {
     expect(link.chordGrowth.single, closeTo(expected, 1e-9));
   });
 
-  test('the web of chords stops growing at its cap', () {
-    const expected = NeuralLink.chordCap;
-    final link = _wired([for (var i = 0; i < 14; i++) '$i']);
+  test('past the cap, a new chord pushes out the oldest', () {
+    const expected = (count: NeuralLink.chordCap, newest: ('1', '2'));
+    final ids = [for (var i = 0; i < 3; i++) '$i'];
+    final link = _wired(ids);
 
-    for (var round = 0; round < 400; round++) {
+    for (var round = 0; round < 3 * 10 + 3; round++) {
       link
-        ..answer('${round % 14}')
-        ..advance(_seconds(.8));
+        ..answer(ids[round % 3])
+        ..advance(_seconds(1));
     }
 
-    expect(link.chordCount, expected);
+    expect((count: link.chordCount, newest: link.chords.last), expected);
   });
 
-  test('every landing joins two different synapses', () {
-    const expected = 1;
-    final link = NeuralLink(random: _Always(0))
-      ..sync([_member('a'), _member('b')]);
-
-    link
+  test('a chord is gone once its life is over', () {
+    const expected = 0;
+    final link = _wired(['a', 'b'])
       ..answer('a')
+      ..advance(_seconds(1))
+      ..answer('b')
       ..advance(_seconds(1));
+
+    link.advance(_seconds(NeuralLink.chordLife));
 
     expect(link.chordCount, expected);
   });
@@ -118,10 +146,10 @@ void main() {
       before: (signals: 1, chords: 1),
       after: (signals: 0, chords: 0),
     );
-    final link = NeuralLink(random: _FirstThenSecond())
-      ..sync([_member('a'), _member('b')]);
-    link
+    final link = _wired(['a', 'b'])
       ..answer('a')
+      ..advance(_seconds(1))
+      ..answer('b')
       ..advance(_seconds(1))
       ..answer('a');
     final before = (signals: link.signalCount, chords: link.chordCount);
@@ -132,6 +160,25 @@ void main() {
       before: before,
       after: (signals: link.signalCount, chords: link.chordCount),
     ), expected);
+  });
+
+  test('when a session leaves, the others glide to their new places', () {
+    final expected = (
+      atOnce: NeuralLink.neuronAt(2, 3, _size),
+      settled: NeuralLink.neuronAt(1, 2, _size),
+    );
+    final link = _wired(['a', 'b', 'c']);
+
+    link.sync([_member('a'), _member('c')]);
+    final atOnce = link.neuronOf('c', _size);
+    link.advance(_seconds(3));
+    final settled = link.neuronOf('c', _size);
+
+    expect(
+      (atOnce - expected.atOnce).distance +
+          (settled - expected.settled).distance,
+      closeTo(0, .01),
+    );
   });
 
   test('a woken synapse settles back to rest', () {
@@ -232,36 +279,4 @@ void main() {
 
     expect(tester.takeException(), expected);
   });
-}
-
-/// Counts up through its picks — always within the range asked for — so
-/// each landing joins a known pair of synapses.
-class _FirstThenSecond implements Random {
-  var _next = 0;
-
-  @override
-  int nextInt(int max) => _next++ % max;
-
-  @override
-  double nextDouble() => .5;
-
-  @override
-  bool nextBool() => false;
-}
-
-/// Always picks [value]; the old way of joining synapses would then pick
-/// the same one twice and join nothing.
-class _Always implements Random {
-  _Always(this.value);
-
-  final int value;
-
-  @override
-  int nextInt(int max) => value;
-
-  @override
-  double nextDouble() => .5;
-
-  @override
-  bool nextBool() => false;
 }

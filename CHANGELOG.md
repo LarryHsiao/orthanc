@@ -27,6 +27,13 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   brighter for a moment. A working star breathes and turns four slow rays, a
   blocked one sends out rings round its cross, a finished one stays bright
   with a glint instead of dimming, and an idle one is small and dim.
+- Neural Link shows who is thinking and who answered after whom. Pulses run
+  steadily in along a working session's wire; each answer draws a chord to
+  the session that answered before it, at most twelve, each fading out after
+  three minutes, instead of a growing web of random chords. A blocked
+  neuron's wire turns yellow under its rings, a finished one stays bright
+  instead of dimming, an idle one is small and dim, and neurons glide round
+  the ring when a session joins or leaves.
 
 ## [1.14.0] - 2026-12-14
 
