@@ -220,8 +220,10 @@ class Session {
   /// [PaneOffer] the receiving side's `Pty.accept` requires it in.
   int? get pid => _pty?.pid;
 
+  /// Spawns this session's process. A no-op if it already has a pty, or was
+  /// disposed first: a pane can close before the frame that would start it.
   void start() {
-    if (_pty != null) return;
+    if (_pty != null || _disposed) return;
     final pty = _spawn();
     _pty = pty;
     _wire(pty);
@@ -264,9 +266,15 @@ class Session {
   /// terminal's current geometry once wired — delivering `SIGWINCH`,
   /// which is what makes a full-screen program redraw over the replayed
   /// history — then resumes the pty: the first live byte arrives only
-  /// after this call returns. A no-op if this session already has a pty.
+  /// after this call returns. A no-op if this session already has a pty. A
+  /// session disposed before this releases [pty] instead of running it.
   void adoptPty(Pty pty, {String? replay}) {
     if (_pty != null) return;
+    if (_disposed) {
+      _pty = pty;
+      _releaseProcess();
+      return;
+    }
     if (replay != null && replay.isNotEmpty) terminal.write(replay);
     _pty = pty;
     _wire(pty);

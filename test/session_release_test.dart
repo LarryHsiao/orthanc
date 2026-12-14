@@ -134,4 +134,24 @@ void main() {
 
     expect(pty.calls, expected);
   });
+
+  test('a disposed session never starts a process', () {
+    final session = Session(id: 'a', executable: 'sh');
+    session.dispose();
+
+    session.start();
+
+    expect(session.pid, isNull);
+  });
+
+  test('a disposed session closes a pty it is handed', () {
+    const expected = ['close'];
+    final session = Session(id: 'a', executable: 'sh', isWindows: false);
+    final pty = _FakePty();
+    session.dispose();
+
+    session.adoptPty(pty);
+
+    expect(pty.calls, expected);
+  });
 }
