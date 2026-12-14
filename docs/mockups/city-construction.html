@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City at Night 工地版示意</title>
+<meta name="claude:search" content="Link pane 的 City at Night 主題改版示意：每個 session 是一棟夜景大樓，正在跑時頂樓有吊車和鷹架在施工，答完一題吊車放下一層樓。可以切換每棟樓的狀態、調 pane 高度和棟數，也能切回舊版比較。深色夜景、像素風的終端機面板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.who .n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>City at Night：改成工地版</h1>
+<p class="lede">每個 session 是一棟樓。正在跑的樓頂有吊車、鷹架在施工，答完一題吊車就放下一層樓。下面可以切換每棟的狀態、按「答完一題」，也可以切回舊版比較看看。</p>
+
+<div class="pane">
+  <div class="bar"><span>◆</span><b id="ttl">City at Night</b><span id="hint">滑鼠移到樓上會顯示名字</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>版本</label><div class="seg" id="ver"><button data-v="new" aria-pressed="true">新版：工地</button><button data-v="old" aria-pressed="false">舊版：現在的樣子</button></div></div>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><button class="act" id="grow">每棟各蓋 5 層</button><button class="act" id="reset">重來</button></div>
+    <small class="m">預設照你的用法：pane 約 200 px（1080p 螢幕的 1/4 以內）、10 個 session、3 個在跑。名字和樓層都是假資料。</small>
+  </div>
+  <div class="box">
+    <h2>每棟樓</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：施工中</b><p>頂樓搭鷹架，吊車吊臂來回移動，吊鉤掛著鋼樑在晃。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>答完一題：放下一層</b><p>吊車把一整層放到屋頂，窗戶從左到右一格一格亮起來，冒出「+1」。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：吊車停工</b><p>吊車停住不動，吊臂尖端亮起大顆的黃色警示燈，樓頂插一支黃旗。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：拆鷹架</b><p>吊車收走，屋頂邊緣亮起綠色燈條，窗戶全亮。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：普通夜景</b><p>沒有工程，窗戶燈光偏暗，跟「完成」分得出來。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：停電冒煙</b><p>整棟暗掉，紅框閃爍，屋頂冒煙。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const ROOFS=['flat','tank','antenna','peak','step'];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let ver='new',auto=true,H=200,W=800,clock=0,hover=null,bs=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rng(seed){return()=>{seed=Math.imul(seed^seed>>>15,1|seed);seed^=seed+Math.imul(seed^seed>>>7,61|seed);return((seed^seed>>>14)>>>0)/4294967296}}
+function make(i){
+  const name=NAMES[i],r=rng(hash(name));
+  return{name,state:['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'][i],floors:3+Math.floor(r()*4),oldFloors:1+Math.floor(r()*4),
+    pattern:Array.from({length:60},()=>r()<.65),roof:ROOFS[Math.floor(r()*ROOFS.length)],wShare:.72+r()*.28,phase:r()*6.28,
+    trolley:.5,crane:0,drop:-1,lit:1,oldRise:1,smoke:[],pops:[]};
+}
+function setCount(n){while(bs.length<n)bs.push(make(bs.length));bs.length=n;renderList()}
+
+// ---------- layout ----------
+const STREET=22;
+function geomNew(){
+  const tallest=Math.max(...bs.map(b=>b.floors+1),12);
+  const avail=Math.max(H-STREET-46,30);
+  const fh=Math.max(Math.min(11,avail/tallest),2.5);
+  const lot=Math.min(W/bs.length,88);
+  const start=(W-lot*bs.length)/2;
+  return{fh,lot,start,street:H-STREET};
+}
+function bodyOf(b,i,g){
+  const bw=Math.max((g.lot-10)*b.wShare,8);
+  const left=g.start+i*g.lot+(g.lot-bw)/2;
+  const h=b.floors*g.fh;
+  return{left,w:bw,top:g.street-h,h};
+}
+
+// ---------- paint helpers ----------
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return`rgb(${ch(16)},${ch(8)},${ch(0)})`}
+const stars=Array.from({length:70},(_,k)=>{const r=rng(k*977+3);return[r(),r()*.45,r()*6.28]});
+function sky(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg);g.addColorStop(1,mix(P.bg,P.idle,.3));
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const[x,y,p]of stars){ctx.fillStyle=alpha(P.fg,.4+.3*Math.sin(clock*2+p));ctx.beginPath();ctx.arc(x*W,y*H,.7,0,7);ctx.fill()}
+  ctx.fillStyle=P.fg;ctx.beginPath();ctx.arc(W-60,34,12,0,7);ctx.fill();
+  ctx.fillStyle=P.bg;ctx.beginPath();ctx.arc(W-55,30,10.5,0,7);ctx.fill();
+}
+function street(){rect(0,H-STREET,W,STREET,mix(P.bg,'#000000',.4))}
+function label(text,cx,c,bold){ctx.font=`${bold?600:400} 10px "JetBrains Mono",monospace`;ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(text,cx,H-5)}
+const lamp=mix(P.blocked,P.fg,.3);
+
+// ---------- new version ----------
+function windowsOf(b,body,g,f){
+  const side=Math.min(4,g.fh-3);if(side<1.5)return[];
+  const n=Math.max(2,Math.floor((body.w-6)/7));
+  const sp=(body.w-6)/n,out=[];
+  for(let w=0;w<n;w++)out.push([body.left+3+w*sp+(sp-side)/2,g.street-(f+1)*g.fh+2,side,w,n]);
+  return out;
+}
+function drawRoof(b,body,dark){
+  const c=dark?mix(P.bg,P.fg,.04):mix(P.bg,P.fg,.1),{left:l,w,top:t}=body;
+  ctx.fillStyle=c;ctx.strokeStyle=c;ctx.lineWidth=1;
+  if(b.roof==='flat')rect(l-1,t-2,w+2,2,c);
+  if(b.roof==='step')rect(l+w*.2,t-5,w*.6,5,c);
+  if(b.roof==='peak'){ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(l+w/2,t-Math.min(10,w*.3));ctx.lineTo(l+w,t);ctx.fill()}
+  if(b.roof==='tank'){rect(l+w*.15,t-9,7,6,c);ctx.beginPath();ctx.moveTo(l+w*.15+1,t-3);ctx.lineTo(l+w*.15+1,t);ctx.moveTo(l+w*.15+6,t-3);ctx.lineTo(l+w*.15+6,t);ctx.stroke()}
+  if(b.roof==='antenna'){ctx.beginPath();ctx.moveTo(l+w*.3,t);ctx.lineTo(l+w*.3,t-14);ctx.stroke();if(!dark){ctx.fillStyle=alpha(P.fg,.5+.5*Math.sin(clock*3+b.phase));ctx.beginPath();ctx.arc(l+w*.3,t-14,1.3,0,7);ctx.fill()}}
+}
+function drawCrane(b,body,g){
+  const a=b.crane;if(a<=.01)return;
+  const blocked=b.state==='blocked';
+  const col=alpha(blocked?P.blocked:P.working,.85*a);
+  const mastX=body.left+body.w*.78,top=body.top-Math.max(26,g.fh*3.2);
+  const jl=body.left-body.w*.1,jr=mastX+10;
+  ctx.strokeStyle=col;ctx.lineWidth=1;
+  // mast (lattice)
+  ctx.beginPath();ctx.moveTo(mastX-2,body.top);ctx.lineTo(mastX-2,top);ctx.moveTo(mastX+2,body.top);ctx.lineTo(mastX+2,top);
+  for(let y=body.top;y>top;y-=5){ctx.moveTo(mastX-2,y);ctx.lineTo(mastX+2,y-5)}
+  // jib + counter jib + tie
+  ctx.moveTo(jl,top);ctx.lineTo(jr,top);ctx.moveTo(mastX,top);ctx.lineTo(mastX,top-6);ctx.lineTo(jl+4,top);ctx.moveTo(mastX,top-6);ctx.lineTo(jr,top);ctx.stroke();
+  rect(jr-5,top,5,4,col);
+  // trolley + cable + load
+  const tx=jl+6+(mastX-8-jl)*b.trolley;
+  rect(tx-2,top,4,2,col);
+  const drop=b.drop>=0?Math.min(b.drop/.65,1):0;
+  if(b.drop>=0&&b.drop<.65){
+    // carrying a whole floor down onto the roof
+    const fromY=top+8,toY=body.top-g.fh,y=fromY+(toY-fromY)*(drop*drop);
+    ctx.beginPath();ctx.moveTo(tx,top+2);ctx.lineTo(tx,y);ctx.stroke();
+    ctx.fillStyle=alpha(mix(P.bg,P.fg,.14),a);ctx.fillRect(body.left,y,body.w,g.fh);
+    ctx.strokeStyle=alpha(P.fg,.6*a);ctx.strokeRect(body.left+.5,y+.5,body.w-1,g.fh-1);
+  }else if(b.drop<0){
+    const sway=blocked?0:Math.sin(clock*1.7+b.phase)*2.5,len=10+3*Math.sin(clock*.9+b.phase);
+    const hx=tx+sway,hy=top+2+len;
+    ctx.beginPath();ctx.moveTo(tx,top+2);ctx.lineTo(hx,hy);ctx.stroke();
+    rect(hx-6,hy,12,2,col);
+  }
+  // scaffold: ghost of the next floor
+  if(b.drop<0){
+    ctx.setLineDash([2,2]);ctx.strokeStyle=alpha(blocked?P.blocked:P.working,.55*a);
+    ctx.strokeRect(body.left+.5,body.top-g.fh+.5,body.w-1,g.fh-1);ctx.setLineDash([]);
+    ctx.beginPath();for(const x of[body.left-1.5,body.left+body.w+1.5]){ctx.moveTo(x,body.top+g.fh);ctx.lineTo(x,body.top-g.fh)}ctx.stroke();
+  }
+  // blocked: big warning lamp + flag
+  if(blocked){
+    const on=clock%1<.6;
+    if(on){ctx.save();ctx.shadowColor=P.blocked;ctx.shadowBlur=16;ctx.fillStyle=P.blocked;ctx.beginPath();ctx.arc(jl+3,top+4,4.5,0,7);ctx.fill();ctx.restore()}
+    else{ctx.fillStyle=alpha(P.blocked,.35);ctx.beginPath();ctx.arc(jl+3,top+4,4.5,0,7);ctx.fill()}
+    ctx.strokeStyle=P.blocked;ctx.beginPath();ctx.moveTo(body.left+3,body.top);ctx.lineTo(body.left+3,body.top-14);ctx.stroke();
+    ctx.fillStyle=P.blocked;ctx.beginPath();ctx.moveTo(body.left+3,body.top-14);ctx.lineTo(body.left+11,body.top-11);ctx.lineTo(body.left+3,body.top-8);ctx.fill();
+  }
+}
+function paintNew(){
+  sky();
+  const g=geomNew();
+  bs.forEach((b,i)=>{
+    const body=bodyOf(b,i,g),dark=b.state==='error',idle=b.state==='idle';
+    const walls=dark?mix(P.bg,'#000000',.2):mix(P.bg,P.fg,idle?.05:.075);
+    drawRoof(b,body,dark);
+    rect(body.left,body.top,body.w,body.h,walls);
+    if(hover===i){ctx.strokeStyle=alpha(P.fg,.35);ctx.strokeRect(body.left-.5,body.top-.5,body.w+1,body.h+1)}
+    if(dark){
+      const a=Math.random()<.2?.2:.75;ctx.strokeStyle=alpha(P.error,a);ctx.strokeRect(body.left+.5,body.top+.5,body.w-1,body.h-1);
+    }else{
+      for(let f=0;f<b.floors;f++){
+        const isNew=f===b.floors-1&&b.lit<1;
+        for(const[x,y,s,w,n]of windowsOf(b,body,g,f)){
+          let c=null;
+          if(isNew){if(w/n<b.lit)c=alpha(P.fg,.95)}
+          else if(b.pattern[(f*7+w)%60]){
+            const a={done:.95,working:.6,blocked:.55,idle:.28}[b.state];
+            c=alpha(b.state==='done'?mix(lamp,P.fg,.2):lamp,a);
+          }
+          if(c)rect(x,y,s,s,c);
+        }
+      }
+    }
+    if(b.state==='done'&&b.crane<.5){
+      ctx.save();ctx.shadowColor=P.done;ctx.shadowBlur=8;rect(body.left,body.top-1.5,body.w,1.5,alpha(P.done,.9));ctx.restore();
+    }
+    drawCrane(b,body,g);
+    // smoke
+    if(dark&&Math.random()<.15)b.smoke.push({x:body.left+body.w*(.3+Math.random()*.4),y:body.top-2,t:0});
+    for(const s of b.smoke){ctx.fillStyle=alpha('#8a8f99',.35*(1-s.t));ctx.beginPath();ctx.arc(s.x+Math.sin(s.t*5)*3,s.y-s.t*30,2+s.t*5,0,7);ctx.fill()}
+    // +1 pops
+    for(const p of b.pops){
+      ctx.strokeStyle=alpha(P.done,1-p.t);ctx.beginPath();ctx.arc(body.left+body.w/2,body.top,4+p.t*16,0,7);ctx.stroke();
+      ctx.font='600 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,1-p.t);ctx.fillText('+1',body.left+body.w/2,body.top-8-p.t*16);
+    }
+  });
+  street();
+  bs.forEach((b,i)=>{
+    const cx=g.start+i*g.lot+g.lot/2,c=b.state==='idle'?P.idle:P[b.state];
+    label(g.lot>58?`${b.name} ${b.floors}F`:b.name,cx,hover===i?P.fg:c,hover===i||b.state==='blocked');
+  });
+}
+
+// ---------- old version (as the app paints it today) ----------
+function paintOld(){
+  sky();
+  const avail=Math.max(H-20-30,0),fh=Math.min(9,avail/24);
+  const lot=Math.min(W/bs.length,56),start=(W-lot*bs.length)/2;
+  bs.forEach((b,i)=>{
+    const left=start+i*lot+3,w=Math.max(lot-6,0),st=H-20,h=(b.oldFloors-1+b.oldRise)*fh;
+    rect(left,st-h,w,h,mix(P.bg,P.fg,.06));
+    if(b.state==='error'){ctx.strokeStyle=alpha(P.error,Math.random()<.2?.2:.7);ctx.strokeRect(left+.5,st-h+.5,w-1,h-1);return}
+    const side=Math.max(Math.min(4,fh-3),0),sp=(w-8)/3;
+    if(side>0&&sp>=side)for(let f=0;f<b.oldFloors;f++)for(let k=0;k<3;k++){
+      const top=f===b.oldFloors-1;let c=null;
+      if(top&&b.oldRise<1)c=alpha(P.fg,b.oldRise);
+      else if(top&&b.state==='working')c=alpha(P.working,(Math.floor(clock*4)+k)%3===0?1:.35);
+      else if(b.pattern[(f*3+k)%40])c=alpha(lamp,b.state==='done'?.85:.6);
+      const sink=top?(1-b.oldRise)*fh:0;
+      if(c)rect(left+4+k*sp,st-(f+1)*fh+3+sink,side,side,c);
+    }
+    if(b.state==='blocked'&&clock%1<.6){ctx.save();ctx.shadowColor=P.blocked;ctx.shadowBlur=3;ctx.fillStyle=P.blocked;ctx.beginPath();ctx.arc(left+w/2,st-h-3,2.5,0,7);ctx.fill();ctx.restore()}
+  });
+  rect(0,H-20,W,20,mix(P.bg,'#000000',.4));
+  bs.forEach((b,i)=>{ctx.font='9px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=b.state==='idle'?P.idle:P[b.state];ctx.fillText(b.name,start+i*lot+lot/2,H-4)});
+}
+
+// ---------- actions ----------
+function answer(i){
+  const b=bs[i];if(!b||b.state==='error')return;
+  if(ver==='old'){if(b.oldFloors<24){b.oldFloors++;b.oldRise=0}return}
+  if(b.drop>=0)return;
+  b.drop=0;b.crane=Math.max(b.crane,.6);
+}
+function setState(i,s){bs[i].state=s;bs[i].smoke=[];renderList()}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;clock+=reduce?0:dt;
+  for(const b of bs){
+    b.oldRise=Math.min(1,b.oldRise+dt*1.5);
+    const want=(b.state==='working'||b.state==='blocked'||b.drop>=0)?1:0;
+    b.crane+=(want-b.crane)*Math.min(1,dt*4);
+    if(b.state==='working'&&b.drop<0)b.trolley=.5+.42*Math.sin(clock*.7+b.phase);
+    if(b.drop>=0){
+      b.trolley+=(.35-b.trolley)*Math.min(1,dt*6);
+      const before=b.drop;b.drop+=dt/1.4;
+      if(before<.65&&b.drop>=.65){b.floors++;b.lit=0;b.pops.push({t:0})}
+      if(b.drop>=1)b.drop=-1;
+    }
+    if(b.lit<1)b.lit=Math.min(1,b.lit+dt*1.6);
+    for(const s of b.smoke)s.t+=dt*.6;b.smoke=b.smoke.filter(s=>s.t<1);
+    for(const p of b.pops)p.t+=dt*.9;b.pops=b.pops.filter(p=>p.t<1);
+  }
+  if(auto){autoT+=dt;if(autoT>1.3){autoT=0;demoStep()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ver==='new'?paintNew():paintOld();
+  requestAnimationFrame(tick);
+}
+const busy=()=>bs.filter(b=>b.state==='working'||b.state==='blocked').length;
+function demoStep(){
+  const i=Math.floor(Math.random()*bs.length),b=bs[i],r=Math.random();
+  if(b.state==='working'){if(r<.55){answer(i);setTimeout(()=>{if(b.state==='working'&&Math.random()<.4)setState(i,'done')},1500)}else if(r<.68)setState(i,'blocked')}
+  else if(b.state==='blocked'){if(r<.5)setState(i,'working')}
+  else if(b.state==='done'){if(r<.3&&busy()<3)setState(i,'working');else if(r<.6)setState(i,'idle')}
+  else if(b.state==='idle'){if(r<.4&&busy()<3)setState(i,'working')}
+  else if(b.state==='error'){if(r<.25)setState(i,'working')}
+  if(Math.random()<.03){const j=Math.floor(Math.random()*bs.length);if(bs[j].state==='working')setState(j,'error')}
+}
+
+// ---------- UI ----------
+function size(){
+  W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;
+}
+function renderList(){
+  document.getElementById('list').innerHTML=bs.map((b,i)=>`<div class="who"><span class="n">${b.name}</span><div class="seg" data-i="${i}">${STATES.map(([s,t])=>`<button data-s="${s}" aria-pressed="${b.state===s}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('');
+}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('ver',d=>{ver=d.v;document.getElementById('ttl').textContent=ver==='new'?'City at Night':'City at Night（舊版）'});
+seg('auto',d=>{auto=d.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ans)answer(+t.dataset.ans);
+  else{auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0');setState(+t.parentElement.dataset.i,t.dataset.s)}
+});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('grow').addEventListener('click',()=>{for(const b of bs){b.floors+=5;b.oldFloors=Math.min(24,b.oldFloors+5)}});
+document.getElementById('reset').addEventListener('click',()=>{const n=bs.length;bs=[];setCount(n)});
+function indexAt(x){
+  if(ver==='new'){const g=geomNew(),k=Math.floor((x-g.start)/g.lot);return k>=0&&k<bs.length?k:null}
+  const lot=Math.min(W/bs.length,56),s=(W-lot*bs.length)/2,k=Math.floor((x-s)/lot);return k>=0&&k<bs.length?k:null;
+}
+cv.addEventListener('mousemove',e=>{hover=indexAt(e.offsetX);document.getElementById('hint').textContent=hover==null?'滑鼠移到樓上會顯示名字':`${bs[hover].name} · ${bs[hover].floors} 層 · 點一下＝答完一題`});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>{const k=indexAt(e.offsetX);if(k!=null)answer(k)});
+const ro=new ResizeObserver(size);ro.observe(cv);
+setCount(10);size();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
