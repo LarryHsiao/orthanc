@@ -10,6 +10,25 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-14
+
+### Added
+
+- Warp Drive, a new Link pane theme: a ship seen from behind, one engine
+  for each session across its stern, flying one warp factor faster for each
+  working session as the stars stream past. A working engine burns and
+  flares on each answer, kicking the ship on a little; a blocked engine
+  blinks a yellow ring, a finished one keeps a small green flame, an idle
+  one is dark and a failed one sputters red sparks. Under each engine are
+  its session's name and how many answers it has finished.
+- Power Grid, a new Link pane theme: a city at night, one district for each
+  session with its generator in the ground beneath. A working generator
+  spins and lights its district fully, a beacon on its roof, and each
+  answer surges white up its windows; a finished district is half lit, an
+  idle one dim, a blocked one flickers yellow and a failed one goes dark
+  with sparks. The more sessions work, the brighter the city and the warmer
+  the glow over it.
+
 ## [1.15.0] - 2026-12-14
 
 ### Changed
