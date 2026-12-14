@@ -10,6 +10,14 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-14
+
+### Changed
+
+- A pane’s status mark now sits left of its title. Why a program is blocked or
+  failed stays at the right.
+- The working hourglass now turns itself over now and then.
+
 ## [1.13.1] - 2026-12-14
 
 ### Changed
