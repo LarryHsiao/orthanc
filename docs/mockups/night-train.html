@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Train 新主題示意</title>
+<meta name="claude:search" content="Link pane 新主題 Night Train 示意：一列夜行電車，每個 session 是一節車廂，正在跑的車廂升起集電弓取電，越多 agent 在跑電車開得越快、窗外景色滑得越快。卡住的車廂亮黃色警示燈，答完一題集電弓冒火花、電車加速一下。側面捲動的夜景、終端機面板風格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Night Train：越多 agent 在跑，電車開越快</h1>
+<p class="lede">每個 session 是一節車廂。正在跑的車廂把屋頂的集電弓升起來接電，升起來的越多，電車跑越快，窗外的山和電線桿滑得越快。全部停下來，電車就慢慢減速停住。</p>
+
+<div class="pane">
+  <div class="bar"><span>▬</span><b id="ttl">Night Train</b><span id="hint">滑鼠移到車廂上會顯示名字</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="140" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><button class="act" id="all">全部開跑</button><button class="act" id="none">全部停下</button><button class="act" id="reroll">重新啟動（換一片山）</button></div>
+    <small class="m">預設照你的用法：pane 約 200 px、10 個 session、3 個在跑。試試「全部開跑」和「全部停下」看速度怎麼變。名字和數字是假資料。</small>
+  </div>
+  <div class="box">
+    <h2>每節車廂</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：升弓取電</b><p>集電弓升到電線上，偶爾冒火花，車窗亮青色。每多一節在跑，速度就多一級。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>答完一題：火花＋加速</b><p>集電弓爆一陣火花，電車衝一下，車廂上冒出「+1」，名字旁的數字加一。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：黃色警示燈</b><p>集電弓放下，車頂黃燈一閃一閃，車窗變黃，名字變黃色粗體。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：綠色標誌燈</b><p>集電弓放下，車窗亮暖燈，車尾亮一盞綠燈。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：熄燈</b><p>集電弓放下，車窗全暗。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：冒煙</b><p>車窗暗掉，車身紅框閃爍，車頂冒煙。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let auto=true,H=200,W=800,clock=0,hover=null,cars=[];
+let speed=0,dist=0,boost=0,seed=Date.now()%9973;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(s){return()=>{s=Math.imul(s^s>>>15,1|s);s^=s+Math.imul(s^s>>>7,61|s);return((s^s>>>14)>>>0)/4294967296}}
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return'#'+[ch(16),ch(8),ch(0)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+
+// ---------- the world, rolled at each launch ----------
+let ridge=[],far=[],stars=[];
+function roll(){
+  const r=rng(seed);
+  ridge=Array.from({length:40},()=>r());far=Array.from({length:40},()=>r());
+  stars=Array.from({length:70},()=>[r(),r()*.5,r()*6.28]);
+}
+roll();
+
+function make(name,state){return{name,state,count:Math.floor(Math.random()*12),pop:0,spark:0,arm:state==='working'?1:0,smoke:[],phase:Math.random()*6.28}}
+function setCount(n){
+  while(cars.length<n){const name=NAMES.find(x=>!cars.some(s=>s.name===x));if(!name)break;cars.push(make(name,START[NAMES.indexOf(name)]))}
+  cars.length=Math.min(cars.length,n);renderList();
+}
+function set(c,st){c.state=st;renderList()}
+function answer(c){if(!c||c.state==='error')return;c.count++;c.pop=1;c.spark=1;boost=Math.min(boost+18,40)}
+
+// ---------- geometry ----------
+function geo(){
+  const rail=H-24,carH=Math.min(34,Math.max(22,H*.17)),gap=4;
+  const loco=Math.min(86,W*.09);
+  const avail=W*.9-loco-12;
+  const carW=Math.max(28,Math.min(76,avail/Math.max(cars.length,1)-gap));
+  const front=W*.92;
+  const bottom=rail-5,top=bottom-carH,wire=top-Math.max(16,carH*.6);
+  return{rail,carH,gap,loco,carW,front,bottom,top,wire};
+}
+function carX(g,i){return g.front-g.loco-gap(g)-(i+1)*(g.carW+g.gap)+g.gap}
+function gap(g){return g.gap}
+
+// ---------- paint ----------
+function sky(){
+  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,P.bg);gr.addColorStop(1,mix(P.bg,P.idle,.3));
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  for(const[x,y,p]of stars){ctx.fillStyle=alpha(P.fg,.35+.25*Math.sin(clock*2+p));ctx.beginPath();ctx.arc(x*W,y*H,.7,0,7);ctx.fill()}
+  ctx.fillStyle=P.fg;ctx.beginPath();ctx.arc(W*.18,26,10,0,7);ctx.fill();ctx.fillStyle=P.bg;ctx.beginPath();ctx.arc(W*.18+4,23,9,0,7);ctx.fill();
+}
+function hills(arr,base,height,period,shift,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,H);
+  const n=arr.length,off=((shift%(period*n))+period*n)%(period*n);
+  for(let x=-period;x<=W+period;x+=8){
+    const t=(x+off)/period,i=Math.floor(t),f=t-i,a=arr[((i%n)+n)%n],b=arr[(((i+1)%n)+n)%n];
+    const y=base-height*(a+(b-a)*(3*f*f-2*f*f*f));ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+}
+function track(g){
+  ctx.fillStyle=mix(P.bg,'#000000',.35);ctx.fillRect(0,g.rail,W,H-g.rail);
+  ctx.fillStyle=alpha(P.fg,.12);const sp=14,off=dist%sp;
+  for(let x=-off;x<W;x+=sp)ctx.fillRect(x,g.rail+1,7,3);
+  ctx.fillStyle=alpha(P.fg,.35);ctx.fillRect(0,g.rail,W,1.5);
+}
+function catenary(g){
+  ctx.strokeStyle=alpha(P.fg,.28);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,g.wire+.5);ctx.lineTo(W,g.wire+.5);ctx.stroke();
+  const sp=170,off=dist%sp;
+  ctx.strokeStyle=alpha(P.fg,.18);
+  for(let x=-off;x<W+sp;x+=sp){ctx.beginPath();ctx.moveTo(x,g.rail);ctx.lineTo(x,g.wire-10);ctx.lineTo(x+14,g.wire-10);ctx.moveTo(x+10,g.wire-10);ctx.lineTo(x+10,g.wire);ctx.stroke()}
+}
+function wheels(x,w,y,r){
+  for(const cx of[x+w*.2,x+w*.8]){
+    ctx.fillStyle=mix(P.bg,P.fg,.25);ctx.beginPath();ctx.arc(cx,y,r,0,7);ctx.fill();
+    const a=dist/r;ctx.strokeStyle=alpha(P.bg,.8);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-Math.cos(a)*r*.7,y-Math.sin(a)*r*.7);ctx.lineTo(cx+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7);ctx.stroke();
+  }
+}
+function pantograph(x,top,wire,up,col){
+  const h=(top-wire)*up+3*(1-up),mid=top-h/2;
+  ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(x-6,top);ctx.lineTo(x,mid);ctx.lineTo(x-5,top-h);ctx.moveTo(x-9,top-h);ctx.lineTo(x-1,top-h);
+  ctx.stroke();
+  return[x-5,top-h];
+}
+function sparks(x,y,k,col){
+  for(let s=0;s<6;s++){const a=Math.random()*Math.PI*2,l=2+Math.random()*7*k;ctx.strokeStyle=alpha(col,.9*k);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);ctx.stroke()}
+  ctx.save();ctx.shadowColor=col;ctx.shadowBlur=10*k;ctx.fillStyle=alpha('#ffffff',k);ctx.beginPath();ctx.arc(x,y,1.5+2*k,0,7);ctx.fill();ctx.restore();
+}
+function paint(){
+  sky();
+  const g=geo();
+  hills(far,g.top-4,H*.28,140,dist*.08,mix(P.bg,P.idle,.3));
+  hills(ridge,g.rail-2,H*.2,90,dist*.25,mix(P.bg,P.idle,.16));
+  catenary(g);track(g);
+  const bob=t=>speed>2?Math.sin(clock*14+t)*.6*Math.min(1,speed/120):0;
+  // locomotive
+  const lx=g.front-g.loco,ly=g.top+bob(0);
+  ctx.fillStyle=mix(P.bg,P.fg,.16);
+  ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+g.loco-14,ly);ctx.quadraticCurveTo(lx+g.loco,ly+4,lx+g.loco,ly+g.carH*.55);ctx.lineTo(lx+g.loco,g.bottom);ctx.lineTo(lx,g.bottom);ctx.closePath();ctx.fill();
+  ctx.fillStyle=alpha(P.fg,.55);ctx.fillRect(lx+g.loco-16,ly+5,10,g.carH*.3);
+  const head=ctx.createLinearGradient(g.front,0,g.front+90,0);head.addColorStop(0,alpha('#fff6d0',.35));head.addColorStop(1,alpha('#fff6d0',0));
+  ctx.fillStyle=head;ctx.beginPath();ctx.moveTo(g.front,g.bottom-8);ctx.lineTo(g.front+90,g.bottom-22);ctx.lineTo(g.front+90,g.bottom+6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff6d0';ctx.beginPath();ctx.arc(g.front-2,g.bottom-8,2,0,7);ctx.fill();
+  wheels(lx,g.loco,g.bottom+1,4);
+  // speed readout on the locomotive's side
+  const working=cars.filter(c=>c.state==='working').length;
+  ctx.font='600 10px "JetBrains Mono",monospace';ctx.fillStyle=alpha(P.working,.95);ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(`${Math.round(speed)} km/h`,lx+6,ly+g.carH*.32);
+  ctx.fillStyle=alpha(P.fg,.6);ctx.fillText(`⚡${working}`,lx+6,ly+g.carH*.68);
+  // carriages
+  cars.forEach((c,i)=>{
+    const x=carX(g,i),st=c.state,col=P[st],y=g.top+bob(i+1),w=g.carW,h=g.carH;
+    // coupler
+    ctx.fillStyle=mix(P.bg,P.fg,.2);ctx.fillRect(x+w,g.bottom-8,g.gap,2);
+    // pantograph
+    const tip=pantograph(x+w*.5,y,g.wire,c.arm,alpha(st==='working'?P.working:P.fg,st==='working'?.9:.35));
+    if(c.arm>.95&&st==='working'&&Math.random()<.04)c.spark=Math.max(c.spark,.5);
+    if(c.spark>0)sparks(tip[0],g.wire,c.spark,P.working);
+    // body
+    const body=st==='error'?mix(P.bg,'#000000',.15):mix(P.bg,P.fg,st==='idle'?.07:.11);
+    ctx.fillStyle=body;ctx.fillRect(x,y,w,g.bottom-y);
+    ctx.fillStyle=alpha(P.fg,.08);ctx.fillRect(x,y,w,2);
+    if(hover===c){ctx.strokeStyle=alpha(P.fg,.5);ctx.lineWidth=1;ctx.strokeRect(x-.5,y-.5,w+1,g.bottom-y+1)}
+    // windows
+    const nw=Math.max(1,Math.floor((w-6)/12)),ws=(w-6)/nw,wh=Math.max(4,h*.32);
+    for(let k=0;k<nw;k++){
+      let wc=null;
+      if(st==='working')wc=alpha(P.working,.55+.25*Math.sin(clock*3+k+c.phase));
+      else if(st==='blocked')wc=alpha(P.blocked,.55);
+      else if(st==='done')wc=alpha(mix(P.blocked,P.fg,.45),.8);
+      else if(st==='idle')wc=alpha(P.fg,.06);
+      else wc=alpha(P.fg,.03);
+      ctx.fillStyle=wc;ctx.fillRect(x+3+k*ws+1.5,y+5,ws-3,wh);
+    }
+    if(st==='blocked'){
+      const on=clock%1<.6,bx=x+w*.18,by=y-3;
+      if(on){ctx.save();ctx.shadowColor=P.blocked;ctx.shadowBlur=12;ctx.fillStyle=P.blocked;ctx.beginPath();ctx.arc(bx,by,3.2,0,7);ctx.fill();ctx.restore()}
+      else{ctx.fillStyle=alpha(P.blocked,.35);ctx.beginPath();ctx.arc(bx,by,3.2,0,7);ctx.fill()}
+    }
+    if(st==='done'){ctx.save();ctx.shadowColor=P.done;ctx.shadowBlur=6;ctx.fillStyle=P.done;ctx.beginPath();ctx.arc(x+3,g.bottom-6,1.8,0,7);ctx.fill();ctx.restore()}
+    if(st==='error'){
+      ctx.strokeStyle=alpha(P.error,Math.random()<.2?.2:.75);ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,g.bottom-y-1);
+      if(Math.random()<.2)c.smoke.push({x:x+w*(.3+Math.random()*.4),y:y-2,t:0});
+    }
+    for(const s of c.smoke){ctx.fillStyle=alpha('#8a8f99',.35*(1-s.t));ctx.beginPath();ctx.arc(s.x-s.t*speed*.4+Math.sin(s.t*5)*2,s.y-s.t*26,2+s.t*5,0,7);ctx.fill()}
+    wheels(x,w,g.bottom+1,3.5);
+    if(c.pop>0){ctx.font='600 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,c.pop);ctx.fillText('+1',x+w/2,y-8-(1-c.pop)*14)}
+    // name and count, on the ballast below
+    ctx.font=`${st==='blocked'||hover===c?700:400} 10px "JetBrains Mono",monospace`;ctx.textAlign='center';ctx.textBaseline='bottom';
+    ctx.fillStyle=hover===c?P.fg:st==='blocked'?P.blocked:st==='error'?P.error:alpha(P.fg,.8);
+    const label=w>54?`${c.name} ${c.count}`:c.name;ctx.fillText(label,x+w/2,H-4,w+4);
+  });
+}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+const busy=()=>cars.filter(s=>s.state==='working'||s.state==='blocked').length;
+function demo(){
+  const c=cars[Math.floor(Math.random()*cars.length)],x=Math.random();if(!c)return;
+  if(c.state==='working'){if(x<.45)answer(c);else if(x<.55)set(c,'blocked');else if(x<.68)set(c,'done')}
+  else if(c.state==='blocked'){if(x<.35)set(c,'working')}
+  else if(c.state==='done'){if(x<.35&&busy()<5)set(c,'working');else if(x<.5)set(c,'idle')}
+  else if(c.state==='idle'){if(x<.35&&busy()<5)set(c,'working')}
+  else if(x<.25)set(c,'working');
+  if(Math.random()<.02){const t=cars.find(q=>q.state==='working');if(t)set(t,'error')}
+}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;clock+=reduce?0:dt;
+  const working=cars.filter(c=>c.state==='working').length;
+  const target=working*30+boost;
+  speed+=(target-speed)*Math.min(1,dt*(target>speed?.9:.5));
+  boost=Math.max(0,boost-dt*12);
+  dist+=reduce?0:speed*dt*1.4;
+  for(const c of cars){
+    c.arm+=((c.state==='working'?1:0)-c.arm)*Math.min(1,dt*4);
+    c.pop=Math.max(0,c.pop-dt*.9);c.spark=Math.max(0,c.spark-dt*2.2);
+    for(const s of c.smoke)s.t+=dt*.6;c.smoke=c.smoke.filter(s=>s.t<1);
+  }
+  if(auto){autoT+=dt;if(autoT>1.1){autoT=0;demo()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  paint();
+  requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){document.getElementById('list').innerHTML=cars.map((s,i)=>`<div class="who"><span class="n">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('')}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('auto',d=>{auto=d.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ans)answer(cars[+t.dataset.ans]);else{stopAuto();set(cars[+t.parentElement.dataset.i],t.dataset.s)}});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('all').addEventListener('click',()=>{stopAuto();for(const c of cars)c.state='working';renderList()});
+document.getElementById('none').addEventListener('click',()=>{stopAuto();for(const c of cars)if(c.state==='working')c.state='done';renderList()});
+document.getElementById('reroll').addEventListener('click',()=>{seed=(seed*7919+13)%1000003;roll()});
+function carAt(px){const g=geo();for(let i=0;i<cars.length;i++){const x=carX(g,i);if(px>=x&&px<=x+g.carW)return cars[i]}return null}
+cv.addEventListener('mousemove',e=>{hover=carAt(e.offsetX);document.getElementById('hint').textContent=hover?`${hover.name} · 答了 ${hover.count} 題 · 點一下＝答完一題`:'滑鼠移到車廂上會顯示名字'});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>answer(carAt(e.offsetX)));
+const ro=new ResizeObserver(size);ro.observe(cv);
+size();setCount(10);speed=cars.filter(c=>c.state==='working').length*30;requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
