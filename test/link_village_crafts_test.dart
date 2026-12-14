@@ -48,7 +48,7 @@ Future<List<int>> _villager(VillageTrade trade, double clock) => _pixels(
 
 /// A building of [trade] whose door's middle lands near the canvas middle.
 VillageBuilding _building(VillageTrade trade) =>
-    VillageBuilding(trade, const VillageTile(0, 0), row: 0, lot: 0);
+    VillageBuilding(trade, const VillageTile(0, 0), lot: 0);
 
 /// Whether any pixel of [rgba] right of column [from] is painted.
 bool _paintedRightOf(List<int> rgba, int from) {

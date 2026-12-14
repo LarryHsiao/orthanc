@@ -13,7 +13,9 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 ### Changed
 
 - The Village theme now rolls a new village at every launch and in every new
-  window, with three to ten buildings. A villager whose trade has no building lodges in another's.
+  window, with three to six buildings scattered round the square instead of
+  standing in rows, each road finding its own way to the square. A villager
+  whose trade has no building lodges in another's.
 
 ## [1.12.0] - 2026-12-11
 

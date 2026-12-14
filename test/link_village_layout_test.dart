@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/link_village_layout.dart';
 
@@ -6,21 +8,12 @@ Set<VillageTile> _lots(VillageLayout village) => {
   for (final building in village.buildings) ...building.tiles,
 };
 
-/// Each row's lot numbers, read left to right, the rows back to front.
-List<List<int>> _lotsByRow(VillageLayout village) {
-  final rows = <int, List<VillageBuilding>>{};
-  for (final b in village.buildings) {
-    rows.putIfAbsent(b.row, () => []).add(b);
-  }
-  return [
-    for (final row in (rows.keys.toList()..sort()))
-      [
-        for (final b
-            in rows[row]!..sort((a, b) => a.origin.across - b.origin.across))
-          b.lot,
-      ],
-  ];
-}
+/// The fewest tiles between [a] and [b], diagonals counting as one step:
+/// zero where they touch.
+int _gap(Set<VillageTile> a, Set<VillageTile> b) => [
+  for (final p in a)
+    for (final q in b) max((p.x - q.x).abs(), (p.y - q.y).abs()) - 1,
+].reduce(min);
 
 void main() {
   test('one seed always rolls the same village', () {
@@ -41,8 +34,8 @@ void main() {
     expect(others, everyElement(isNot(expected)));
   });
 
-  test('a village has from three to ten buildings, every count in use', () {
-    final expected = {for (var n = 3; n <= 10; n++) n};
+  test('a village has from three to six buildings, every count in use', () {
+    final expected = {for (var n = 3; n <= 6; n++) n};
 
     final counts = {
       for (var seed = 0; seed < 200; seed++)
@@ -109,12 +102,69 @@ void main() {
     expect(trades, expected);
   });
 
-  test('each row numbers its lots from the left, none twice', () {
+  test('each building is numbered from zero, none twice', () {
     for (var seed = 0; seed < 50; seed++) {
-      final rows = _lotsByRow(VillageLayout.roll(seed));
-      final expected = [for (final row in rows) row.toSet().toList()..sort()];
+      final buildings = VillageLayout.roll(seed).buildings;
+      final expected = [for (var i = 0; i < buildings.length; i++) i];
 
-      expect(rows, expected, reason: 'seed $seed');
+      final lots = [for (final b in buildings) b.lot];
+
+      expect(lots, expected, reason: 'seed $seed');
+    }
+  });
+
+  test('doors are scattered, not lined up along a few streets', () {
+    const expected = 25;
+
+    final downs = {
+      for (var seed = 0; seed < 100; seed++)
+        for (final b in VillageLayout.roll(seed).buildings) b.door.down,
+    };
+
+    expect(downs.length, greaterThanOrEqualTo(expected));
+  });
+
+  test('no two torches share a tile', () {
+    for (var seed = 0; seed < 500; seed++) {
+      final torches = VillageLayout.roll(seed).torches;
+      final expected = torches.length;
+
+      final tiles = torches.toSet();
+
+      expect(tiles.length, expected, reason: 'seed $seed');
+    }
+  });
+
+  test('roads join the ones laid before them', () {
+    var shared = 0;
+    for (var seed = 0; seed < 50; seed++) {
+      final village = VillageLayout.roll(seed);
+      final laid = village.roads.fold(0, (sum, road) => sum + road.length);
+      shared += laid - village.lanes.length;
+    }
+    const expected = 0;
+
+    expect(shared, greaterThan(expected));
+  });
+
+  test('buildings stand two tiles clear of each other and the square', () {
+    const expected = 2;
+    for (var seed = 0; seed < 50; seed++) {
+      final village = VillageLayout.roll(seed);
+      final buildings = village.buildings;
+
+      final gaps = [
+        for (final a in buildings) _gap(a.tiles, village.square),
+        for (var i = 0; i < buildings.length; i++)
+          for (var j = i + 1; j < buildings.length; j++)
+            _gap(buildings[i].tiles, buildings[j].tiles),
+      ];
+
+      expect(
+        gaps,
+        everyElement(greaterThanOrEqualTo(expected)),
+        reason: 'seed $seed',
+      );
     }
   });
 

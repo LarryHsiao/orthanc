@@ -117,8 +117,8 @@ abstract final class VillageArt {
     }
   }
 
-  /// What timber house [building] wears over its front: neighbours in a
-  /// row never alike, since its lot's place in the row picks it.
+  /// What timber house [building] wears over its front, picked by its
+  /// number: every village of three or more wears each kind.
   static VillageFront frontOf(VillageBuilding building) =>
       VillageFront.values[building.lot % VillageFront.values.length];
 
