@@ -20,6 +20,13 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   failed one goes dark and smokes. Buildings start three floors high, differ
   in width and roof, show their floor count where there is room, and no
   longer stop at 24 floors: the street is drawn smaller as it grows.
+- Night Sky scatters a new sky each time it opens. Stars keep apart so their
+  names no longer overlap, and a session joining or leaving moves no other
+  star. Each star holds at most three lines, to near stars only, so the
+  constellations stay figures instead of a web, and a new line shines
+  brighter for a moment. A working star breathes and turns four slow rays, a
+  blocked one sends out rings round its cross, a finished one stays bright
+  with a glint instead of dimming, and an idle one is small and dim.
 
 ## [1.14.0] - 2026-12-14
 
