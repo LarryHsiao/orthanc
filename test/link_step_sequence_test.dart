@@ -75,6 +75,38 @@ void main() {
     expect(sequence.growth('a', 0), expected);
   });
 
+  test('a note is gone once its life is over', () {
+    const expected = (before: true, after: false);
+    final sequence = StepSequence()
+      ..sync([_member('a', ProgramState.working)])
+      ..answer('a');
+
+    sequence.advance(Duration(seconds: StepSequence.noteLife.toInt() - 1));
+    final before = sequence.notes('a');
+    sequence.advance(const Duration(seconds: 2));
+
+    expect((
+      before: before.contains(0),
+      after: sequence.notes('a').contains(0),
+    ), expected);
+  });
+
+  test('striking a note again gives it a new life', () {
+    const expected = {0};
+    final sequence = StepSequence()
+      ..sync([_member('a', ProgramState.working)])
+      ..answer('a')
+      ..advance(Duration(seconds: StepSequence.noteLife.toInt() - 2));
+    // Back at step 0, with seconds to spare: 598 s is a whole number of laps.
+    sequence.advance(_steps(StepSequence.steps - sequence.step));
+
+    sequence
+      ..answer('a')
+      ..advance(const Duration(seconds: 10));
+
+    expect(sequence.notes('a'), expected);
+  });
+
   group('heldSpans', () {
     test('is one span while the bar fits before the loop\'s end', () {
       const expected = [(start: 3, length: 4)];
@@ -203,6 +235,9 @@ void main() {
         ..advance(_steps(1))
         ..answer('$i');
     }
+    sequence
+      ..hover('3')
+      ..advance(_steps(StepSequence.steps - 1));
 
     final recorder = PictureRecorder();
     sequence.paint(

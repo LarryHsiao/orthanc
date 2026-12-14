@@ -41,6 +41,12 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   take their state's colour. Each row shows at its right how many answers
   the session has finished since the pane opened, ticking up with each
   spike, and faint lines keep the rows apart.
+- Sequencer notes take their track's state colour instead of a rainbow by
+  roster order, and fade out over ten minutes, so the brightest notes are the
+  latest answers. A working track shows a record cursor riding the playhead,
+  a blocked track's long note is as tall as a note and brighter, finished
+  and idle tracks no longer look alike, names take their state's colour,
+  and a track's light flashes as the playhead plays one of its notes.
 
 ## [1.14.0] - 2026-12-14
 
