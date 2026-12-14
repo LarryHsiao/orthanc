@@ -33,8 +33,8 @@ class PaneOffer {
 
   final String executable;
 
-  /// The pty's child process id, so a later `Pty.kill` can target the
-  /// right process once the pty itself has crossed over.
+  /// The pty's child process id, which the receiving side hands to
+  /// `Pty.accept` — it cannot discover it, never being the process's parent.
   final int pid;
 
   final int rows;

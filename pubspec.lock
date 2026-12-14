@@ -202,8 +202,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0f912bc"
-      resolved-ref: "0f912bc6cf4a169214ebeb79d7356ce08fcb3300"
+      ref: ae3c1c1
+      resolved-ref: ae3c1c1502559a05191858010510e55593f2890a
       url: "https://github.com/LarryHsiao/flutter_pty.git"
     source: git
     version: "0.4.2"

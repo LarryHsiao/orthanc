@@ -167,4 +167,4 @@ dependency_overrides:
   flutter_pty:
     git:
       url: https://github.com/LarryHsiao/flutter_pty.git
-      ref: 0f912bc
+      ref: ae3c1c1
