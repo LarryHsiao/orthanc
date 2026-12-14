@@ -77,9 +77,10 @@ Everything since Milestone 1 has been ordinary feature work.
 - **Agent status in the pane bar.** A program that speaks the
   [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status)
   (OSC 7501), as Claude Code 2.1.295 and later does, shows ⏳ working,
-  ❓ blocked (with its reason), ✅ done or ❌ error (with its reason) at the
-  right of its bar, with the state in words on hover; an unfocused pane is
-  highlighted when it becomes blocked, done or failed. Nothing to configure.
+  ❓ blocked, ✅ done or ❌ error at the left of its bar, with the state in
+  words on hover, and why it is blocked or failed at the right. The working
+  hourglass turns itself over now and then. An unfocused pane is highlighted
+  when it becomes blocked, done or failed. Nothing to configure.
   A `working` or `blocked` left behind by a program that was killed is dropped
   at the next `bash`, `zsh` or `cmd` prompt. On Windows this relies on the
   ConPTY bundled by the `flutter_pty` fork; it does not report from inside

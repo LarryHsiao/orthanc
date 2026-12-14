@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'hourglass_mark.dart';
 import 'pane_title.dart';
 import 'program_status.dart';
 import 'session.dart';
@@ -41,6 +44,8 @@ class PaneBar extends StatefulWidget {
 
   static const statusKey = Key('pane-status');
 
+  static const reasonKey = Key('pane-status-reason');
+
   /// For a status mark: the platform's colour emoji font, named outright,
   /// since [_glyphFallback] deliberately keeps program text monochrome.
   static const emojiStyle = TextStyle(
@@ -48,15 +53,19 @@ class PaneBar extends StatefulWidget {
     fontFamilyFallback: ['Segoe UI Emoji'],
   );
 
-  /// The most of the bar's width the status may take, so a long reason never
+  /// The most of the bar's width a status reason may take, so a long one never
   /// squeezes the title out altogether.
-  static const _statusWidthShare = 0.6;
+  static const _reasonWidthShare = 0.6;
 
-  /// For text a program wrote, in the title or the status. Same reasoning as
-  /// TerminalView's fallback in pane_view.dart: it can carry the dingbat
-  /// glyphs Claude Code uses in-terminal (✢ ✳ ✻ ✽ ⏺), and without an explicit
-  /// fallback the platform's own font cascade substitutes its color emoji font
-  /// for them.
+  /// Room a reason always leaves for the mark and the collapse icon, so a
+  /// very narrow pane cuts the reason rather than overflowing.
+  static const _iconsWidth = 36.0;
+
+  /// For text a program wrote, in the title or the status reason. Same
+  /// reasoning as TerminalView's fallback in pane_view.dart: it can carry the
+  /// dingbat glyphs Claude Code uses in-terminal (✢ ✳ ✻ ✽ ⏺), and without an
+  /// explicit fallback the platform's own font cascade substitutes its color
+  /// emoji font for them.
   static const _glyphFallback = [
     'Menlo',
     'Monaco',
@@ -146,10 +155,11 @@ class _PaneBarState extends State<PaneBar> {
             child: LayoutBuilder(
               builder: (context, constraints) => Row(
                 children: [
+                  _statusMark(ink),
                   Expanded(
                     child: _editing ? _editField(ink) : _draggableTitle(ink),
                   ),
-                  _status(ink, constraints.maxWidth),
+                  _statusReason(ink, constraints.maxWidth),
                   if (widget.canCollapse)
                     _collapseIcon(emphasized ? ink : scheme.onSurfaceVariant),
                 ],
@@ -197,53 +207,81 @@ class _PaneBarState extends State<PaneBar> {
     );
   }
 
-  /// What the program reports it is doing — see [Session.programStatus].
-  /// Takes no room at all when there is nothing to say.
-  Widget _status(Color ink, double barWidth) {
+  /// The mark for what the program reports it is doing — see
+  /// [Session.programStatus] — ahead of the title. Takes no room at all when
+  /// there is nothing to say.
+  Widget _statusMark(Color ink) {
     return ValueListenableBuilder(
       valueListenable: widget.session.programStatus,
       builder: (context, status, child) {
         final label = statusLabel(status);
         if (label.isEmpty) return const SizedBox.shrink();
-        return ConstrainedBox(
+        return Tooltip(
           key: PaneBar.statusKey,
-          constraints: BoxConstraints(
-            maxWidth: barWidth * PaneBar._statusWidthShare,
-          ),
-          child: Tooltip(
-            message: label,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text.rich(
-                _statusSpan(status!),
-                semanticsLabel: label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  // Blocked is the one that waits on the reader.
-                  fontWeight: status.state == ProgramState.blocked
-                      ? FontWeight.w700
-                      : FontWeight.w400,
-                  color: ink,
-                  fontFamilyFallback: PaneBar._glyphFallback,
-                ),
-              ),
-            ),
+          message: label,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: _markGlyph(status!.state, label, ink),
           ),
         );
       },
     );
   }
 
-  /// The state's mark, then the reason when there is one to act on.
-  static TextSpan _statusSpan(ProgramStatus status) {
-    final reason = statusReason(status);
-    return TextSpan(
-      children: [
-        TextSpan(text: statusMark(status.state), style: PaneBar.emojiStyle),
-        if (reason.isNotEmpty) TextSpan(text: ' $reason'),
-      ],
+  Widget _markGlyph(ProgramState state, String label, Color ink) {
+    final style = PaneBar.emojiStyle.copyWith(fontSize: 11, color: ink);
+    if (state == ProgramState.working) {
+      return HourglassMark(style: style, semanticsLabel: label);
+    }
+    return Text(statusMark(state), semanticsLabel: label, style: style);
+  }
+
+  /// Why the program is blocked or failed, at the right of the bar. Left out
+  /// of the semantics tree, since the mark's label already says it.
+  Widget _statusReason(Color ink, double barWidth) {
+    final widest = math.max(
+      0.0,
+      math.min(
+        barWidth * PaneBar._reasonWidthShare,
+        barWidth - PaneBar._iconsWidth,
+      ),
+    );
+    return ValueListenableBuilder(
+      valueListenable: widget.session.programStatus,
+      builder: (context, status, child) {
+        final reason = status == null ? '' : statusReason(status);
+        if (reason.isEmpty) return const SizedBox.shrink();
+        return ExcludeSemantics(
+          child: ConstrainedBox(
+            key: PaneBar.reasonKey,
+            constraints: BoxConstraints(maxWidth: widest),
+            child: _reasonText(reason, status!.state, ink),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _reasonText(String reason, ProgramState state, Color ink) {
+    return Tooltip(
+      message: reason,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(
+          reason,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            // Blocked is the one that waits on the reader.
+            fontWeight: state == ProgramState.blocked
+                ? FontWeight.w700
+                : FontWeight.w400,
+            color: ink,
+            fontFamilyFallback: PaneBar._glyphFallback,
+          ),
+        ),
+      ),
     );
   }
 
