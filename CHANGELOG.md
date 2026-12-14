@@ -10,6 +10,19 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-14
+
+### Changed
+
+- Orthanc now needs macOS 12 or later.
+
+### Fixed
+
+- On macOS, closing a pane now ends its shell and the programs running in it,
+  instead of leaving them running out of sight. A program that ignores the
+  hang-up signal still keeps running. Windows behaves as before.
+- A pane closed before its shell had started no longer starts one.
+
 ## [1.13.0] - 2026-12-14
 
 ### Changed
