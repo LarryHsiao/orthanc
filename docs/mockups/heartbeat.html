@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heartbeat 改版示意</title>
+<meta name="claude:search" content="Link pane 的 Heartbeat 主題改版示意：每個 session 一條心電圖，正在跑是清楚的心跳波形，卡住是平線加黃色警報底色，答完一題畫一道大尖波並把右邊的答題數加一。可切回舊版比較，調 pane 高度和 session 數。深色、像醫療監視器的終端機面板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Heartbeat：卡住要像警報，跑起來要像心跳</h1>
+<p class="lede">每個 session 一條心電圖。舊版「卡住」和「閒置」都是一條平線，只差顏色；新版卡住時整列閃黃色警報底色。正在跑改成清楚的心跳波形，右邊加一個大數字，記這個 session 答了幾題。</p>
+
+<div class="pane">
+  <div class="bar"><span>♥</span><b id="ttl">Heartbeat</b><span id="hint">滑鼠移到一列上會標示出來</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>版本</label><div class="seg" id="ver"><button data-v="new" aria-pressed="true">新版</button><button data-v="old" aria-pressed="false">舊版：現在的樣子</button></div></div>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <small class="m">預設照你的用法：pane 約 200 px、10 個 session、3 個在跑、1 個卡住。名字和答題數是假資料。</small>
+  </div>
+  <div class="box">
+    <h2>每一條</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：真的心跳</b><p>舊版是每 0.9 秒往上抖 2～3 px，看起來像雜訊。新版是有起伏的心跳波形，一眼就知道在動。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：平線＋警報</b><p>舊版跟閒置一樣是平線。新版整列底色一閃一閃變黃，名字也變黃色粗體。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：平穩慢心跳</b><p>舊版做完線變淡。新版是比較慢、比較小的心跳，亮度不打折。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：灰色平線</b><p>維持平線，顏色調暗，退到背景。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：亂顫＋紅底</b><p>保留亂顫的線，整列加一層淡紅底色。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>答完一題：尖波＋數字</b><p>畫一道大尖波，波頭閃白光，右邊的答題數加一並亮一下。每列中間加一條很淡的分隔線，10 列也分得清楚。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const CAP=1024,SPS=70;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let ver='new',auto=true,H=200,W=800,clock=0,hover=null,due=0,rows=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return'#'+[ch(16),ch(8),ch(0)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+
+// Samples are drawn as centre + value * swing, so a negative value is up.
+const OLD_SPIKE=[.15,.15,.3,.3,-1,-1,1,1,-.35,-.35];
+const NEW_SPIKE=[.1,.1,.2,.2,-1,-1,-1,1,1,.4,.4,-.15,-.15,-.15];
+// One beat, sample by sample: P bump, Q dip, tall R, S dip, then the T wave.
+const BEAT=[-.08,-.12,-.08,0,0,0,.1,-.7,-.25,.3,.1,0,0,0,-.08,-.14,-.16,-.14,-.08];
+function make(name,state){return{name,state,beat:Math.random()*2,samples:new Array(CAP).fill(0),pending:[],count:Math.floor(Math.random()*20),pop:0,head:0}}
+function setCount(n){
+  while(rows.length<n){const name=NAMES.find(x=>!rows.some(s=>s.name===x));if(!name)break;rows.push(make(name,START[NAMES.indexOf(name)]))}
+  rows.length=Math.min(rows.length,n);renderList();
+}
+function answer(r){if(!r)return;r.pending.push(...(ver==='new'?NEW_SPIKE:OLD_SPIKE));r.count++;r.pop=1;r.head=1}
+
+function nextOld(r){
+  if(r.pending.length)return r.pending.shift();
+  const s=r.state;
+  if(s==='working'){const n=(Math.random()-.5)*.12;return r.beat%.9<.04?n-.3:n}
+  if(s==='done')return r.beat%1.4<.04?-.22:0;
+  if(s==='error'){const j=Math.random()<.15;return(Math.random()-.5)*(j?1.1:.1)}
+  return 0;
+}
+function beatAt(t,period,size){const k=Math.floor(t%period*SPS);return k<BEAT.length?BEAT[k]*size:0}
+function nextNew(r){
+  if(r.pending.length)return r.pending.shift();
+  const s=r.state;
+  if(s==='working')return beatAt(r.beat,.75,1)+(Math.random()-.5)*.05;
+  if(s==='done')return beatAt(r.beat,1.3,.55);
+  if(s==='error'){const j=Math.random()<.18;return(Math.random()-.5)*(j?1.2:.14)}
+  return 0;
+}
+
+// ---------- paint ----------
+function layout(){const n=rows.length,h=n?Math.min(Math.max((H-8)/n,0),56):0;return{h,top:i=>4+h*i,mid:i=>4+h*i+h/2}}
+const LABEL=118;
+function paintOld(){
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=mix(P.bg,P.done,.1);ctx.lineWidth=1;
+  for(let x=LABEL+10;x<W;x+=20){ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);ctx.stroke()}
+  const L=layout(),start=6+112+10,shown=Math.min(Math.max(Math.floor(W-start-10),0),CAP);
+  rows.forEach((r,i)=>{
+    const cy=L.mid(i),sw=L.h*.42,c=P[r.state];
+    ctx.strokeStyle=alpha(c,r.state==='done'?.55:.9);ctx.lineWidth=1.1;ctx.beginPath();
+    for(let x=0;x<shown;x++){const y=cy+r.samples[CAP-shown+x]*sw;x?ctx.lineTo(start+x,y):ctx.moveTo(start+x,y)}
+    ctx.stroke();
+    if(!(r.state==='blocked'&&clock%1>=.55)){const hx=start+shown-1,hy=cy+r.samples[CAP-1]*sw;ctx.save();ctx.shadowColor=c;ctx.shadowBlur=6;ctx.fillStyle=c;ctx.beginPath();ctx.arc(hx,hy,1.6,0,7);ctx.fill();ctx.restore()}
+    ctx.font='10px "JetBrains Mono",monospace';ctx.fillStyle=alpha(P.fg,.8);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(r.name,6,cy);
+  });
+}
+function paintNew(){
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+  const L=layout(),READ=44,start=6+LABEL,end=W-READ-6,shown=Math.min(Math.max(Math.floor(end-start),0),CAP);
+  ctx.strokeStyle=mix(P.bg,P.done,.1);ctx.lineWidth=1;
+  for(let x=start;x<end;x+=20){ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);ctx.stroke()}
+  rows.forEach((r,i)=>{
+    const top=L.top(i),cy=L.mid(i),sw=L.h*.46,st=r.state,c=P[st];
+    // alarm and failure bands
+    if(st==='blocked'){const a=.08+.12*(.5+.5*Math.sin(clock*Math.PI*2));ctx.fillStyle=alpha(P.blocked,a);ctx.fillRect(0,top,W,L.h)}
+    if(st==='error'){ctx.fillStyle=alpha(P.error,.08);ctx.fillRect(0,top,W,L.h)}
+    if(hover===r){ctx.fillStyle=alpha(P.fg,.06);ctx.fillRect(0,top,W,L.h)}
+    if(i>0){ctx.strokeStyle=alpha(P.fg,.06);ctx.beginPath();ctx.moveTo(0,top+.5);ctx.lineTo(W,top+.5);ctx.stroke()}
+    const a=st==='idle'?.5:.95;
+    ctx.strokeStyle=alpha(c,a);ctx.lineWidth=st==='working'?1.4:1.2;ctx.lineJoin='round';ctx.beginPath();
+    for(let x=0;x<shown;x++){const y=cy+r.samples[CAP-shown+x]*sw;x?ctx.lineTo(start+x,y):ctx.moveTo(start+x,y)}
+    ctx.stroke();
+    const blink=st==='blocked'&&clock%1>=.55;
+    if(!blink&&st!=='idle'){const hx=start+shown-1,hy=cy+r.samples[CAP-1]*sw,hc=r.head>0?mix(c,'#ffffff',r.head):c;ctx.save();ctx.shadowColor=hc;ctx.shadowBlur=6+8*r.head;ctx.fillStyle=hc;ctx.beginPath();ctx.arc(hx,hy,1.8+1.5*r.head,0,7);ctx.fill();ctx.restore()}
+    const fs=Math.max(9,Math.min(11,L.h*.55));
+    ctx.font=`${st==='blocked'||hover===r?700:400} ${fs}px "JetBrains Mono",monospace`;
+    ctx.fillStyle=hover===r?P.fg:st==='blocked'?P.blocked:st==='error'?P.error:alpha(P.fg,.8);
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(r.name,6,cy);
+    const big=Math.max(10,Math.min(18,L.h*.8));
+    ctx.font=`600 ${big*(1+.25*r.pop)}px "JetBrains Mono",monospace`;ctx.textAlign='right';
+    ctx.fillStyle=r.pop>0?mix(c,'#ffffff',r.pop*.7):alpha(c,st==='idle'?.6:1);ctx.fillText(String(r.count),W-8,cy+1);
+  });
+}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+const busy=()=>rows.filter(s=>s.state==='working'||s.state==='blocked').length;
+function set(r,st){r.state=st;renderList()}
+function demo(){
+  const r=rows[Math.floor(Math.random()*rows.length)],x=Math.random();if(!r)return;
+  if(r.state==='working'){if(x<.45)answer(r);else if(x<.55)set(r,'blocked');else if(x<.65)set(r,'done')}
+  else if(r.state==='blocked'){if(x<.35)set(r,'working')}
+  else if(r.state==='done'){if(x<.3&&busy()<4)set(r,'working');else if(x<.5)set(r,'idle')}
+  else if(r.state==='idle'){if(x<.35&&busy()<4)set(r,'working')}
+  else if(x<.25)set(r,'working');
+  if(Math.random()<.02){const t=rows.find(q=>q.state==='working');if(t)set(t,'error')}
+}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;clock+=reduce?0:dt;
+  due+=dt*SPS;const n=Math.floor(due);due-=n;
+  for(const r of rows){for(let k=0;k<n;k++){r.beat+=1/SPS;r.samples.shift();r.samples.push(ver==='new'?nextNew(r):nextOld(r))}r.pop=Math.max(0,r.pop-dt*1.5);r.head=Math.max(0,r.head-dt*2)}
+  if(auto){autoT+=dt;if(autoT>1){autoT=0;demo()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ver==='new'?paintNew():paintOld();
+  requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){document.getElementById('list').innerHTML=rows.map((s,i)=>`<div class="who"><span class="n">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('')}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('ver',d=>{ver=d.v;document.getElementById('ttl').textContent=ver==='new'?'Heartbeat':'Heartbeat（舊版）'});
+seg('auto',d=>{auto=d.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ans)answer(rows[+t.dataset.ans]);else{stopAuto();set(rows[+t.parentElement.dataset.i],t.dataset.s)}});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+function rowAt(y){const L=layout();if(!L.h)return null;const i=Math.floor((y-4)/L.h);return i>=0&&i<rows.length?rows[i]:null}
+cv.addEventListener('mousemove',e=>{hover=rowAt(e.offsetY);document.getElementById('hint').textContent=hover?`${hover.name} · 點一下＝答完一題`:'滑鼠移到一列上會標示出來'});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>answer(rowAt(e.offsetY)));
+const ro=new ResizeObserver(size);ro.observe(cv);
+size();setCount(10);
+// pre-fill the traces so the page opens mid-use
+for(let k=0;k<CAP;k++)for(const r of rows){r.beat+=1/SPS;r.samples.shift();r.samples.push(nextNew(r))}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
