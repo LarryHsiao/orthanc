@@ -60,6 +60,47 @@ void main() {
     }
   });
 
+  test('each answer adds one to the session\'s count', () {
+    const expected = (a: 2, b: 0);
+    final heartbeat = _beating([
+      _member('a', ProgramState.working),
+      _member('b', ProgramState.working),
+    ]);
+
+    heartbeat
+      ..answer('a')
+      ..answer('a')
+      ..answer('gone');
+
+    expect((a: heartbeat.answers('a'), b: heartbeat.answers('b')), expected);
+  });
+
+  test('a session staying linked keeps its count through a sync', () {
+    const expected = 1;
+    final heartbeat = _beating([_member('a', ProgramState.working)])
+      ..answer('a');
+
+    heartbeat.sync([_member('a', ProgramState.done)]);
+
+    expect(heartbeat.answers('a'), expected);
+  });
+
+  test('a working trace beats faster than a finished one', () {
+    const expected = true;
+    final heartbeat = _beating([
+      _member('a', ProgramState.working),
+      _member('b', ProgramState.done),
+    ]);
+    int peaks(List<double> trace) => [
+      for (var k = 1; k < trace.length; k++)
+        if (trace[k] <= -.3 && trace[k - 1] > -.3) k,
+    ].length;
+
+    heartbeat.advance(const Duration(seconds: 10));
+
+    expect(peaks(heartbeat.trace('a')) > peaks(heartbeat.trace('b')), expected);
+  });
+
   test('a session staying linked keeps its trace through a sync', () {
     const expected = true;
     final heartbeat = _beating([_member('a', ProgramState.idle)]);
@@ -132,7 +173,9 @@ void main() {
           state: ProgramState.values[i % ProgramState.values.length],
         ),
     ]);
-    heartbeat.answer('3');
+    heartbeat
+      ..answer('3')
+      ..hover('6');
     heartbeat.advance(_second);
 
     final recorder = PictureRecorder();

@@ -34,6 +34,13 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   neuron's wire turns yellow under its rings, a finished one stays bright
   instead of dimming, an idle one is small and dim, and neurons glide round
   the ring when a session joins or leaves.
+- Heartbeat makes a blocked session hard to miss: its row blinks yellow like
+  an alarm instead of being one more flat line, and a failed session's row
+  turns faintly red. A working trace beats like a heart, a finished one
+  beats slowly instead of fading, an idle one is a dim flat line, and names
+  take their state's colour. Each row shows at its right how many answers
+  the session has finished since the pane opened, ticking up with each
+  spike, and faint lines keep the rows apart.
 
 ## [1.14.0] - 2026-12-14
 
