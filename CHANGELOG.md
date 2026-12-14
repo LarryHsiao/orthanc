@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-14
+
 ### Changed
 
 - City at Night is now a building site. A working session's building wears
