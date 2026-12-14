@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequencer 改版示意</title>
+<meta name="claude:search" content="Link pane 的 Sequencer 主題改版示意：每個 session 是音序器上的一軌，32 格循環，答完一題就在播放頭的位置寫一個音符，音符照狀態上色、隨時間變淡消失，正在跑的軌道有錄音游標。可切回舊版比較，調 pane 高度和 session 數。深色、像鼓機的終端機面板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Sequencer：音符看得出最近誰在答</h1>
+<p class="lede">每個 session 是一軌，32 格一圈，8 秒繞一次。答完一題就在播放頭的位置寫一個音符。新版音符照狀態上色，會隨時間慢慢變淡、10 分鐘後消失，所以亮的格子代表「最近答過」。正在跑的軌道上有一格錄音游標跟著播放頭走。</p>
+
+<div class="pane">
+  <div class="bar"><span>▦</span><b id="ttl">Sequencer</b><span id="hint">滑鼠移到一軌上會標示出來</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>版本</label><div class="seg" id="ver"><button data-v="new" aria-pressed="true">新版</button><button data-v="old" aria-pressed="false">舊版：現在的樣子</button></div></div>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><button class="act" id="ff">快轉 3 分鐘</button><button class="act" id="clear">清掉音符</button></div>
+    <small class="m">預設照你的用法：pane 約 200 px、10 個 session、3 個在跑。一打開已經有一些過去 10 分鐘內的音符（假資料）。按「快轉 3 分鐘」看音符怎麼變淡。</small>
+  </div>
+  <div class="box">
+    <h2>每一軌</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--ink)"><b>音符：照狀態上色、會變淡</b><p>舊版音符是照順序配彩虹色，跟狀態顏色混在一起（例如某軌剛好配到紅色，看起來像出錯）；而且音符永遠不會消失。新版用該軌的狀態色，10 分鐘內慢慢淡掉。</p></div>
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：錄音游標</b><p>舊版只是整軌底色微微閃。新版在播放頭那一格多一個青色外框，像正在錄音。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：長音＋黃色名字</b><p>保留從卡住那格一路拉長的黃色長音，改成跟音符一樣高、更亮；名字變黃色粗體。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成 vs 閒置</b><p>舊版兩者完全一樣。新版完成的音符是綠色、指示燈亮綠；閒置的音符和燈都是暗灰。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：紅底</b><p>跟舊版一樣整軌淡紅底，名字變紅。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>播到音符：閃一下</b><p>播放頭經過音符時，音符發白光，左邊指示燈也跟著閃，整個畫面有節奏感。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const STEPS=32,SPS=4,LIFE=600;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let ver='new',auto=true,H=200,W=800,clock=1000,hover=null,tracks=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return'#'+[ch(16),ch(8),ch(0)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const played=()=>Math.floor(clock*SPS),step=()=>played()%STEPS;
+function make(name,state){
+  const t={name,state,notes:new Map(),held:state==='blocked'?played()-6:null};
+  // a few answers from the last ten minutes, so the page opens mid-use
+  const k=Math.floor(Math.random()*5)+(state==='working'?3:0);
+  for(let i=0;i<k;i++)t.notes.set(Math.floor(Math.random()*STEPS),{g:1,at:clock-Math.random()*LIFE});
+  return t;
+}
+function setCount(n){
+  while(tracks.length<n){const name=NAMES.find(x=>!tracks.some(s=>s.name===x));if(!name)break;tracks.push(make(name,START[NAMES.indexOf(name)]))}
+  tracks.length=Math.min(tracks.length,n);renderList();
+}
+function set(t,st){t.state=st;t.held=st==='blocked'?(t.held??played()):null;renderList()}
+function answer(t){if(t)t.notes.set(step(),{g:0,at:clock})}
+
+// ---------- paint ----------
+function layout(){const n=tracks.length,h=n?Math.min(Math.max((H-8)/n,0),56):0;return{h,top:i=>4+h*i}}
+const GRID=120;
+function spans(from,len){const a=Math.min(len,STEPS-from);return len>a?[[from,a],[0,len-a]]:[[from,a]]}
+function columns(cell){
+  for(let k=0;k<STEPS;k++){const a=k===step()?.09:k%4===0?.035:0;if(!a)continue;ctx.fillStyle=alpha(P.fg,a);ctx.fillRect(GRID+k*cell,0,cell,H)}
+}
+function paintOld(){
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+  const cell=Math.max(W-GRID-8,0)/STEPS,L=layout();columns(cell);
+  tracks.forEach((t,i)=>{
+    const top=L.top(i),h=L.h;
+    if(t.state==='working'){ctx.fillStyle=alpha(P.working,.06+.04*Math.sin(clock*4+i));ctx.fillRect(GRID,top,W-GRID,h-2)}
+    if(t.state==='error'){ctx.fillStyle=alpha(P.error,.1);ctx.fillRect(GRID,top,W-GRID,h-2)}
+    if(t.state==='blocked'){const len=Math.min(played()-t.held+1,STEPS);ctx.fillStyle=alpha(P.blocked,.35+.2*Math.sin(clock*5));for(const[s,l]of spans(t.held%STEPS,len))ctx.fillRect(GRID+s*cell,top+4,l*cell,Math.max(h-10,0))}
+    const hue=(i*360/tracks.length+190)%360;
+    for(const[k,n]of t.notes){ctx.fillStyle=k===step()?alpha(P.fg,.45+.55*n.g):`hsla(${hue},70%,62%,${.45+.55*n.g})`;ctx.fillRect(GRID+k*cell+1,top+3+(1-n.g)*4,Math.max(cell-2,0),Math.max(h-8,0))}
+    const cy=top+h/2,lit=t.state!=='blocked'||clock%1<.6;
+    ctx.fillStyle=lit?P[t.state]:P.idle;ctx.beginPath();ctx.arc(8,cy,3,0,7);ctx.fill();
+    ctx.font='10px "JetBrains Mono",monospace';ctx.fillStyle=alpha(P.fg,.8);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t.name,16,cy);
+  });
+  ctx.fillStyle=alpha(P.fg,.6);ctx.fillRect(GRID+step()*cell,0,1,H);
+}
+function paintNew(){
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+  const cell=Math.max(W-GRID-8,0)/STEPS,L=layout(),now=step();columns(cell);
+  tracks.forEach((t,i)=>{
+    const top=L.top(i),h=L.h,st=t.state,c=P[st];
+    if(i>0){ctx.fillStyle=alpha(P.fg,.06);ctx.fillRect(0,top,W,1)}
+    if(hover===t){ctx.fillStyle=alpha(P.fg,.06);ctx.fillRect(0,top,W,h)}
+    if(st==='working'){ctx.fillStyle=alpha(P.working,.05);ctx.fillRect(GRID,top,W-GRID,h-2)}
+    if(st==='error'){ctx.fillStyle=alpha(P.error,.1);ctx.fillRect(GRID,top,W-GRID,h-2)}
+    const nh=Math.max(h-8,0);
+    if(st==='blocked'){const len=Math.min(played()-t.held+1,STEPS);ctx.fillStyle=alpha(P.blocked,.45+.2*Math.sin(clock*5));for(const[s,l]of spans(t.held%STEPS,len))ctx.fillRect(GRID+s*cell+1,top+3,l*cell-2,nh)}
+    let beat=false;
+    for(const[k,n]of t.notes){
+      const age=(clock-n.at)/LIFE,fade=1-.8*Math.min(1,age);
+      const x=GRID+k*cell+1,y=top+3+(1-n.g)*4,w=Math.max(cell-2,0);
+      if(k===now){beat=true;ctx.save();ctx.shadowColor=P.fg;ctx.shadowBlur=8;ctx.fillStyle=alpha(P.fg,.95);ctx.fillRect(x,y,w,nh);ctx.restore()}
+      else{ctx.fillStyle=alpha(st==='idle'?mix(P.idle,P.fg,.2):c,(.35+.65*n.g)*fade);ctx.fillRect(x,y,w,nh)}
+    }
+    if(st==='working'){ctx.strokeStyle=alpha(P.working,.85);ctx.lineWidth=1.2;ctx.strokeRect(GRID+now*cell+1.5,top+3.5,Math.max(cell-3,0),Math.max(nh-1,0))}
+    const cy=top+h/2,lit=st!=='blocked'||clock%1<.6;
+    if(beat){ctx.save();ctx.shadowColor=P.fg;ctx.shadowBlur=6;ctx.fillStyle=P.fg;ctx.beginPath();ctx.arc(8,cy,3.4,0,7);ctx.fill();ctx.restore()}
+    else{ctx.fillStyle=lit?alpha(c,st==='idle'?.6:1):alpha(P.idle,.4);ctx.beginPath();ctx.arc(8,cy,3,0,7);ctx.fill()}
+    const fs=Math.max(9,Math.min(11,h*.55));
+    ctx.font=`${st==='blocked'||hover===t?700:400} ${fs}px "JetBrains Mono",monospace`;
+    ctx.fillStyle=hover===t?P.fg:st==='blocked'?P.blocked:st==='error'?P.error:alpha(P.fg,.8);
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t.name,16,cy);
+  });
+  ctx.fillStyle=alpha(P.fg,.6);ctx.fillRect(GRID+now*cell,0,1,H);
+}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+const busy=()=>tracks.filter(s=>s.state==='working'||s.state==='blocked').length;
+function demo(){
+  const t=tracks[Math.floor(Math.random()*tracks.length)],x=Math.random();if(!t)return;
+  if(t.state==='working'){if(x<.5)answer(t);else if(x<.58)set(t,'blocked');else if(x<.66)set(t,'done')}
+  else if(t.state==='blocked'){if(x<.3)set(t,'working')}
+  else if(t.state==='done'){if(x<.3&&busy()<4)set(t,'working');else if(x<.5)set(t,'idle')}
+  else if(t.state==='idle'){if(x<.35&&busy()<4)set(t,'working')}
+  else if(x<.25)set(t,'working');
+  if(Math.random()<.02){const q=tracks.find(z=>z.state==='working');if(q)set(q,'error')}
+}
+function age(sec){clock+=sec;for(const t of tracks)for(const[k,n]of t.notes)if(clock-n.at>LIFE)t.notes.delete(k);if(ver==='old')for(const t of tracks)for(const n of t.notes.values())n.at=clock}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;if(!reduce)clock+=dt;
+  for(const t of tracks)for(const[k,n]of t.notes){n.g=Math.min(1,n.g+dt*3);if(ver==='new'&&clock-n.at>LIFE)t.notes.delete(k)}
+  if(auto){autoT+=dt;if(autoT>1.2){autoT=0;demo()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ver==='new'?paintNew():paintOld();
+  requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){document.getElementById('list').innerHTML=tracks.map((s,i)=>`<div class="who"><span class="n">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('')}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('ver',d=>{ver=d.v;document.getElementById('ttl').textContent=ver==='new'?'Sequencer':'Sequencer（舊版）'});
+seg('auto',d=>{auto=d.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ans)answer(tracks[+t.dataset.ans]);else{stopAuto();set(tracks[+t.parentElement.dataset.i],t.dataset.s)}});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('ff').addEventListener('click',()=>age(180));
+document.getElementById('clear').addEventListener('click',()=>{for(const t of tracks)t.notes.clear()});
+function trackAt(y){const L=layout();if(!L.h)return null;const i=Math.floor((y-4)/L.h);return i>=0&&i<tracks.length?tracks[i]:null}
+cv.addEventListener('mousemove',e=>{hover=trackAt(e.offsetY);document.getElementById('hint').textContent=hover?`${hover.name} · 點一下＝答完一題`:'滑鼠移到一軌上會標示出來'});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>answer(trackAt(e.offsetY)));
+const ro=new ResizeObserver(size);ro.observe(cv);
+size();setCount(10);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
