@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-14
+
 ### Changed
 
 - The Village theme now rolls a new village at every launch and in every new
