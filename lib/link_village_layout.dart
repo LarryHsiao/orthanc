@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -80,23 +81,16 @@ class VillageTile {
 }
 
 /// One trade's building: the tiles from [origin] across its trade's width
-/// and depth, on lot [lot] of row [row].
+/// and depth. It is the village's building number [lot].
 @immutable
 class VillageBuilding {
-  const VillageBuilding(
-    this.trade,
-    this.origin, {
-    required this.row,
-    required this.lot,
-  });
+  const VillageBuilding(this.trade, this.origin, {required this.lot});
 
   final VillageTrade trade;
   final VillageTile origin;
 
-  /// Which row of the village it stands in, counting from the back.
-  final int row;
-
-  /// Where along its row it stands, counting from the left.
+  /// Which of the village's buildings it is, counting from zero in the order
+  /// they were placed.
   final int lot;
 
   /// Every tile it stands on.
@@ -115,11 +109,10 @@ class VillageBuilding {
       other is VillageBuilding &&
       other.trade == trade &&
       other.origin == origin &&
-      other.row == row &&
       other.lot == lot;
 
   @override
-  int get hashCode => Object.hash(trade, origin, row, lot);
+  int get hashCode => Object.hash(trade, origin, lot);
 }
 
 enum VillageTreeKind { pine, deadTree, rock }
@@ -142,10 +135,12 @@ class VillageTree {
 /// Where everything in a village stands, rolled once from a seed: the same
 /// seed always gives the same village.
 ///
-/// The buildings stand in four rows across the screen: two behind the
-/// square, one beside it, one before it. From each door a road runs
-/// down the screen to its row's street; the street runs to the
-/// middle, and a road down the middle joins every street to the square.
+/// From [minBuildings] to [maxBuildings] buildings, each of its own trade,
+/// are scattered round the square wherever they stand [_clearance] tiles
+/// clear of it and of one another, and a tile clear of the roads already
+/// laid. From each door
+/// a road finds the shortest way to the square, running along the roads
+/// before it where it can, so the village grows a web of lanes.
 @immutable
 class VillageLayout {
   const VillageLayout._({
@@ -159,17 +154,16 @@ class VillageLayout {
   factory VillageLayout.roll(int seed) {
     final random = Random(seed);
     final trades = [...VillageTrade.values]..shuffle(random);
-    final buildings = [
-      for (final (i, slot) in _slots.indexed) _place(trades[i], slot, random),
-    ];
-    final roads = [
-      for (final (i, slot) in _slots.indexed)
-        _road(buildings[i].door, slot.street, _square),
-    ];
-    final torches = [
-      for (final b in buildings) VillageTile(b.door.x - 1, b.door.y),
-      ..._squareCorners,
-    ];
+    final count =
+        minBuildings + random.nextInt(maxBuildings - minBuildings + 1);
+    final buildings = <VillageBuilding>[];
+    final roads = <List<VillageTile>>[];
+    for (final trade in trades.take(count)) {
+      final placed = _settle(trade, buildings.length, buildings, roads, random);
+      buildings.add(placed.building);
+      roads.add(placed.road);
+    }
+    final torches = [for (final b in buildings) _torchOf(b), ..._squareCorners];
     final taken = {
       for (final b in buildings) ...b.tiles,
       for (final road in roads) ...road,
@@ -185,36 +179,29 @@ class VillageLayout {
     );
   }
 
+  static const minBuildings = 3;
+  static const maxBuildings = 6;
+
   /// The ground runs this many tiles along x and along y.
   static const span = 56;
 
   /// The tile at the middle of the ground, where the square lies.
   static const centre = span ~/ 2;
 
-  /// Each row's street, in half tiles down from the square's middle, and
-  /// where along it each lot stands, in half tiles across from the middle:
-  /// far enough apart that no two lots meet, and clear of the road down
-  /// the middle wherever a row lies across it.
-  static const _rows = [
-    (street: -20, slots: [-25, -15, -5, 5, 15, 25]),
-    (street: -8, slots: [-18, -8, 8, 18]),
-    (street: 2, slots: [-22, -15, -8, 8, 15, 22]),
-    (street: 12, slots: [-18, -8, 8, 18]),
-  ];
+  /// How far a door may stand from the square's middle, in half tiles:
+  /// across to either side, and up or down the screen — the stretch of
+  /// ground the Link pane shows.
+  static const _doorAcross = 24;
+  static const _doorUp = 22;
+  static const _doorDown = 11;
 
-  /// Every lot: where across it stands, the street before it, its row and
-  /// its place along the row.
-  static final List<_Slot> _slots = [
-    for (final (row, (:street, :slots)) in _rows.indexed)
-      for (final (lot, across) in slots.indexed)
-        (across: across, street: street, row: row, lot: lot),
-  ];
+  /// Whole tiles kept open between a building and the square or another
+  /// building.
+  static const _clearance = 2;
 
-  /// How far back from its street a lot's nearest tile is set, in half
-  /// tiles: one to three, so the street runs clear in front of it — and
-  /// one more where the lot's corner falls between whole tiles.
-  static const _setBackMin = 1;
-  static const _setBackSpread = 3;
+  /// How many spots are tried for one building before the roll gives up —
+  /// far more than a village of [maxBuildings] ever needs.
+  static const _settlingTries = 500;
 
   static const _squareSize = 4;
 
@@ -259,66 +246,141 @@ class VillageLayout {
   final List<VillageTile> torches;
   final List<VillageTree> trees;
 
+  /// The building a villager of [trade] lives in: its trade's own where the
+  /// village has one, else one it lodges in, always the same.
+  VillageBuilding houseOf(VillageTrade trade) => buildings.firstWhere(
+    (b) => b.trade == trade,
+    orElse: () => buildings[trade.index % buildings.length],
+  );
+
   /// Every tile a road runs over.
   Set<VillageTile> get lanes => {for (final road in roads) ...road};
 
-  static VillageBuilding _place(VillageTrade trade, _Slot slot, Random random) {
-    final nearest = slot.street - _setBackMin - random.nextInt(_setBackSpread);
-    final down = nearest - (trade.width + trade.depth - 2);
-    final x = centre + ((slot.across + down) / 2).floor();
-    return VillageBuilding(
-      trade,
-      VillageTile(x, x - slot.across),
-      row: slot.row,
-      lot: slot.lot,
-    );
-  }
-
-  /// From [door] down the screen to [street], along it to the
-  /// middle, then up or down the middle to [square].
-  static List<VillageTile> _road(
-    VillageTile door,
-    int street,
-    Set<VillageTile> square,
+  /// [trade]'s building, number [lot], set at a random spot clear of
+  /// [buildings] and [roads], with its road to the square.
+  static ({VillageBuilding building, List<VillageTile> road}) _settle(
+    VillageTrade trade,
+    int lot,
+    List<VillageBuilding> buildings,
+    List<List<VillageTile>> roads,
+    Random random,
   ) {
-    final road = [door];
-    var tile = door;
-    while (tile.down < street) {
-      tile = _downward(tile);
-      road.add(tile);
+    final lanes = {for (final road in roads) ...road};
+    final crowded = {
+      for (final tile in {for (final b in buildings) ...b.tiles, ..._square})
+        ..._around(tile, _clearance),
+      for (final tile in lanes) ..._around(tile, 1),
+    };
+    final blocked = {
+      for (final b in buildings) ...b.tiles,
+      for (final b in buildings) _torchOf(b),
+      ..._squareCorners,
+    };
+    for (var tries = 0; tries < _settlingTries; tries++) {
+      final building = VillageBuilding(
+        trade,
+        _originFor(trade, random),
+        lot: lot,
+      );
+      if (!_fits(building, crowded: crowded, kept: {...lanes, ...blocked})) {
+        continue;
+      }
+      final road = _road(
+        building.door,
+        blocked: {...blocked, ...building.tiles, _torchOf(building)},
+        lanes: lanes,
+      );
+      if (road != null) return (building: building, road: road);
     }
-    while (tile.across != 0 && !square.contains(tile)) {
-      tile = _alongStreet(tile, street);
-      road.add(tile);
-    }
-    while (!square.contains(tile)) {
-      tile = tile.down < 0 ? _downward(tile) : _upward(tile);
-      road.add(tile);
-    }
-    return road;
+    throw StateError('no room left in the village for ${trade.name}');
   }
 
-  /// One half tile down the screen, swaying no more than one across.
-  static VillageTile _downward(VillageTile tile) => tile.across.isEven
-      ? VillageTile(tile.x + 1, tile.y)
-      : VillageTile(tile.x, tile.y + 1);
+  /// Whether [building] lies on the ground with none of its tiles [crowded],
+  /// and its torch neither [crowded] nor on a tile [kept] for a road, a
+  /// building or another torch.
+  static bool _fits(
+    VillageBuilding building, {
+    required Set<VillageTile> crowded,
+    required Set<VillageTile> kept,
+  }) {
+    final torch = _torchOf(building);
+    return _onGround(building) &&
+        !building.tiles.any(crowded.contains) &&
+        !crowded.contains(torch) &&
+        !kept.contains(torch);
+  }
 
-  /// One half tile up the screen, swaying no more than one across.
-  static VillageTile _upward(VillageTile tile) => tile.across.isEven
-      ? VillageTile(tile.x - 1, tile.y)
-      : VillageTile(tile.x, tile.y - 1);
+  /// Where [trade]'s building stands for a door rolled at random over the
+  /// shown ground.
+  static VillageTile _originFor(VillageTrade trade, Random random) {
+    final down = -_doorUp + random.nextInt(_doorUp + _doorDown + 1);
+    var across = -_doorAcross + random.nextInt(2 * _doorAcross + 1);
+    if ((across + down).isOdd) across += across < 0 ? 1 : -1;
+    final door = VillageTile(
+      centre + (across + down) ~/ 2,
+      centre + (down - across) ~/ 2,
+    );
+    return VillageTile(door.x - trade.width ~/ 2, door.y - trade.depth);
+  }
 
-  /// One step along [street] toward the middle, keeping to its two rows.
-  static VillageTile _alongStreet(VillageTile tile, int street) {
-    final onStreet = tile.down == street;
-    if (tile.across > 0) {
-      return onStreet
-          ? VillageTile(tile.x, tile.y + 1)
-          : VillageTile(tile.x - 1, tile.y);
+  /// The tile beside [building]'s door where its torch stands.
+  static VillageTile _torchOf(VillageBuilding building) =>
+      VillageTile(building.door.x - 1, building.door.y);
+
+  /// Whether every tile of [building], its door and its torch lie on the
+  /// ground.
+  static bool _onGround(VillageBuilding building) =>
+      [...building.tiles, building.door, _torchOf(building)].every(_inside);
+
+  static bool _inside(VillageTile tile) =>
+      tile.x >= 0 && tile.y >= 0 && tile.x < span && tile.y < span;
+
+  /// [tile] and every tile within [reach] of it, diagonals counting as one.
+  static Iterable<VillageTile> _around(VillageTile tile, int reach) sync* {
+    for (var dx = -reach; dx <= reach; dx++) {
+      for (var dy = -reach; dy <= reach; dy++) {
+        yield VillageTile(tile.x + dx, tile.y + dy);
+      }
     }
-    return onStreet
-        ? VillageTile(tile.x + 1, tile.y)
-        : VillageTile(tile.x, tile.y - 1);
+  }
+
+  /// The shortest way from [door] to the square over open ground, keeping off
+  /// [blocked], where a step onto one of [lanes] costs nothing — so a new
+  /// road joins the old ones as soon as it can. Null where no way is left.
+  static List<VillageTile>? _road(
+    VillageTile door, {
+    required Set<VillageTile> blocked,
+    required Set<VillageTile> lanes,
+  }) {
+    final cost = {door: 0};
+    final cameFrom = <VillageTile, VillageTile>{};
+    final queue = ListQueue.of([door]);
+    while (queue.isNotEmpty) {
+      final tile = queue.removeFirst();
+      if (_square.contains(tile)) return _trace(tile, cameFrom);
+      for (final next in tile.neighbours) {
+        if (!_inside(next) || blocked.contains(next)) continue;
+        final step = lanes.contains(next) ? 0 : 1;
+        final reached = cost[tile]! + step;
+        if (reached >= (cost[next] ?? reached + 1)) continue;
+        cost[next] = reached;
+        cameFrom[next] = tile;
+        step == 0 ? queue.addFirst(next) : queue.addLast(next);
+      }
+    }
+    return null;
+  }
+
+  /// The road from its first tile to [end], read back through [cameFrom].
+  static List<VillageTile> _trace(
+    VillageTile end,
+    Map<VillageTile, VillageTile> cameFrom,
+  ) {
+    final road = [end];
+    for (var tile = cameFrom[end]; tile != null; tile = cameFrom[tile]) {
+      road.add(tile);
+    }
+    return road.reversed.toList();
   }
 
   /// Trees scattered over the ground, keeping a tile clear [around] what is
@@ -358,7 +420,3 @@ class VillageLayout {
   int get hashCode =>
       Object.hash(Object.hashAll(buildings), Object.hashAll(trees));
 }
-
-/// One lot of the village: where across it stands and the street before
-/// it, in half tiles from the square's middle, and its row and place in it.
-typedef _Slot = ({int across, int street, int row, int lot});

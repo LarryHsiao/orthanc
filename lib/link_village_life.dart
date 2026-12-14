@@ -4,11 +4,13 @@ import 'dart:ui';
 import 'link_village_layout.dart';
 import 'program_status.dart';
 
-/// Where villagers may go, in ground tiles: each trade's home spot, its
-/// road to the square, and the spot beside the well.
+/// Where villagers may go, in ground tiles: each building's door, its road
+/// to the square, and the spot beside the well. A trade with no building of
+/// its own goes from the one it lodges in.
 class VillageRoutes {
   VillageRoutes(VillageLayout layout)
-    : _roads = {
+    : _layout = layout,
+      _roads = {
         for (final (i, b) in layout.buildings.indexed)
           b.trade: [for (final tile in layout.roads[i]) _middleOf(tile)],
       };
@@ -19,25 +21,30 @@ class VillageRoutes {
     VillageLayout.centre + 1.2,
   );
 
-  /// From its door to the square, for each trade.
+  final VillageLayout _layout;
+
+  /// From its door to the square, for each building, by its trade.
   final Map<VillageTrade, List<Offset>> _roads;
 
   /// Where a villager of [trade] stands when at home: before its door.
-  Offset home(VillageTrade trade) => _roads[trade]!.first;
+  Offset home(VillageTrade trade) => _roadFrom(trade).first;
 
   /// Down [trade]'s road to the well, and back up it to the door.
   List<Offset> errand(VillageTrade trade) {
-    final road = _roads[trade]!;
+    final road = _roadFrom(trade);
     return [...road, _wellSpot, ...road.reversed];
   }
 
-  /// Down [trade]'s road, up another trade's to its door, and back again.
+  /// Down [trade]'s road, up another building's to its door, and back again.
   List<Offset> stroll(VillageTrade trade, Random random) {
-    final others = [..._roads.keys]..remove(trade);
+    final others = [..._roads.keys]..remove(_layout.houseOf(trade).trade);
     final other = _roads[others[random.nextInt(others.length)]]!;
-    final road = _roads[trade]!;
+    final road = _roadFrom(trade);
     return [...road, ...other.reversed, ...other, ...road.reversed];
   }
+
+  List<Offset> _roadFrom(VillageTrade trade) =>
+      _roads[_layout.houseOf(trade).trade]!;
 
   static Offset _middleOf(VillageTile tile) =>
       Offset(tile.x + _half, tile.y + _half);
@@ -62,7 +69,7 @@ class VillagerWalk {
   static const _workRest = (min: 20.0, spread: 25.0);
   static const _idleRest = (min: 3.0, spread: 5.0);
 
-  /// Before its door, beside any others of its trade.
+  /// Before its door, beside any others of its house.
   Offset get home => _home;
   Offset _home;
   Offset at;
@@ -74,7 +81,7 @@ class VillagerWalk {
 
   bool get walking => _out;
 
-  /// Moves its home to [to], as when another of its trade comes or goes:
+  /// Moves its home to [to], as when a housemate comes or goes:
   /// a villager standing at home steps over with it.
   void moveHome(Offset to) {
     if (!walking && at == _home) at = to;

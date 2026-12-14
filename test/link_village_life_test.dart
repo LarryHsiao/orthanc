@@ -60,6 +60,35 @@ void main() {
     expect(walker.at, expected);
   });
 
+  test("a trade with no building is at home at its host's door", () {
+    final built = {for (final b in _layout.buildings) b.trade};
+    final homeless = VillageTrade.values.firstWhere((t) => !built.contains(t));
+    final expected = _routes.home(_layout.houseOf(homeless).trade);
+
+    final home = _routes.home(homeless);
+
+    expect(home, expected);
+  });
+
+  test("a lodger strolls to a door other than its host's", () {
+    const expected = <int>[];
+    final built = {for (final b in _layout.buildings) b.trade};
+    final homeless = VillageTrade.values.firstWhere((t) => !built.contains(t));
+    final host = _layout.houseOf(homeless).trade;
+    final otherDoors = [
+      for (final trade in built)
+        if (trade != host) _routes.home(trade),
+    ];
+
+    final stayedIn = [
+      for (var seed = 0; seed < 50; seed++)
+        if (!_routes.stroll(homeless, Random(seed)).any(otherDoors.contains))
+          seed,
+    ];
+
+    expect(stayedIn, expected);
+  });
+
   test('a done villager strolls off from its door', () {
     final expected = greaterThan(2);
     final walker = _walker();

@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -432,24 +430,11 @@ void main() {
     });
   });
 
-  group('the village seed', () {
-    test('is rolled the first time a Link pane opens', () {
-      final expected = Random(1).nextInt(villageSeedRange);
+  test("this run's village seed is within range", () {
+    final expected = inInclusiveRange(0, villageSeedRange - 1);
 
-      final rolled = villageSeedRoll(const Settings(), Random(1));
+    final seed = villageSeedOfThisRun;
 
-      expect(rolled?.linkVillageSeed, expected);
-    });
-
-    test('is kept once rolled', () {
-      const expected = null;
-
-      final rolled = villageSeedRoll(
-        const Settings(linkVillageSeed: 42),
-        Random(1),
-      );
-
-      expect(rolled, expected);
-    });
+    expect(seed, expected);
   });
 }
