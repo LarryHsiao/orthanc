@@ -11,10 +11,12 @@ import 'link_heartbeat.dart';
 import 'link_neural.dart';
 import 'link_night_city.dart';
 import 'link_night_sky.dart';
+import 'link_power_grid.dart';
 import 'link_step_sequence.dart';
 import 'link_stage.dart';
 import 'link_theme.dart';
 import 'link_village.dart';
+import 'link_warp_drive.dart';
 import 'pane_bar.dart';
 import 'pane_view.dart';
 import 'program_status.dart';
@@ -87,6 +89,8 @@ LinkDisplay Function() linkDisplayFor(
   LinkTheme.city => NightCity.new,
   LinkTheme.nightSky => NightSky.new,
   LinkTheme.village => () => Village(seed: villageSeed),
+  LinkTheme.warpDrive => WarpDrive.new,
+  LinkTheme.powerGrid => PowerGrid.new,
 };
 
 /// What the window hands its Link pane: its focus, what it shows, where it

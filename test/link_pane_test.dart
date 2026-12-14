@@ -8,10 +8,12 @@ import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
 import 'package:orthanc/link_night_sky.dart';
+import 'package:orthanc/link_power_grid.dart';
 import 'package:orthanc/link_stage.dart';
 import 'package:orthanc/link_step_sequence.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/link_village.dart';
+import 'package:orthanc/link_warp_drive.dart';
 import 'package:orthanc/session.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/settings.dart';
@@ -313,7 +315,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.village];
+      const expected = [LinkTheme.powerGrid];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -334,6 +336,8 @@ void main() {
       NightCity,
       NightSky,
       Village,
+      WarpDrive,
+      PowerGrid,
     ];
 
     final made = [

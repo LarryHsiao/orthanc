@@ -6,7 +6,9 @@ enum LinkTheme {
   neuralLink('Neural Link'),
   city('City at Night'),
   nightSky('Night Sky'),
-  village('Village');
+  village('Village'),
+  warpDrive('Warp Drive'),
+  powerGrid('Power Grid');
 
   const LinkTheme(this.label);
 
