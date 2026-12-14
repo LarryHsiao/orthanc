@@ -25,7 +25,8 @@ class Session {
     required this.id,
     required this.executable,
     this.historyLines = defaultHistoryLines,
-  }) {
+    bool? isWindows,
+  }) : _isWindows = isWindows ?? Platform.isWindows {
     activity.addListener(_onActivityChanged);
     focusNode.addListener(_onFocusChanged);
     terminal.onPrivateOSC = _onPrivateOsc;
@@ -33,6 +34,10 @@ class Session {
 
   final String id;
   final String executable;
+
+  // Decides how the pty is released; a parameter so tests can take either
+  // platform's path.
+  final bool _isWindows;
 
   /// How many lines of scrollback this session's terminal keeps — fixed for
   /// this session's lifetime, from [Settings.historyLines] at the moment it
@@ -193,16 +198,19 @@ class Session {
   Pty? _pty;
   final _exited = Completer<int>();
 
-  // kill() only requests termination; the pty's exitCode future resolves
-  // later, once the OS actually reaps the process — which routinely
-  // outlives dispose(). Guard every late callback (exit, output) against
-  // touching a ValueNotifier that dispose() already disposed of.
+  // Ending the process is not instant: the pty's exitCode future may resolve
+  // after dispose(), once the OS reaps it. Guard every late callback (exit,
+  // output) against touching a ValueNotifier that dispose() already disposed
+  // of.
   bool _disposed = false;
 
-  // Set once _handleExit runs, so dispose() knows the OS has already reaped
-  // this pid — killing it again could hit an unrelated process the OS has
-  // since recycled onto the same pid.
+  // Set once _handleExit runs: the OS has already reaped this pid, so killing
+  // it again could hit an unrelated process recycled onto the same pid.
   bool _processExited = false;
+
+  // Set while handOffTo awaits the other window's answer. The pty must not be
+  // closed then: the native send is still reading it.
+  bool _handingOff = false;
 
   Future<int> get exitCode => _exited.future;
 
@@ -312,7 +320,7 @@ class Session {
   /// Hands back this session's pty without touching it — the process keeps
   /// running under whoever holds the return value now, e.g. a pane handed
   /// off to another window rather than closed. [dispose] is safe to call
-  /// afterward: its own `_pty?.kill()` is a no-op once `_pty` is null here,
+  /// afterward: it has no pty left to release once `_pty` is null here,
   /// so every other teardown (the notifiers, the focus node) still runs
   /// normally — no separate flag on [dispose] is needed for this.
   Pty? releasePty() {
@@ -331,6 +339,8 @@ class Session {
   /// before and returns false: nothing about this session changed. If the
   /// send itself throws, the pty is resumed first and the error rethrown.
   /// Returns false, with no attempt made, if this session was never started.
+  /// A [dispose] that arrives before the answer leaves the pty to this method,
+  /// which releases it once the answer is in.
   Future<bool> handOffTo(
     String endpoint, {
     required Uint8List metadata,
@@ -339,21 +349,41 @@ class Session {
     final pty = _pty;
     if (pty == null) return false;
 
-    return transferPty(
-      detach: pty.detach,
-      send: () => pty.send(endpoint, metadata, targetPid: targetPid),
-      resume: pty.resume,
-      discard: () {
-        pty.discard();
-        _pty = null;
-      },
-    );
+    _handingOff = true;
+    try {
+      return await transferPty(
+        detach: pty.detach,
+        send: () => pty.send(endpoint, metadata, targetPid: targetPid),
+        resume: pty.resume,
+        discard: () {
+          pty.discard();
+          _pty = null;
+        },
+      );
+    } finally {
+      _handingOff = false;
+      if (_disposed) _releaseProcess();
+    }
+  }
+
+  /// Ends what this session's pty holds. Closing it hangs up the terminal,
+  /// which ends the shell and what runs in it, and frees the handle even when
+  /// the shell has already exited. Windows has no native close yet, so there
+  /// the shell is only killed.
+  void _releaseProcess() {
+    final pty = _pty;
+    if (pty == null) return;
+    if (!_isWindows) {
+      pty.close();
+    } else if (!_processExited) {
+      pty.kill();
+    }
   }
 
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    if (!_processExited) _pty?.kill();
+    if (!_handingOff) _releaseProcess();
     _quietTimer?.cancel();
     activity.removeListener(_onActivityChanged);
     focusNode.removeListener(_onFocusChanged);

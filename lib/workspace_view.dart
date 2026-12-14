@@ -146,12 +146,11 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// [_onFileDragExited] or [_onFileDrop] itself.
   String? _fileDropHoverId;
 
-  // kill() (called by Sessions.remove(), via Session.dispose()) only
-  // requests termination — exitCode's future, and thus the listener
-  // registered in _open() below, complete later, once the OS reaps the
-  // process. That completion routinely lands after _close() has already
-  // handled the same id once. Track ids already closed so the late arrival
-  // is a no-op rather than a second close of a pane already gone.
+  // Sessions.remove() ends a pane's process without waiting for it: the
+  // exitCode future, and thus the listener registered in _watchExit() below,
+  // may complete once the OS reaps the process, after _close() has already
+  // handled the same id. Track ids already closed so the late arrival is a
+  // no-op rather than a second close of a pane already gone.
   final _closed = <String>{};
 
   StreamSubscription<PtyOffer>? _offerSubscription;
@@ -486,11 +485,10 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// simply cancels, same as dropping on the divider gutter.
   ///
   /// Claims [_closed] for [id] *before* any `await`, for the whole
-  /// in-flight window: [Session.handOffTo]'s own doc warns that
-  /// discarding or killing a pty racing its own in-flight send is unsafe,
-  /// and an ordinary hotkey close reaching this same id mid-attempt would
-  /// do exactly that. Every early return releases the claim again; only a
-  /// confirmed acceptance keeps it, feeding into [_finishRemoval] (which
+  /// in-flight window, so an ordinary hotkey close reaching this same id
+  /// mid-attempt cannot remove a pane whose fate is not yet known. Every
+  /// early return releases the claim again; only a confirmed acceptance
+  /// keeps it, feeding into [_finishRemoval] (which
   /// never re-claims it — the claim already made is what it relies on).
   Future<void> _attemptCrossInstanceHandoff(String id) async {
     if (!crossInstanceHandoffSupported(isWindows: Platform.isWindows)) {
