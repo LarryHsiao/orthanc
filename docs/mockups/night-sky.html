@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Sky 隨機星空示意</title>
+<meta name="claude:search" content="Link pane 的 Night Sky 主題改版示意：每個 session 是一顆星，每次啟動隨機排出新的星空，星星彼此保持距離、有人加入或離開也不會整片重排；答完一題會連出星座線並劃過一道流星。可切回舊版比較，調 pane 高度和 session 數。深色夜空、終端機面板風格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Night Sky：每次啟動一片新星空</h1>
+<p class="lede">每個 session 是一顆星。新版每次啟動都隨機排一片新的星空，星星彼此留距離、名字不打架；有人加入或離開，其他星星原地不動。答完一題會連出一條星座線，並劃過一道流星。</p>
+
+<div class="pane">
+  <div class="bar"><span>✦</span><b id="ttl">Night Sky</b><span id="hint">滑鼠移到星星上會顯示名字</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>版本</label><div class="seg" id="ver"><button data-v="new" aria-pressed="true">新版：隨機星空</button><button data-v="old" aria-pressed="false">舊版：現在的樣子</button></div></div>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="1" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><button class="act" id="roll">重新啟動（重骰星空）</button><button class="act" id="mid">關掉中間的 docs</button></div>
+    <div class="row"><button class="act" id="many">每顆各答 10 題</button><button class="act" id="reset">清掉星座線</button></div>
+    <small class="m">預設照你的用法：pane 約 200 px、10 個 session、3 個在跑。名字是假資料。試試「關掉中間的 docs」：舊版整片會跳，新版只少一顆。「每顆各答 10 題」可以看舊版的線會變成蜘蛛網。</small>
+  </div>
+  <div class="box">
+    <h2>每顆星</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：閃爍光芒</b><p>舊版是星星快速脹縮。新版改成慢慢呼吸，加上四道光芒緩緩旋轉，3 顆一起跑也不會太吵。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：十字加波紋</b><p>保留黃色十字，再加一圈圈往外擴散的波紋，像在呼叫你。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：穩定亮綠</b><p>舊版做完反而變暗。新版維持亮度、不閃，加一道小十字星芒。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：小而暗</b><p>縮小一點、暗一點，退到背景裡。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：紅色忽明忽暗</b><p>跟舊版一樣，像快熄掉的星。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>答完一題：連線＋流星</b><p>連到最近的星。新版每顆最多 3 條線、只連附近的星，星座不會變成蜘蛛網。剛連上的線會亮一下。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let ver='new',auto=true,H=200,W=800,clock=0,hover=null;
+let stars=[],lines=[],shooting=[],seed=Date.now()%100000;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(s){return()=>{s=Math.imul(s^s>>>15,1|s);s^=s+Math.imul(s^s>>>7,61|s);return((s^s>>>14)>>>0)/4294967296}}
+let R=rng(seed);
+const dust=Array.from({length:90},(_,k)=>{const r=rng(k*131+7);return[r(),r(),r()*6.28]});
+
+// ---------- new layout: scattered, kept apart, fixed once placed ----------
+const M={l:34,r:34,t:18,b:30};
+function px(s){return[M.l+s.fx*(W-M.l-M.r),M.t+s.fy*(H-M.t-M.b)]}
+// Names run sideways, so stars side by side need more room than stars stacked.
+function gap(ax,ay,bx,by){return Math.hypot((ax-bx)/1.8,ay-by)}
+function place(s){
+  let best=null,score=-1;
+  for(let k=0;k<40;k++){
+    const c={fx:R(),fy:R()};const[x,y]=px(c);
+    let d=Infinity;for(const o of stars){if(o===s||o.fx==null)continue;const[ox,oy]=px(o);d=Math.min(d,gap(x,y,ox,oy))}
+    if(d>score){score=d;best=c}
+  }
+  s.fx=best.fx;s.fy=best.fy;
+}
+// ---------- old layout: the app's stride pattern, by roster order ----------
+function oldPos(s){
+  const i=stars.indexOf(s);
+  const x=40+(i*97)%480+s.stray,y=30+(i*53)%230;
+  return[x/560*W,y/300*H];
+}
+function pos(s){return ver==='new'?px(s):oldPos(s)}
+
+function make(name,state){const s={name,state,stray:(Math.random()-.5)*20,phase:Math.random()*6.28,ping:0,fx:null,fy:null};return s}
+function add(name,state){const s=make(name,state);stars.push(s);place(s);return s}
+function setCount(n){
+  while(stars.length<n){const name=NAMES.find(x=>!stars.some(s=>s.name===x));if(!name)break;add(name,START[NAMES.indexOf(name)])}
+  while(stars.length>n)remove(stars[stars.length-1]);
+  renderList();
+}
+function remove(s){stars=stars.filter(x=>x!==s);lines=lines.filter(l=>l.a!==s&&l.b!==s);shooting=shooting.filter(x=>x.from!==s)}
+function reroll(){seed=(seed*7919+13)%1000003;R=rng(seed);for(const s of stars){s.fx=null}for(const s of stars)place(s);lines=[]}
+
+// ---------- answers ----------
+const MAX_LINKS=3;
+function degree(s){return lines.filter(l=>l.a===s||l.b===s).length}
+function joined(a,b){return lines.some(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a))}
+function answer(s){
+  if(!s)return;
+  const[x,y]=pos(s);let best=null,bd=Infinity;
+  if(ver==='old'){
+    for(const o of stars){if(o===s||joined(s,o))continue;const[ox,oy]=[40+(stars.indexOf(o)*97)%480+o.stray,30+(stars.indexOf(o)*53)%230];const[sx,sy]=[40+(stars.indexOf(s)*97)%480+s.stray,30+(stars.indexOf(s)*53)%230];const d=Math.hypot(ox-sx,oy-sy);if(d<bd){bd=d;best=o}}
+    if(best&&lines.length<40)lines.push({a:s,b:best,g:0,flash:0});
+  }else if(degree(s)<MAX_LINKS){
+    const reach=Math.max(W,H)*.35;
+    for(const o of stars){if(o===s||joined(s,o)||degree(o)>=MAX_LINKS)continue;const[ox,oy]=pos(o);const d=Math.hypot(ox-x,oy-y);if(d<bd&&d<reach){bd=d;best=o}}
+    if(best)lines.push({a:s,b:best,g:0,flash:1});
+  }
+  shooting.push({from:s,vx:160+Math.random()*80,vy:-60-Math.random()*40,t:0});
+}
+
+// ---------- paint ----------
+function alpha(c,a){const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);const ch=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return'#'+[ch(16),ch(8),ch(0)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function glow(x,y,r,c,k){
+  const reach=r*3,g=ctx.createRadialGradient(x,y,0,x,y,reach);
+  g.addColorStop(0,`rgba(255,255,255,${.9*k})`);g.addColorStop(.3,alpha(c,.8*k));g.addColorStop(1,alpha(c,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,reach,0,7);ctx.fill();
+}
+function rays(x,y,len,angle,c,a,w=1){
+  ctx.strokeStyle=alpha(c,a);ctx.lineWidth=w;ctx.beginPath();
+  for(let k=0;k<4;k++){const t=angle+k*Math.PI/2;ctx.moveTo(x+Math.cos(t)*2,y+Math.sin(t)*2);ctx.lineTo(x+Math.cos(t)*len,y+Math.sin(t)*len)}
+  ctx.stroke();
+}
+function sky(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg);g.addColorStop(1,mix(P.bg,P.idle,.3));
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const[x,y,p]of dust){ctx.fillStyle=alpha(P.fg,.25+.2*Math.sin(clock*1.5+p));ctx.beginPath();ctx.arc(x*W,y*H,.6,0,7);ctx.fill()}
+}
+function paintLines(){
+  const base=mix(P.fg,P.working,.3);
+  for(const l of lines){
+    const[ax,ay]=pos(l.a),[bx,by]=pos(l.b);
+    const ex=ax+(bx-ax)*l.g,ey=ay+(by-ay)*l.g;
+    ctx.strokeStyle=alpha(base,.45+.5*l.flash);ctx.lineWidth=.8+1.2*l.flash;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ex,ey);ctx.stroke();
+  }
+}
+function paintShooting(){
+  for(const s of shooting){
+    const[x,y]=pos(s.from),vx=s.vx*W/560,vy=s.vy*H/300;
+    const hx=x+vx*s.t,hy=y+vy*s.t;
+    ctx.strokeStyle=alpha(P.fg,.9*(1-s.t/.7));ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx-vx*.12,hy-vy*.12);ctx.stroke();
+  }
+}
+function label(s,x,y,i){
+  const st=s.state,hov=hover===s;
+  ctx.font=`${st==='blocked'||hov?700:400} ${ver==='new'?10:9}px "JetBrains Mono",monospace`;
+  ctx.fillStyle=hov?P.fg:st==='blocked'?P.blocked:st==='error'?P.error:alpha(P.fg,.8);
+  const w=ctx.measureText(s.name).width,left=Math.max(0,Math.min(W-w,x-w/2));
+  ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(s.name,left,y+8);
+}
+function paintOld(){
+  sky();paintLines();paintShooting();
+  stars.forEach((s,i)=>{
+    const[x,y]=pos(s),st=s.state;
+    const r=st==='working'?2.4+Math.sin(clock*6+i):2.4;
+    const k=st==='done'?.55:st==='error'?.3+.3*Math.sin(clock*9+i):1;
+    glow(x,y,r,P[st],k);
+    if(st==='blocked'){const arm=8+5*Math.sin(clock*3);ctx.strokeStyle=alpha(P.blocked,.7);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-arm,y);ctx.lineTo(x+arm,y);ctx.moveTo(x,y-arm);ctx.lineTo(x,y+arm);ctx.stroke()}
+    label(s,x,y,i);
+  });
+}
+function paintNew(){
+  sky();paintLines();paintShooting();
+  stars.forEach((s,i)=>{
+    const[x,y]=pos(s),st=s.state;
+    if(st==='working'){
+      const b=.5+.5*Math.sin(clock*2+s.phase);
+      glow(x,y,2.6+.6*b,P.working,.8+.2*b);
+      rays(x,y,6+3*b,clock*.6+s.phase,P.working,.55);
+    }else if(st==='blocked'){
+      const t=(clock*.8+s.phase)%1;
+      ctx.strokeStyle=alpha(P.blocked,.7*(1-t));ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,4+t*18,0,7);ctx.stroke();
+      glow(x,y,3,P.blocked,1);
+      const arm=9+4*Math.sin(clock*3);rays(x,y,arm,0,P.blocked,.8,1.2);
+    }else if(st==='done'){
+      glow(x,y,2.8,P.done,.95);rays(x,y,7,Math.PI/4,P.done,.45);
+    }else if(st==='idle'){
+      glow(x,y,1.8,P.idle,.6);
+    }else{
+      glow(x,y,2.4,P.error,.3+.3*Math.sin(clock*9+i));
+    }
+    if(hover===s){ctx.strokeStyle=alpha(P.fg,.4);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke()}
+    label(s,x,y,i);
+  });
+}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+const busy=()=>stars.filter(s=>s.state==='working'||s.state==='blocked').length;
+function demo(){
+  const s=stars[Math.floor(Math.random()*stars.length)],r=Math.random();if(!s)return;
+  if(s.state==='working'){if(r<.5)answer(s);else if(r<.6)set(s,'blocked');else if(r<.7)set(s,'done')}
+  else if(s.state==='blocked'){if(r<.4)set(s,'working')}
+  else if(s.state==='done'){if(r<.3&&busy()<3)set(s,'working');else if(r<.5)set(s,'idle')}
+  else if(s.state==='idle'){if(r<.35&&busy()<3)set(s,'working')}
+  else if(r<.25)set(s,'working');
+  if(Math.random()<.02){const t=stars.find(x=>x.state==='working');if(t)set(t,'error')}
+}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;clock+=reduce?0:dt;
+  for(const l of lines){l.g=Math.min(1,l.g+dt*.8);if(l.g>=1)l.flash=Math.max(0,l.flash-dt*.8)}
+  for(const s of shooting)s.t+=dt;shooting=shooting.filter(s=>s.t<.7);
+  if(auto){autoT+=dt;if(autoT>1.2){autoT=0;demo()}}
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ver==='new'?paintNew():paintOld();
+  requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function set(s,st){s.state=st;renderList()}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){
+  document.getElementById('list').innerHTML=stars.map((s,i)=>`<div class="who"><span class="n">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('');
+  const docs=stars.some(s=>s.name==='docs');document.getElementById('mid').textContent=docs?'關掉中間的 docs':'把 docs 開回來';
+}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('ver',d=>{ver=d.v;lines=[];shooting=[];document.getElementById('ttl').textContent=ver==='new'?'Night Sky':'Night Sky（舊版）'});
+seg('auto',d=>{auto=d.a==='1'});
+document.getElementById('list').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ans)answer(stars[+t.dataset.ans]);
+  else{stopAuto();set(stars[+t.parentElement.dataset.i],t.dataset.s)}
+});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('roll').addEventListener('click',reroll);
+document.getElementById('mid').addEventListener('click',()=>{
+  const d=stars.find(s=>s.name==='docs');
+  if(d)remove(d);else add('docs','done');
+  cIn.value=stars.length;document.getElementById('cv2').textContent=stars.length;renderList();
+});
+document.getElementById('many').addEventListener('click',()=>{for(let k=0;k<10;k++)for(const s of stars)answer(s);for(const l of lines){l.g=1;l.flash=0}shooting=shooting.slice(-6)});
+document.getElementById('reset').addEventListener('click',()=>{lines=[];shooting=[]});
+function starAt(x,y){let best=null,bd=16;for(const s of stars){const[sx,sy]=pos(s);const d=Math.hypot(sx-x,sy-y);if(d<=bd){bd=d;best=s}}return best}
+cv.addEventListener('mousemove',e=>{hover=starAt(e.offsetX,e.offsetY);document.getElementById('hint').textContent=hover?`${hover.name} · 點一下＝答完一題`:'滑鼠移到星星上會顯示名字'});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>answer(starAt(e.offsetX,e.offsetY)));
+const ro=new ResizeObserver(size);ro.observe(cv);
+size();setCount(10);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
