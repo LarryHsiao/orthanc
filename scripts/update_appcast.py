@@ -32,6 +32,11 @@ import xml.etree.ElementTree as ET
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ET.register_namespace("sparkle", SPARKLE_NS)
 
+# The oldest macOS the app runs on. Sparkle offers an update to any Mac unless
+# the item says otherwise. Keep in step with MACOSX_DEPLOYMENT_TARGET in the
+# Xcode project.
+MACOS_MINIMUM_SYSTEM_VERSION = "12.0"
+
 
 def sparkle_tag(name: str) -> str:
     return f"{{{SPARKLE_NS}}}{name}"
@@ -48,6 +53,8 @@ def build_item(args: argparse.Namespace) -> ET.Element:
         version_el.text = args.build
         short_version_el = ET.SubElement(item, sparkle_tag("shortVersionString"))
         short_version_el.text = args.version
+        minimum_el = ET.SubElement(item, sparkle_tag("minimumSystemVersion"))
+        minimum_el.text = MACOS_MINIMUM_SYSTEM_VERSION
 
     pub_date = ET.SubElement(item, "pubDate")
     pub_date.text = args.pub_date
