@@ -10,6 +10,17 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Changed
+
+- City at Night is now a building site. A working session's building wears
+  scaffold and a crane swinging its hook; each answer is a floor the crane
+  sets on the roof, its windows lighting one by one. A blocked crane stops
+  and turns yellow, with a warning lamp and a flag; a finished building's
+  crane comes down and its roof edge lights green; an idle one stays dim; a
+  failed one goes dark and smokes. Buildings start three floors high, differ
+  in width and roof, show their floor count where there is room, and no
+  longer stop at 24 floors: the street is drawn smaller as it grows.
+
 ## [1.14.0] - 2026-12-14
 
 ### Changed
