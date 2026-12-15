@@ -6,16 +6,16 @@
         <language>en</language>
         <item>
             <title>Version 1.16.0</title>
-            <sparkle:version>43</sparkle:version>
-            <sparkle:shortVersionString>1.16.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
-            <pubDate>Mon, 14 Dec 2026 14:15:50 +0000</pubDate>
-            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.16.0/orthanc.dmg" sparkle:edSignature="fXxAOZx8RTgg1vijuDVLZYafq1srJM8WzAKPJz7bxvaKze9vLxFEcpFJWDOthR6Wl2HFDZ5DW9QQrSngQ8OyAw==" sparkle:os="macos" length="23209579" type="application/octet-stream" />
-        </item>
-        <item>
-            <title>Version 1.16.0</title>
             <pubDate>Mon, 14 Dec 2026 15:55:44 +0000</pubDate>
             <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.16.0/orthanc-setup-1.16.0.exe" sparkle:dsaSignature="MD4CHQCUAN1G1dVH3Ug5keaeSQtUYRSJt2e645s8I7vCAh0AlqHhbN7GeBt4NBTFiXYffmv++8KPjtXA0Yo5yQ==" sparkle:version="1.16.0+43" sparkle:os="windows" length="12304944" type="application/octet-stream" />
+        </item>
+        <item>
+            <title>Version 1.17.0</title>
+            <sparkle:version>44</sparkle:version>
+            <sparkle:shortVersionString>1.17.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+            <pubDate>Tue, 15 Dec 2026 04:48:51 +0000</pubDate>
+            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.17.0/orthanc.dmg" sparkle:edSignature="DieUeXDjdnOZTRDT0nTmhNJlVvndSp9HJchomudQKA2YkEvxl6kn7IfNYwW0+u/BJnPlRFpEsT3Wm03c3ICmBQ==" sparkle:os="macos" length="23223051" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
