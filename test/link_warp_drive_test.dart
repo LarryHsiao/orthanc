@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,45 @@ LinkMember _member(String id, ProgramState state) =>
 
 WarpDrive _flying(List<LinkMember> members) =>
     WarpDrive(random: Random(7))..sync(members);
+
+final _palette = LinkPalette.of(
+  terminalThemeFor(TerminalColorScheme.defaultScheme),
+);
+
+/// [drive] painted at [size], as raw RGBA bytes.
+Future<ByteData> _pixels(WarpDrive drive, Size size) async {
+  final recorder = PictureRecorder();
+  drive.paint(Canvas(recorder), size, _palette);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(size.width.toInt(), size.height.toInt());
+  final bytes = (await image.toByteData())!;
+  picture.dispose();
+  image.dispose();
+  return bytes;
+}
+
+/// The colour at [at] in [pixels] of a picture [width] wide.
+Color _colorAt(ByteData pixels, int width, Offset at) {
+  final offset = (at.dy.toInt() * width + at.dx.toInt()) * 4;
+  return Color.fromARGB(
+    pixels.getUint8(offset + 3),
+    pixels.getUint8(offset),
+    pixels.getUint8(offset + 1),
+    pixels.getUint8(offset + 2),
+  );
+}
+
+/// The brightest green channel along row [y] between [left] and [right].
+int _brightestAlong(ByteData pixels, int width, int y, int left, int right) {
+  var brightest = 0;
+  for (var x = left; x < right; x++) {
+    final green =
+        (_colorAt(pixels, width, Offset(x.toDouble(), y.toDouble())).g * 255)
+            .round();
+    brightest = max(brightest, green);
+  }
+  return brightest;
+}
 
 /// [drive] after [seconds] one-second steps.
 WarpDrive _after(WarpDrive drive, int seconds) {
@@ -144,6 +184,70 @@ void main() {
       drive.memberAt(Offset(_size.width * .9, _size.height - 10), _size),
       expected,
     );
+  });
+
+  test('a failed engine shows red in every frame', () async {
+    const expected = true;
+    final drive = _flying([_member('a', ProgramState.error)]);
+    final width = _size.width.toInt();
+    final reds = <bool>[];
+    for (var k = 0; k < 20; k++) {
+      drive.advance(const Duration(milliseconds: 50));
+      final at = drive.engineAt('a', _size);
+      final pixels = await _pixels(drive, _size);
+      final color = _colorAt(pixels, width, at + const Offset(4, 0));
+      reds.add(color.r - color.g > .15 && color.r - color.b > .15);
+    }
+
+    expect(reds.every((red) => red), expected);
+  });
+
+  test('a hovered engine brightens its name', () async {
+    const expected = true;
+    WarpDrive drive() => _after(_flying([_member('a', ProgramState.idle)]), 1);
+    final plain = drive();
+    final hovered = drive()..hover('a');
+    final width = _size.width.toInt();
+    final x = plain.engineAt('a', _size).dx.toInt();
+    final y = _size.height.toInt() - 11;
+
+    final plainLight = _brightestAlong(
+      await _pixels(plain, _size),
+      width,
+      y,
+      x - 20,
+      x + 20,
+    );
+    final hoveredLight = _brightestAlong(
+      await _pixels(hovered, _size),
+      width,
+      y,
+      x - 20,
+      x + 20,
+    );
+
+    expect(hoveredLight > plainLight, expected);
+  });
+
+  test('the speed bar fills as the ship speeds up', () async {
+    const expected = (false, true);
+    final slow = _after(_flying([_member('a', ProgramState.idle)]), 30);
+    final fast = _after(
+      _flying([
+        for (var i = 0; i < 6; i++) _member('$i', ProgramState.working),
+      ]),
+      30,
+    );
+    final width = _size.width.toInt();
+    final atQuarter = WarpDrive.speedBarAt(.25);
+
+    final slowColor = _colorAt(await _pixels(slow, _size), width, atQuarter);
+    final fastColor = _colorAt(await _pixels(fast, _size), width, atQuarter);
+
+    expect((
+      slowColor == _palette.working,
+      fastColor == _palette.working,
+    ), expected);
   });
 
   testWidgets('paints an overflowing roster without fault', (tester) async {
