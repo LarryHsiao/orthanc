@@ -26,6 +26,18 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   under each carriage are its session's name and how many answers it has
   finished.
 
+### Changed
+
+- Warp Drive's ship has more body: two decks on its stern, lit from above
+  with a spine, seams between the engines and a shadow beneath, and each
+  nozzle in a metal ring. A working engine rolls rings of exhaust off it, a
+  finished one keeps a larger green flame, an idle one goes fully dark and
+  a failed one always shows a red ember under its sputter. Far stars stay
+  in the sky when the ship is at rest, and a faint light at the point ahead
+  brightens with speed. Names sit over the streaks with their own shadow
+  instead of on a dark strip, and the hovered engine's name lights up. The
+  warp factor is larger, over a bar that fills toward warp 10.
+
 ## [1.17.0] - 2026-12-15
 
 ### Changed
