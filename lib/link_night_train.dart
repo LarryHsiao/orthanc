@@ -1257,12 +1257,14 @@ class NightTrain implements LinkDisplay {
       linkNameStyle(car.member.state, palette, fontSize: _labelFontSize),
       width + _carGap,
     );
-    label.paint(
+    paintLinkName(
       canvas,
+      label,
       Offset(
         left + width / 2 - label.width / 2,
         size.height - _labelBottomInset - label.height,
       ),
+      palette,
     );
   }
 

@@ -565,12 +565,14 @@ class PowerGrid implements LinkDisplay {
       linkNameStyle(district.member.state, palette, fontSize: _labelFontSize),
       max(plan.lot, 1),
     );
-    label.paint(
+    paintLinkName(
       canvas,
+      label,
       Offset(
         left + (plan.lot - label.width) / 2,
         size.height - _labelBottomInset - label.height,
       ),
+      palette,
     );
   }
 

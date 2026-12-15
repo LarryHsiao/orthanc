@@ -118,4 +118,24 @@ void main() {
       expect((weight: style.fontWeight, color: style.color), expected);
     });
   });
+
+  group('name plate', () {
+    final palette = LinkPalette.of(
+      terminalThemeFor(TerminalColorScheme.defaultScheme),
+    );
+
+    test('a plate reaches past its name by a margin on every side', () {
+      const expected = Rect.fromLTWH(7, 19, 46, 12);
+
+      final plate = linkNamePlate(const Offset(10, 20), const Size(40, 10));
+
+      expect(plate, expected);
+    });
+
+    test('a plate is the background colour, a little see-through', () {
+      final expected = palette.background.withValues(alpha: .8);
+
+      expect(linkNamePlateColour(palette), expected);
+    });
+  });
 }

@@ -201,15 +201,6 @@ class WarpDrive implements LinkDisplay {
 
   static const _labelFontSize = 10.0;
 
-  /// A name casts a dark shadow round itself, a wide one and a tight
-  /// one, so it reads over the streaks.
-  static const _nameShade = Color(0xF2000000);
-  static const _nameShadowWide = 4.0;
-  static const _nameShadowTight = 2.0;
-  static const _nameShadows = [
-    Shadow(color: _nameShade, blurRadius: _nameShadowWide),
-    Shadow(color: _nameShade, blurRadius: _nameShadowTight),
-  ];
   static const _labelBottomInset = 6.0;
 
   /// An engine at least this far from the next also shows its count.
@@ -856,22 +847,20 @@ class WarpDrive implements LinkDisplay {
   ) {
     final name = engine.member.name;
     final state = engine.member.state;
-    final style = linkNameStyle(
-      state,
-      palette,
-      fontSize: _labelFontSize,
-    ).copyWith(shadows: _nameShadows);
+    final style = linkNameStyle(state, palette, fontSize: _labelFontSize);
     final label = engine.label.of(
       stern.spacing >= _countSpacing ? '$name ${engine.answers}' : name,
       hovered ? _lit(style, state, palette) : style,
       max(stern.spacing, 1),
     );
-    label.paint(
+    paintLinkName(
       canvas,
+      label,
       Offset(
         at.dx - label.width / 2,
         size.height - _labelBottomInset - label.height,
       ),
+      palette,
     );
   }
 

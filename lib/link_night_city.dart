@@ -922,12 +922,14 @@ class NightCity implements LinkDisplay {
       linkNameStyle(building.member.state, palette, fontSize: _labelFontSize),
       max(lot - 2 * _lotMargin + _labelOverhang, 1),
     );
-    label.paint(
+    paintLinkName(
       canvas,
+      label,
       Offset(
         left + (lot - label.width) / 2,
         size.height - _labelBottomInset - label.height,
       ),
+      palette,
     );
   }
 

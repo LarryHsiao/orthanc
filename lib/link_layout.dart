@@ -126,3 +126,41 @@ TextStyle linkNameStyle(
 
 /// A plain name is drawn a little softer than the text around the pane.
 const _plainNameAlpha = .8;
+
+/// How far a name's plate reaches past the text, sideways and up and down.
+const _plateMarginX = 3.0;
+const _plateMarginY = 1.0;
+const _plateRadius = 3.0;
+const _plateAlpha = .8;
+
+/// The plate under a name of [label] size drawn at [at]: the text's box and
+/// a margin on every side.
+Rect linkNamePlate(Offset at, Size label) => Rect.fromLTWH(
+  at.dx - _plateMarginX,
+  at.dy - _plateMarginY,
+  label.width + 2 * _plateMarginX,
+  label.height + 2 * _plateMarginY,
+);
+
+/// The plate's colour: the pane's background, a little see-through.
+Color linkNamePlateColour(LinkPalette palette) =>
+    palette.background.withValues(alpha: _plateAlpha);
+
+/// Paints [label] at [at] on a plate, so the name reads the same over any
+/// picture: the plate is the pane's own background, and the text its own
+/// foreground.
+void paintLinkName(
+  Canvas canvas,
+  TextPainter label,
+  Offset at,
+  LinkPalette palette,
+) {
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      linkNamePlate(at, label.size),
+      const Radius.circular(_plateRadius),
+    ),
+    Paint()..color = linkNamePlateColour(palette),
+  );
+  label.paint(canvas, at);
+}
