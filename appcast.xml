@@ -5,17 +5,17 @@
         <description>Orthanc release feed</description>
         <language>en</language>
         <item>
-            <title>Version 1.17.0</title>
-            <pubDate>Tue, 15 Dec 2026 04:50:39 +0000</pubDate>
-            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.17.0/orthanc-setup-1.17.0.exe" sparkle:dsaSignature="MDwCHC52SvAKFIitTwxE3XpGBmD9BqnJPcLSJWsWqWgCHFguZL+ZaSxj0/+3UjUSJtNuHO36fhVCBKB2csg=" sparkle:version="1.17.0+44" sparkle:os="windows" length="12307904" type="application/octet-stream" />
-        </item>
-        <item>
             <title>Version 1.18.0</title>
             <sparkle:version>45</sparkle:version>
             <sparkle:shortVersionString>1.18.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
             <pubDate>Tue, 15 Dec 2026 07:02:29 +0000</pubDate>
             <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.18.0/orthanc.dmg" sparkle:edSignature="UwVaDCekp9rMzwRq0HUuhX3BxyR1HFEEYGsUKmfzyKWe1ChyQqbffdfXuHDbh5CQRLZMzCi4dDwrhx52bVgiDQ==" sparkle:os="macos" length="23257664" type="application/octet-stream" />
+        </item>
+        <item>
+            <title>Version 1.18.0</title>
+            <pubDate>Tue, 15 Dec 2026 07:03:06 +0000</pubDate>
+            <enclosure url="https://github.com/LarryHsiao/orthanc/releases/download/v1.18.0/orthanc-setup-1.18.0.exe" sparkle:dsaSignature="MD0CHAq5mqtkNPJyrch48FAMfkRkUpPZQ3OSV2+YidgCHQDbsZW8q2bKM4oVPbfvhDs+pl5A5npQBH04f6L3" sparkle:version="1.18.0+45" sparkle:os="windows" length="12329480" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
