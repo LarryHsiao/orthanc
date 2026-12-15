@@ -10,6 +10,16 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-15
+
+### Fixed
+
+- Session names in the Night Train, Night City, Power Grid and Warp Drive
+  scenes were hard to read over their backgrounds, and Warp Drive's wide
+  blurred shadows smeared the small text. Each name now sits on a small
+  rounded plate in the theme's background colour, so it reads the same over
+  any picture and on light and dark themes alike.
+
 ## [1.18.0] - 2026-12-15
 
 ### Added
