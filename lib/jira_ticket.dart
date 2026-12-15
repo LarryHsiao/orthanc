@@ -1,4 +1,5 @@
 import 'link_preview.dart';
+import 'ticket_facts.dart';
 
 final _ticketKey = RegExp(r'^[A-Za-z][A-Za-z0-9_]*-[0-9]+$');
 final _hostName = RegExp(r'^[A-Za-z0-9.-]+$');
@@ -44,21 +45,28 @@ LinkPreview? jiraPreview(Map<String, dynamic> json) {
   final summary = fields['summary'];
   if (summary is! String) return null;
   final type = _named(fields['issuetype']);
+  final status = fields['status'];
   return LinkPreview(
     siteName: type == null ? key : '$key · $type',
     title: summary,
-    details: [
-      ?_named(fields['status']),
-      ?_named(fields['priority']),
-      _named(fields['assignee'], 'displayName') ?? 'Unassigned',
-    ].join(' · '),
+    ticket: TicketFacts(
+      key: key,
+      type: type,
+      status: _named(status),
+      stage: statusStageOf(_named(status, 'statusCategory', 'key')),
+      priority: _named(fields['priority']),
+      assignee: _named(fields['assignee'], 'displayName'),
+    ),
     description: _plainText(fields['description']),
   );
 }
 
-String? _named(Object? field, [String property = 'name']) {
+/// The string at [property] of [field], or under [inner] within it when
+/// given, or null when either is missing or not that shape.
+String? _named(Object? field, [String property = 'name', String? inner]) {
   final value = field is Map ? field[property] : null;
-  return value is String ? value : null;
+  if (inner == null) return value is String ? value : null;
+  return _named(value, inner);
 }
 
 /// The words of an Atlassian Document Format tree, on one line, or null when

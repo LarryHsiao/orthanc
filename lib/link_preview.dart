@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
+import 'ticket_facts.dart';
+
 /// What a hover card shows for a link: the Open Graph facts of its page.
 class LinkPreview {
   const LinkPreview({
     required this.siteName,
     required this.title,
-    this.details,
+    this.ticket,
     this.description,
     this.imageUrl,
     this.imageBytes,
@@ -14,8 +16,9 @@ class LinkPreview {
   final String siteName;
   final String title;
 
-  /// A line of short facts under the title — a ticket's status and owner.
-  final String? details;
+  /// The ticket's facts when the link is a Jira ticket; the card then takes
+  /// the ticket layout. Null for any other page.
+  final TicketFacts? ticket;
   final String? description;
 
   /// Absolute http(s) URL of the card image, or null when the page names none.
@@ -30,7 +33,7 @@ class LinkPreview {
   LinkPreview withImageBytes(Uint8List? bytes) => LinkPreview(
     siteName: siteName,
     title: title,
-    details: details,
+    ticket: ticket,
     description: description,
     imageUrl: imageUrl,
     imageBytes: bytes,
@@ -41,7 +44,7 @@ class LinkPreview {
       other is LinkPreview &&
       other.siteName == siteName &&
       other.title == title &&
-      other.details == details &&
+      other.ticket == ticket &&
       other.description == description &&
       other.imageUrl == imageUrl &&
       _sameBytes(other.imageBytes, imageBytes);
@@ -50,7 +53,7 @@ class LinkPreview {
   int get hashCode => Object.hash(
     siteName,
     title,
-    details,
+    ticket,
     description,
     imageUrl,
     imageBytes?.length,

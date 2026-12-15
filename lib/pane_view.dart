@@ -337,6 +337,8 @@ class _PaneViewState extends State<PaneView> {
   Widget _linkPreviewCard() {
     return LinkPreviewOverlay(
       hover: _linkHover,
+      // Read when the card is built, like the hover's load.
+      ticketKey: (url) => widget.linkPreview?.ticketKey?.call(url),
       textStyle: TextStyle(
         fontFamily: widget.fontFamily,
         fontSize: widget.fontSize,

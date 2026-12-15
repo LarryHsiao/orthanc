@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'link_preview.dart';
 import 'link_preview_hover.dart';
+import 'ticket_facts.dart';
 
 /// The card's left edge: at [anchorX], pulled back so the whole card stays
 /// inside a pane [paneWidth] wide, and never past the pane's own left edge —
@@ -54,9 +56,13 @@ class LinkPreviewOverlay extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.border,
+    this.ticketKey,
   });
 
   final LinkPreviewHover hover;
+
+  /// The ticket key a loading link opens, or null for any other link.
+  final String? Function(Uri url)? ticketKey;
   final TextStyle textStyle;
   final Color background;
   final Color foreground;
@@ -91,6 +97,7 @@ class LinkPreviewOverlay extends StatelessWidget {
     return _placed(
       pending.cell,
       LinkPreviewLoadingCard(
+        ticketKey: ticketKey?.call(pending.url),
         textStyle: textStyle,
         background: background,
         foreground: foreground,
@@ -127,6 +134,7 @@ class _CardLayout extends SingleChildLayoutDelegate {
 /// to the edges above the padded [child].
 Widget _cardChrome({
   Key? key,
+  double width = LinkPreviewCard.width,
   required Color background,
   required Color border,
   required Widget child,
@@ -134,7 +142,7 @@ Widget _cardChrome({
 }) {
   return Container(
     key: key,
-    width: LinkPreviewCard.width,
+    width: width,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: background,
@@ -164,10 +172,12 @@ Widget _line(String text, TextStyle style, {int maxLines = 1}) => Text(
   style: style,
 );
 
-/// The one-line card shown while a link's page is on its way.
+/// The one-line card shown while a link's page is on its way; for a Jira
+/// ticket it names the key, at the width the ticket card will take.
 class LinkPreviewLoadingCard extends StatelessWidget {
   const LinkPreviewLoadingCard({
     super.key,
+    this.ticketKey,
     required this.textStyle,
     required this.background,
     required this.foreground,
@@ -178,20 +188,27 @@ class LinkPreviewLoadingCard extends StatelessWidget {
   final Color background;
   final Color foreground;
   final Color border;
+  final String? ticketKey;
 
   @override
   Widget build(BuildContext context) {
+    final key = ticketKey;
+    final style = textStyle.copyWith(
+      color: foreground.withValues(alpha: LinkPreviewCard.secondaryOpacity),
+      decoration: TextDecoration.none,
+    );
+    final loading = _line('loading…', style);
     return _cardChrome(
       key: LinkPreviewCard.loadingKey,
+      width: key == null ? LinkPreviewCard.width : LinkPreviewCard.ticketWidth,
       background: background,
       border: border,
-      child: _line(
-        'loading…',
-        textStyle.copyWith(
-          color: foreground.withValues(alpha: LinkPreviewCard.secondaryOpacity),
-          decoration: TextDecoration.none,
-        ),
-      ),
+      child: key == null
+          ? loading
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [Flexible(child: _line(key, style)), loading],
+            ),
     );
   }
 }
@@ -213,6 +230,22 @@ class LinkPreviewCard extends StatelessWidget {
   static const loadingKey = Key('link-preview-loading');
 
   static const width = 300.0;
+
+  /// A ticket card runs wider, so its header row holds type, key and status.
+  static const ticketWidth = 340.0;
+
+  /// A ticket's summary is often all there is to read, so it may wrap once.
+  static const ticketTitleLines = 2;
+
+  static const descriptionKey = Key('link-preview-description');
+
+  /// Fills of a ticket's status pill for the stages that carry a colour, with
+  /// [stageInk] on them; any other stage takes a faint wash of the card's ink.
+  static const stageFill = {
+    StatusStage.inProgress: Color(0xFF2F6FB5),
+    StatusStage.done: Color(0xFF2E7D4F),
+  };
+  static const stageInk = Color(0xFFFFFFFF);
 
   /// The picture's height; it is cropped to fill the card's width.
   static const imageHeight = 96.0;
@@ -242,29 +275,36 @@ class LinkPreviewCard extends StatelessWidget {
       fontSize: (textStyle.fontSize ?? 14) * secondaryScale,
       color: foreground.withValues(alpha: secondaryOpacity),
     );
+    final ticket = hovered.preview.ticket;
     return _cardChrome(
       key: cardKey,
+      width: ticket == null ? width : ticketWidth,
       background: background,
       border: border,
       header: _picture(hovered.preview.imageBytes),
-      child: _text(base, secondary),
+      child: ticket == null
+          ? _text(base, secondary)
+          : _TicketBody(
+              preview: hovered.preview,
+              ticket: ticket,
+              host: hovered.url.host,
+              base: base,
+              secondary: secondary,
+              rule: border,
+            ),
     );
   }
 
-  /// The site, the title, the facts and summary when there are any, and the
-  /// link.
+  /// The site, the title, the summary when there is one, and the link.
   Widget _text(TextStyle base, TextStyle secondary) {
     final preview = hovered.preview;
     final description = preview.description;
-    final details = preview.details;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _line(preview.siteName, secondary),
         _line(preview.title, base.copyWith(fontWeight: FontWeight.bold)),
-        // Two lines, so a long status does not push the assignee off the card.
-        if (details != null) _line(details, base, maxLines: 2),
         if (description != null)
           _line(description, base, maxLines: descriptionLines),
         _line(hovered.url.toString(), secondary),
@@ -284,4 +324,144 @@ class LinkPreviewCard extends StatelessWidget {
       errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
     );
   }
+}
+
+/// A Jira ticket's card body: a header row of type, key and status; the
+/// summary; priority and assignee; the description; and the site's host.
+class _TicketBody extends StatelessWidget {
+  const _TicketBody({
+    required this.preview,
+    required this.ticket,
+    required this.host,
+    required this.base,
+    required this.secondary,
+    required this.rule,
+  });
+
+  static const _washOpacity = 0.16;
+  static const _gap = 6.0;
+  static const _metaGap = 14.0;
+  static const _ruleMargin = 7.0;
+  static const _chipPadding = EdgeInsets.symmetric(horizontal: 5, vertical: 1);
+  static const _chipRadius = 3.0;
+
+  final LinkPreview preview;
+  final TicketFacts ticket;
+  final String host;
+  final TextStyle base;
+  final TextStyle secondary;
+  final Color rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final description = preview.description;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(),
+        const SizedBox(height: _gap),
+        _line(
+          preview.title,
+          base.copyWith(fontWeight: FontWeight.bold),
+          maxLines: LinkPreviewCard.ticketTitleLines,
+        ),
+        const SizedBox(height: _gap / 2),
+        _meta(),
+        if (description != null) ...[_rule(), _description(description)],
+        _rule(),
+        _line(host, secondary),
+      ],
+    );
+  }
+
+  /// The summary, in the secondary ink so it reads below the title.
+  Widget _description(String text) => Text(
+    text,
+    key: LinkPreviewCard.descriptionKey,
+    maxLines: LinkPreviewCard.descriptionLines,
+    overflow: TextOverflow.ellipsis,
+    style: base.copyWith(color: secondary.color),
+  );
+
+  /// Type and key at the left, the status pill held to the right.
+  Widget _head() {
+    final type = ticket.type;
+    final status = ticket.status;
+    // Two loose halves of equal flex: each may take up to half the row, and
+    // spaceBetween keeps the pill to the right edge.
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (type != null) ...[
+                Flexible(child: _chip(type, _wash, secondary)),
+                const SizedBox(width: _gap),
+              ],
+              Flexible(child: _line(ticket.key, secondary)),
+            ],
+          ),
+        ),
+        if (status != null) ...[
+          const SizedBox(width: _gap),
+          Flexible(child: _pill(status)),
+        ],
+      ],
+    );
+  }
+
+  Widget _pill(String status) {
+    final fill = LinkPreviewCard.stageFill[ticket.stage];
+    final ink = fill == null ? secondary.color : LinkPreviewCard.stageInk;
+    return _chip(
+      status.toUpperCase(),
+      fill ?? _wash,
+      secondary.copyWith(color: ink, fontWeight: FontWeight.bold),
+    );
+  }
+
+  Color get _wash => base.color!.withValues(alpha: _washOpacity);
+
+  Widget _chip(String text, Color fill, TextStyle style) {
+    return Container(
+      padding: _chipPadding,
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(_chipRadius),
+      ),
+      child: _line(text, style),
+    );
+  }
+
+  /// Priority, then the assignee in the room left; an unassigned ticket says
+  /// so in italics, so it does not read as someone's name.
+  Widget _meta() {
+    final priority = ticket.priority;
+    final assignee = ticket.assignee;
+    return Row(
+      children: [
+        if (priority != null) ...[
+          Flexible(child: _line('▲ $priority', secondary)),
+          const SizedBox(width: _metaGap),
+        ],
+        Expanded(
+          child: assignee == null
+              ? _line(
+                  'Unassigned',
+                  secondary.copyWith(fontStyle: FontStyle.italic),
+                )
+              : _line('● $assignee', secondary),
+        ),
+      ],
+    );
+  }
+
+  Widget _rule() => Container(
+    height: 1,
+    margin: const EdgeInsets.symmetric(vertical: _ruleMargin),
+    color: rule,
+  );
 }

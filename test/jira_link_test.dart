@@ -55,6 +55,22 @@ void main() {
     expect(tickets.asked, isEmpty);
   });
 
+  test('a preview source names the ticket key of a link on the site', () {
+    const expected = ['ABC-1', null];
+    final source = LinkPreviewSource.forSettings(
+      configured,
+      LinkPreviewFetcher(),
+      jira: jira,
+    )!;
+
+    final keys = [
+      source.ticketKey?.call(ticket),
+      source.ticketKey?.call(Uri.parse('https://evil.example/browse/ABC-1')),
+    ];
+
+    expect(keys, expected);
+  });
+
   test('a preview source answers a ticket link from Jira', () async {
     final source = LinkPreviewSource.forSettings(
       configured,

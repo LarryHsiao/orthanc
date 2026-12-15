@@ -24,4 +24,12 @@ class JiraLink {
     if (token == null) return null;
     return tickets.preview(site, key, JiraAccount(email: email, token: token));
   }
+
+  /// The ticket key [url] opens on the site [settings] name, or null when it
+  /// opens none — read before the ticket is fetched, so the loading card can
+  /// name it.
+  String? keyOf(Uri url, Settings settings) {
+    final site = jiraSiteFrom(settings.jiraSite);
+    return site == null ? null : jiraKeyOf(url, site: site);
+  }
 }

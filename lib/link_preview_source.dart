@@ -15,6 +15,7 @@ class LinkPreviewSource {
     required this.fetcher,
     required this.allows,
     this.ticket,
+    this.ticketKey,
   });
 
   /// A source for [settings], or null while link preview is switched off — a
@@ -29,6 +30,7 @@ class LinkPreviewSource {
       fetcher: fetcher,
       allows: (url) => shouldPreview(url, settings),
       ticket: jira == null ? null : (url) => jira.preview(url, settings),
+      ticketKey: jira == null ? null : (url) => jira.keyOf(url, settings),
     );
   }
 
@@ -40,6 +42,10 @@ class LinkPreviewSource {
   /// The card for a link that is a Jira ticket, or null for any other link;
   /// see [JiraLink.preview].
   final Future<LinkPreview?> Function(Uri url)? ticket;
+
+  /// The key of the Jira ticket [url] opens, or null for any other link; see
+  /// [JiraLink.keyOf].
+  final String? Function(Uri url)? ticketKey;
 
   /// The preview for [url], or null when it is forbidden or has none. Its
   /// picture comes with it when the page names one the settings allow.

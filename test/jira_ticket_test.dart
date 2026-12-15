@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/jira_ticket.dart';
+import 'package:orthanc/ticket_facts.dart';
 
 void main() {
   group('jiraSiteFrom', () {
@@ -82,7 +83,10 @@ void main() {
       final json = issue({
         'summary': 'Login fails',
         'issuetype': {'name': 'Bug'},
-        'status': {'name': 'In Progress'},
+        'status': {
+          'name': 'In Progress',
+          'statusCategory': {'key': 'indeterminate'},
+        },
         'priority': {'name': 'High'},
         'assignee': {'displayName': 'A. Chen'},
         'description': {
@@ -94,11 +98,20 @@ void main() {
         },
       });
 
+      const expected = TicketFacts(
+        key: 'ABC-1',
+        type: 'Bug',
+        status: 'In Progress',
+        stage: StatusStage.inProgress,
+        priority: 'High',
+        assignee: 'A. Chen',
+      );
+
       final preview = jiraPreview(json)!;
 
       expect(preview.siteName, 'ABC-1 · Bug');
       expect(preview.title, 'Login fails');
-      expect(preview.details, 'In Progress · High · A. Chen');
+      expect(preview.ticket, expected);
       expect(preview.description, 'First line. Second.');
     });
 
@@ -111,11 +124,37 @@ void main() {
         'description': null,
       });
 
+      const expected = TicketFacts(key: 'ABC-1', status: 'To Do');
+
       final preview = jiraPreview(json)!;
 
       expect(preview.siteName, 'ABC-1');
-      expect(preview.details, 'To Do · Unassigned');
+      expect(preview.ticket, expected);
       expect(preview.description, isNull);
+    });
+
+    test('reads each status category as its stage', () {
+      const expected = [
+        StatusStage.toDo,
+        StatusStage.inProgress,
+        StatusStage.done,
+        null,
+      ];
+
+      final stages = [
+        for (final key in ['new', 'indeterminate', 'done', 'undefined'])
+          jiraPreview(
+            issue({
+              'summary': 'S',
+              'status': {
+                'name': 'S',
+                'statusCategory': {'key': key},
+              },
+            }),
+          )!.ticket!.stage,
+      ];
+
+      expect(stages, expected);
     });
 
     test('is null when there is no key or summary', () {
