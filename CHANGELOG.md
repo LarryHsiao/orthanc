@@ -10,6 +10,22 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-15
+
+### Added
+
+- Night Train, a new Link pane theme: an electric train running through the
+  night, one carriage behind the locomotive for each session, running 30 km/h
+  faster for each working session as the hills, poles and sleepers slide
+  past. A working carriage raises its pantograph to the wire and lights its
+  windows; each answer throws sparks off the wire and kicks the train on a
+  little. A blocked carriage blinks an amber lamp on its roof, a finished one
+  keeps warm windows and a green tail lamp, an idle one is dark and a failed
+  one goes dark inside a flickering red outline with smoke rising from its
+  roof. The locomotive shows the speed and how many carriages draw power;
+  under each carriage are its session's name and how many answers it has
+  finished.
+
 ## [1.17.0] - 2026-12-15
 
 ### Changed
