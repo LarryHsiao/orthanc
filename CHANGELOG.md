@@ -10,6 +10,16 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-15
+
+### Changed
+
+- Hovering a Jira ticket link now shows a card laid out for tickets: the
+  type, key and a status pill coloured by its stage across the top, the
+  summary over up to two lines, priority and assignee apart beneath it,
+  and the site's name at the foot. The card that shows while the ticket
+  loads names it.
+
 ## [1.16.0] - 2026-12-14
 
 ### Added
