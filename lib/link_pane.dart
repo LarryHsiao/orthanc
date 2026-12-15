@@ -11,6 +11,7 @@ import 'link_heartbeat.dart';
 import 'link_neural.dart';
 import 'link_night_city.dart';
 import 'link_night_sky.dart';
+import 'link_night_train.dart';
 import 'link_power_grid.dart';
 import 'link_step_sequence.dart';
 import 'link_stage.dart';
@@ -91,6 +92,7 @@ LinkDisplay Function() linkDisplayFor(
   LinkTheme.village => () => Village(seed: villageSeed),
   LinkTheme.warpDrive => WarpDrive.new,
   LinkTheme.powerGrid => PowerGrid.new,
+  LinkTheme.nightTrain => NightTrain.new,
 };
 
 /// What the window hands its Link pane: its focus, what it shows, where it

@@ -13,9 +13,9 @@ Linux is not supported.
 
 ## Status: shipping
 
-Thirty-four tagged releases stand, `v1.0.0` through `v1.10.0`, built and
+Forty-three tagged releases stand, `v1.0.0` through `v1.18.0`, built and
 published for both platforms. Milestones 0 and 1 are complete and walked by hand
-on macOS and Windows alike. `flutter test` runs 887 tests, 10 of them
+on macOS and Windows alike. `flutter test` runs 1,253 tests, 10 of them
 macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
@@ -86,6 +86,12 @@ Everything since Milestone 1 has been ordinary feature work.
   ConPTY bundled by the `flutter_pty` fork; it does not report from inside
   tmux. A pane moved to another window
   shows no status until the program next reports one.
+- **A Link pane that pictures every session at once.** `Cmd+Shift+L`
+  (`Ctrl+Shift+L` on Windows) docks it full width along the top or bottom
+  edge, drawing each session's status as one figure in a scene; clicking a
+  figure focuses its pane. Nine themes — Heartbeat, Sequencer, Neural Link,
+  City at Night, Night Sky, Village, Warp Drive, Power Grid and Night Train —
+  are switched from its bar menu or with `[` and `]` while it holds focus.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.
@@ -360,7 +366,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-887 tests across 66 files, 10 of them macOS-only and skipped elsewhere. The
+1,253 tests across 87 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and

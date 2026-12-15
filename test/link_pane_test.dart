@@ -8,6 +8,7 @@ import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
 import 'package:orthanc/link_night_sky.dart';
+import 'package:orthanc/link_night_train.dart';
 import 'package:orthanc/link_power_grid.dart';
 import 'package:orthanc/link_stage.dart';
 import 'package:orthanc/link_step_sequence.dart';
@@ -287,6 +288,8 @@ void main() {
 
       await tester.tap(find.text('◉ Heartbeat ▾'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Close Link Pane'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Close Link Pane'));
       await tester.pumpAndSettle();
 
@@ -315,7 +318,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.powerGrid];
+      const expected = [LinkTheme.nightTrain];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -338,6 +341,7 @@ void main() {
       Village,
       WarpDrive,
       PowerGrid,
+      NightTrain,
     ];
 
     final made = [
