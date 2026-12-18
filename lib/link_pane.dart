@@ -271,7 +271,7 @@ class LinkPaneView extends StatelessWidget {
                 onDoubleTap: canCollapse ? onExpand : null,
                 onSecondaryTapUp: (details) =>
                     _openMenu(context, details.globalPosition),
-                child: _bar(context, linked),
+                child: _draggable(_bar(context, linked)),
               ),
               if (!collapsed) Expanded(child: _body(linked)),
             ],
@@ -293,8 +293,9 @@ class LinkPaneView extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _draggable(
-              GestureDetector(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
                 onTapUp: (details) =>
                     _openMenu(context, details.globalPosition),
                 child: Text(titleFor(controls.theme), style: style),
@@ -371,16 +372,16 @@ class LinkPaneView extends StatelessWidget {
         : Colors.black;
   }
 
-  /// The title is the drag handle, as it is on a terminal pane's bar.
-  Widget _draggable(Widget child) {
-    final aligned = Align(alignment: Alignment.centerLeft, child: child);
-    if (!canDrag) return aligned;
+  /// The whole bar is the drag handle, not the title alone: the title is
+  /// short, and its own click opens the menu.
+  Widget _draggable(Widget bar) {
+    if (!canDrag) return bar;
     return GestureDetector(
       onPanStart: (_) => onDragStart(linkPaneId),
       onPanUpdate: (details) =>
           onDragUpdate(linkPaneId, details.globalPosition),
       onPanEnd: (_) => onDragEnd(linkPaneId),
-      child: aligned,
+      child: bar,
     );
   }
 
