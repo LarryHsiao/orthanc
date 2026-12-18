@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
+import 'git_pane.dart';
 import 'layout_node.dart';
 import 'link_pane.dart';
 import 'link_preview_source.dart';
 import 'pane_bar.dart';
 import 'pane_view.dart';
 import 'sessions.dart';
+import 'tool_pane.dart';
 
 /// Draws a layout node, recursing into splits.
 ///
@@ -44,6 +46,7 @@ class SplitView extends StatelessWidget {
     required this.dragHoverSide,
     required this.fileDropHoverId,
     required this.link,
+    required this.git,
     this.linkPreview,
   });
 
@@ -97,6 +100,9 @@ class SplitView extends StatelessWidget {
   /// Threaded verbatim through the recursion.
   final LinkPaneControls link;
 
+  /// What the window hands its Git pane, threaded through as [link] is.
+  final GitPaneControls git;
+
   /// Where a hovered link's preview comes from, handed to every pane — null
   /// (the default) for none. Threaded verbatim through the recursion.
   final LinkPreviewSource? linkPreview;
@@ -113,6 +119,7 @@ class SplitView extends StatelessWidget {
 
   Widget _shrinkablePane(String sessionId) {
     if (sessionId == linkPaneId) return _linkPane();
+    if (sessionId == gitPaneId) return _gitPane();
     final session = sessions[sessionId];
     if (session == null) return const SizedBox.shrink();
     return PaneView(
@@ -142,22 +149,34 @@ class SplitView extends StatelessWidget {
   Widget _linkPane() => LinkPaneView(
     sessions: sessions.all,
     controls: link,
-    focused: highlightFocus && focusedId == linkPaneId,
-    theme: theme,
-    onFocus: () => onFocus(linkPaneId),
-    onKeyEvent: onKeyEvent,
+    slot: _slot(linkPaneId, link.focusNode),
     onSelect: onFocus,
-    canCollapse: collapsibleIds.contains(linkPaneId),
-    collapsed: collapsedIds.contains(linkPaneId),
-    onToggleCollapse: () => onToggleCollapse(linkPaneId),
-    onExpand: () => onExpand(linkPaneId),
+  );
+
+  Widget _gitPane() => GitPaneView(
+    sessions: sessions.all,
+    controls: git,
+    slot: _slot(gitPaneId, git.focusNode),
+    onSelect: onFocus,
+  );
+
+  ToolPaneSlot _slot(String paneId, FocusNode focusNode) => ToolPaneSlot(
+    paneId: paneId,
+    focusNode: focusNode,
+    focused: highlightFocus && focusedId == paneId,
+    theme: theme,
+    onFocus: () => onFocus(paneId),
+    onKeyEvent: onKeyEvent,
+    canCollapse: collapsibleIds.contains(paneId),
+    collapsed: collapsedIds.contains(paneId),
+    onToggleCollapse: () => onToggleCollapse(paneId),
+    onExpand: () => onExpand(paneId),
     canDrag: canDrag,
     onDragStart: onDragStart,
     onDragUpdate: onDragUpdate,
     onDragEnd: onDragEnd,
-    isBeingDragged: linkPaneId == dragSourceId,
-    isDropTarget: linkPaneId == dragHoverId,
-    dropSide: linkPaneId == dragHoverId ? dragHoverSide : null,
+    isBeingDragged: paneId == dragSourceId,
+    isDropTarget: paneId == dragHoverId,
   );
 
   /// Whether any direct pane child of [split] is currently collapsed —
@@ -299,6 +318,7 @@ class SplitView extends StatelessWidget {
       dragHoverSide: dragHoverSide,
       fileDropHoverId: fileDropHoverId,
       link: link,
+      git: git,
       linkPreview: linkPreview,
     );
   }

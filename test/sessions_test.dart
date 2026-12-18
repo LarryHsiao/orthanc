@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/reported_folder.dart';
 import 'package:orthanc/sessions.dart';
 import 'package:orthanc/settings.dart';
 
@@ -97,7 +98,10 @@ void main() {
   test('adopt registers a session under a fresh id, findable by it', () {
     final sessions = Sessions(settings: ValueNotifier(const Settings()));
 
-    final session = sessions.adopt(executable: '/bin/zsh');
+    final session = sessions.adopt(
+      executable: '/bin/zsh',
+      reportedFolder: ReportedFolder.fresh(),
+    );
 
     expect(sessions[session.id], same(session));
   });
@@ -108,7 +112,10 @@ void main() {
       settings: ValueNotifier(const Settings(executablePath: '/usr/bin/fish')),
     );
 
-    final session = sessions.adopt(executable: expected);
+    final session = sessions.adopt(
+      executable: expected,
+      reportedFolder: ReportedFolder.fresh(),
+    );
 
     expect(session.executable, expected);
   });
@@ -117,7 +124,10 @@ void main() {
     final sessions = Sessions(settings: ValueNotifier(const Settings()));
 
     final spawned = sessions.spawn();
-    final adopted = sessions.adopt(executable: '/bin/zsh');
+    final adopted = sessions.adopt(
+      executable: '/bin/zsh',
+      reportedFolder: ReportedFolder.fresh(),
+    );
 
     expect(spawned.id, isNot(adopted.id));
   });
@@ -126,7 +136,10 @@ void main() {
     final sessions = Sessions(settings: ValueNotifier(const Settings()));
 
     final first = sessions.spawn();
-    final second = sessions.adopt(executable: '/bin/zsh');
+    final second = sessions.adopt(
+      executable: '/bin/zsh',
+      reportedFolder: ReportedFolder.fresh(),
+    );
     final expected = [first, second];
 
     expect(sessions.all.value, expected);

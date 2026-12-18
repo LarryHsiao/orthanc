@@ -80,4 +80,15 @@ void main() {
       const ShortcutEntry('Open link pane', '⌘⇧L'),
     );
   });
+
+  test('both platforms list the Git pane chord', () {
+    expectContains(
+      paneShortcuts(isWindows: true),
+      const ShortcutEntry('Open git pane', 'Ctrl+Shift+G'),
+    );
+    expectContains(
+      paneShortcuts(isWindows: false),
+      const ShortcutEntry('Open git pane', '⌘⇧G'),
+    );
+  });
 }

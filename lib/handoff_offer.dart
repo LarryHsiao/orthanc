@@ -9,6 +9,7 @@ class PaneOffer {
     required this.name,
     required this.activity,
     required this.executable,
+    required this.folderFile,
     required this.pid,
     required this.rows,
     required this.columns,
@@ -19,7 +20,7 @@ class PaneOffer {
   /// against, rather than guess at a shape it has never seen. A sender and
   /// receiver on different app versions simply decline the offer instead
   /// of misreading it.
-  static const currentVersion = 1;
+  static const currentVersion = 2;
 
   /// `Session.manualName` — the user-set name, if any.
   final String manualName;
@@ -34,6 +35,11 @@ class PaneOffer {
 
   final String executable;
 
+  /// Where the running program writes the folder it is in — see
+  /// `ReportedFolder`. Its environment names this file for as long as it
+  /// runs, so the receiving side must read the same one.
+  final String folderFile;
+
   /// The pty's child process id, which the receiving side hands to
   /// `Pty.accept` — it cannot discover it, never being the process's parent.
   final int pid;
@@ -47,6 +53,7 @@ class PaneOffer {
     'name': name,
     'activity': activity,
     'executable': executable,
+    'folderFile': folderFile,
     'pid': pid,
     'rows': rows,
     'columns': columns,
@@ -73,6 +80,7 @@ PaneOffer? decodePaneOffer(String body) {
       name: decoded['name'] as String,
       activity: decoded['activity'] as String,
       executable: decoded['executable'] as String,
+      folderFile: decoded['folderFile'] as String,
       pid: decoded['pid'] as int,
       rows: decoded['rows'] as int,
       columns: decoded['columns'] as int,

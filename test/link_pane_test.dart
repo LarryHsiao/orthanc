@@ -16,10 +16,13 @@ import 'package:orthanc/link_step_sequence.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/link_village.dart';
 import 'package:orthanc/link_warp_drive.dart';
+import 'package:orthanc/pane_bar.dart';
 import 'package:orthanc/session.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/settings.dart';
+import 'package:orthanc/tool_pane.dart';
 import 'package:orthanc/workspace.dart';
+import 'package:orthanc/workspace_view.dart';
 
 String _osc(String body) => '\x1b]7501;$body\x1b\\';
 
@@ -40,6 +43,9 @@ Future<void> _pump(
   void Function(DockEdge edge)? onMove,
   VoidCallback? onClose,
   FocusNode? focusNode,
+  VoidCallback? onToggleCollapse,
+  void Function(Offset globalPosition)? onDragUpdate,
+  void Function(String id)? onDragEnd,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -55,26 +61,51 @@ Future<void> _pump(
             onClose: onClose ?? () {},
             seed: 1,
           ),
-          focused: false,
-          theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
-          onFocus: () {},
-          onKeyEvent: (node, event) => KeyEventResult.ignored,
           onSelect: onSelect ?? (_) {},
-          canCollapse: false,
-          collapsed: collapsed,
-          onToggleCollapse: () {},
-          onExpand: () {},
-          canDrag: false,
-          onDragStart: (_) {},
-          onDragUpdate: (_, _) {},
-          onDragEnd: (_) {},
-          isBeingDragged: false,
-          isDropTarget: false,
-          dropSide: null,
+          slot: ToolPaneSlot(
+            paneId: linkPaneId,
+            focusNode: focusNode ?? FocusNode(),
+            focused: false,
+            theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
+            onFocus: () {},
+            onKeyEvent: (node, event) => KeyEventResult.ignored,
+            canCollapse: onToggleCollapse != null,
+            collapsed: collapsed,
+            onToggleCollapse: onToggleCollapse ?? () {},
+            onExpand: () {},
+            canDrag: onDragEnd != null,
+            onDragStart: (_) {},
+            onDragUpdate: (_, position) => onDragUpdate?.call(position),
+            onDragEnd: onDragEnd ?? (_) {},
+            isBeingDragged: false,
+            isDropTarget: false,
+          ),
         ),
       ),
     ),
   );
+}
+
+/// The point on the bar's midline [across] of the way along it.
+Offset _onBar(WidgetTester tester, double across) {
+  final pane = tester.getRect(find.byType(LinkPaneView));
+  return pane.topLeft + Offset(pane.width * across, PaneBar.height / 2);
+}
+
+/// Drags the bar from [across] of its width to [to], in steps as a hand
+/// would, and lets go there.
+Future<void> _dragBar(
+  WidgetTester tester, {
+  required double across,
+  required Offset to,
+}) async {
+  final from = _onBar(tester, across);
+  await tester.timedDragFrom(
+    from,
+    to - from,
+    const Duration(milliseconds: 200),
+  );
+  await tester.pumpAndSettle();
 }
 
 List<String> _staged(WidgetTester tester) => [
@@ -84,12 +115,12 @@ List<String> _staged(WidgetTester tester) => [
 ];
 
 void main() {
-  group('holdsOnlyLinkPane', () {
+  group('holdsOnlyToolPanes', () {
     test('is true once the Link pane is all that is left', () {
       const expected = true;
       final workspace = Workspace.single(linkPaneId);
 
-      expect(holdsOnlyLinkPane(workspace), expected);
+      expect(holdsOnlyToolPanes(workspace), expected);
     });
 
     test('is false while a terminal pane remains', () {
@@ -98,7 +129,7 @@ void main() {
         'a',
       ).dock(paneId: linkPaneId, edge: DockEdge.top, share: linkPaneShare);
 
-      expect(holdsOnlyLinkPane(workspace), expected);
+      expect(holdsOnlyToolPanes(workspace), expected);
     });
   });
 
@@ -304,6 +335,110 @@ void main() {
     });
   });
 
+  group('dragging the bar', () {
+    // Down the middle of the bar, at fractions of its width: on the title,
+    // and on the blank stretches either side of the counts.
+    for (final (place, across) in [
+      ('the title', 0.03),
+      ('the blank beside the title', 0.4),
+      ('the blank at the far end', 0.9),
+    ]) {
+      testWidgets('starts from $place', (tester) async {
+        const expected = [linkPaneId];
+        final dragged = <String>[];
+        await _pump(tester, [], onDragEnd: dragged.add);
+
+        await _dragBar(tester, across: across, to: const Offset(400, 300));
+
+        expect(dragged, expected);
+      });
+    }
+
+    testWidgets('reports a drop point that moves it beside a pane', (
+      tester,
+    ) async {
+      const expected = (order: 'a,$linkPaneId', axis: SplitAxis.row);
+      final docked = Workspace.single(
+        'a',
+      ).dock(paneId: linkPaneId, edge: DockEdge.top, share: linkPaneShare);
+      final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+      var dropped = Offset.zero;
+      await _pump(
+        tester,
+        [],
+        onDragUpdate: (position) => dropped = position,
+        onDragEnd: (_) {},
+      );
+
+      await _dragBar(
+        tester,
+        across: 0.9,
+        to: Offset(window.width * 0.95, window.height * 0.6),
+      );
+      final target = dropTargetAt(
+        docked,
+        dropped.dx / window.width,
+        dropped.dy / window.height,
+      )!;
+      final moved = docked.move(
+        sourceId: linkPaneId,
+        targetId: target.id,
+        side: target.side!,
+      );
+
+      expect((
+        order: moved.sessionIds.join(','),
+        axis: (moved.root as SplitNode).axis,
+      ), expected);
+    });
+
+    testWidgets('a click on its blank still only collapses the pane', (
+      tester,
+    ) async {
+      const expected = (collapses: 1, drags: 0, menus: 0);
+      var collapses = 0;
+      var drags = 0;
+      await _pump(
+        tester,
+        [],
+        onToggleCollapse: () => collapses++,
+        onDragEnd: (_) => drags++,
+      );
+
+      await tester.tapAt(_onBar(tester, 0.4));
+      await tester.pumpAndSettle(kDoubleTapTimeout);
+
+      expect((
+        collapses: collapses,
+        drags: drags,
+        menus: find.text('Sequencer').evaluate().length,
+      ), expected);
+    });
+
+    testWidgets('a click on the title still opens the menu', (tester) async {
+      const expected = 1;
+      await _pump(tester, [], onToggleCollapse: () {}, onDragEnd: (_) {});
+
+      await tester.tap(find.text('◉ Heartbeat ▾'));
+      // A collapsible bar waits out a possible double click first.
+      await tester.pumpAndSettle(kDoubleTapTimeout);
+
+      expect(find.text('Sequencer').evaluate().length, expected);
+    });
+
+    testWidgets('a right click on its blank still opens the menu', (
+      tester,
+    ) async {
+      const expected = 1;
+      await _pump(tester, [], onDragEnd: (_) {});
+
+      await tester.tapAt(_onBar(tester, 0.4), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sequencer').evaluate().length, expected);
+    });
+  });
+
   group('the bracket keys, while the Link pane holds focus', () {
     testWidgets('] steps to the next theme', (tester) async {
       const expected = [LinkTheme.neuralLink];
@@ -385,25 +520,28 @@ void main() {
                 onClose: () {},
                 seed: 1,
               ),
-              focused: false,
-              theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
-              onFocus: () {},
-              onKeyEvent: (node, event) {
-                if (event is KeyDownEvent) passed.add(event.logicalKey);
-                return KeyEventResult.handled;
-              },
               onSelect: (_) {},
-              canCollapse: false,
-              collapsed: false,
-              onToggleCollapse: () {},
-              onExpand: () {},
-              canDrag: false,
-              onDragStart: (_) {},
-              onDragUpdate: (_, _) {},
-              onDragEnd: (_) {},
-              isBeingDragged: false,
-              isDropTarget: false,
-              dropSide: null,
+              slot: ToolPaneSlot(
+                paneId: linkPaneId,
+                focusNode: focus,
+                focused: false,
+                theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
+                onFocus: () {},
+                onKeyEvent: (node, event) {
+                  if (event is KeyDownEvent) passed.add(event.logicalKey);
+                  return KeyEventResult.handled;
+                },
+                canCollapse: false,
+                collapsed: false,
+                onToggleCollapse: () {},
+                onExpand: () {},
+                canDrag: false,
+                onDragStart: (_) {},
+                onDragUpdate: (_, _) {},
+                onDragEnd: (_) {},
+                isBeingDragged: false,
+                isDropTarget: false,
+              ),
             ),
           ),
         ),

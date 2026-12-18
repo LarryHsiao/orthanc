@@ -33,8 +33,9 @@ class AppRoot extends StatefulWidget {
     required this.supportDir,
     required this.paneOffers,
     required this.linkPaneRequests,
+    required this.gitPaneRequests,
     required this.saveSettings,
-    required this.remembersLinkPane,
+    required this.remembersToolPanes,
   });
 
   final ValueNotifier<Settings> settings;
@@ -53,12 +54,16 @@ class AppRoot extends StatefulWidget {
   /// Forwarded to [WorkspaceView] — the "Link Pane" menu choices.
   final Stream<void> linkPaneRequests;
 
-  /// Forwarded to [WorkspaceView] — keeps the Link pane's settings.
+  /// Forwarded to [WorkspaceView] — the "Git Pane" menu choices.
+  final Stream<void> gitPaneRequests;
+
+  /// Forwarded to [WorkspaceView] — keeps the Link and Git panes'
+  /// settings.
   final void Function(Settings settings) saveSettings;
 
   /// Forwarded to [WorkspaceView] — whether this window keeps the Link
-  /// pane's open-or-closed memory.
-  final bool remembersLinkPane;
+  /// and Git panes' open-or-closed memory.
+  final bool remembersToolPanes;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -118,8 +123,9 @@ class _AppRootState extends State<AppRoot> {
             supportDir: widget.supportDir,
             paneOffers: widget.paneOffers,
             linkPaneRequests: widget.linkPaneRequests,
+            gitPaneRequests: widget.gitPaneRequests,
             saveSettings: widget.saveSettings,
-            remembersLinkPane: widget.remembersLinkPane,
+            remembersToolPanes: widget.remembersToolPanes,
           ),
         ),
       ],

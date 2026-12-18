@@ -12,6 +12,8 @@ import 'home_directory.dart';
 import 'pane_title.dart';
 import 'program_status.dart';
 import 'pty_environment.dart';
+import 'reported_folder.dart';
+import 'session_path.dart';
 import 'settings.dart';
 import 'shell_prompt_hook.dart';
 
@@ -26,7 +28,9 @@ class Session {
     required this.executable,
     this.historyLines = defaultHistoryLines,
     bool? isWindows,
-  }) : _isWindows = isWindows ?? Platform.isWindows {
+    ReportedFolder? reportedFolder,
+  }) : _isWindows = isWindows ?? Platform.isWindows,
+       reportedFolder = reportedFolder ?? ReportedFolder.fresh() {
     activity.addListener(_onActivityChanged);
     focusNode.addListener(_onFocusChanged);
     terminal.onPrivateOSC = _onPrivateOsc;
@@ -77,6 +81,17 @@ class Session {
   /// independent of anything the running program sets. See
   /// docs/superpowers/specs/2026-07-23-orthanc-pane-rename-design.md.
   late final ValueNotifier<String> manualName = ValueNotifier('');
+
+  /// The folder the running program says it is in. It outlives a move to
+  /// another window, whose session reads the same file.
+  final ReportedFolder reportedFolder;
+
+  /// The folder this session is in: the one its program reports, else the
+  /// one its shell last announced, or null when there is neither.
+  String? get folder {
+    final path = reportedFolder.path ?? sessionPath(name.value);
+    return path == null ? null : nativeFolder(path, isWindows: _isWindows);
+  }
 
   /// What the program says it is doing, via OSC 7501 (see
   /// program_status.dart); null for a program that does not report.
@@ -166,6 +181,7 @@ class Session {
   /// to be under way. A result (done, error) is still worth reading.
   void _onShellPrompt() {
     _programReports = false;
+    reportedFolder.clear();
     final state = programStatus.value?.state;
     if (state != ProgramState.working && state != ProgramState.blocked) return;
     programStatus.value = null;
@@ -254,7 +270,11 @@ class Session {
       arguments: hook.arguments,
       columns: terminal.viewWidth,
       rows: terminal.viewHeight,
-      environment: {...env, ...hook.environment},
+      environment: {
+        ...env,
+        ...hook.environment,
+        reportedFolderVariable: reportedFolder.file.path,
+      },
       workingDirectory: home,
     );
   }
@@ -383,6 +403,7 @@ class Session {
   void _releaseProcess() {
     final pty = _pty;
     if (pty == null) return;
+    reportedFolder.clear();
     if (!_isWindows) {
       pty.close();
     } else if (!_processExited) {

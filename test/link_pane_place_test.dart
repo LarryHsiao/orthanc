@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/settings.dart';
+import 'package:orthanc/tool_pane.dart';
 import 'package:orthanc/workspace.dart';
 
 Workspace _docked(DockEdge edge) => Workspace.single(
@@ -32,12 +33,14 @@ void main() {
     });
   });
 
-  group('restoreLinkPane', () {
+  group('restoreToolPane', () {
     test('docks the Link pane when it was left open', () {
       const expected = DockEdge.bottom;
 
-      final restored = restoreLinkPane(
+      final restored = restoreToolPane(
         Workspace.single('a'),
+        paneId: linkPaneId,
+        share: linkPaneShare,
         open: true,
         edge: DockEdge.bottom,
       );
@@ -48,8 +51,10 @@ void main() {
     test('keeps the terminal focused, as a fresh window does', () {
       const expected = 'a';
 
-      final restored = restoreLinkPane(
+      final restored = restoreToolPane(
         Workspace.single('a'),
+        paneId: linkPaneId,
+        share: linkPaneShare,
         open: true,
         edge: DockEdge.top,
       );
@@ -60,8 +65,10 @@ void main() {
     test('leaves the window alone when it was left closed', () {
       final workspace = Workspace.single('a');
 
-      final restored = restoreLinkPane(
+      final restored = restoreToolPane(
         workspace,
+        paneId: linkPaneId,
+        share: linkPaneShare,
         open: false,
         edge: DockEdge.top,
       );
@@ -70,11 +77,16 @@ void main() {
     });
   });
 
-  group('moveLinkPane', () {
+  group('moveToolPane', () {
     test('moves the Link pane to the other edge', () {
       const expected = DockEdge.bottom;
 
-      final moved = moveLinkPane(_docked(DockEdge.top), to: DockEdge.bottom);
+      final moved = moveToolPane(
+        _docked(DockEdge.top),
+        paneId: linkPaneId,
+        to: DockEdge.bottom,
+        share: linkPaneShare,
+      );
 
       expect(moved.dockedEdge(linkPaneId), expected);
     });
@@ -82,7 +94,12 @@ void main() {
     test('keeps every terminal pane', () {
       const expected = {'a', linkPaneId};
 
-      final moved = moveLinkPane(_docked(DockEdge.top), to: DockEdge.bottom);
+      final moved = moveToolPane(
+        _docked(DockEdge.top),
+        paneId: linkPaneId,
+        to: DockEdge.bottom,
+        share: linkPaneShare,
+      );
 
       expect(moved.sessionIds.toSet(), expected);
     });
@@ -93,7 +110,12 @@ void main() {
         DockEdge.bottom,
       ).split(axis: SplitAxis.row, newSessionId: 'b');
 
-      final moved = moveLinkPane(among, to: DockEdge.top);
+      final moved = moveToolPane(
+        among,
+        paneId: linkPaneId,
+        to: DockEdge.top,
+        share: linkPaneShare,
+      );
 
       expect(moved.dockedEdge(linkPaneId), expected);
     });
@@ -137,11 +159,50 @@ void main() {
     });
   });
 
-  test('moveLinkPane leaves a window holding only the Link pane as it is', () {
+  test('moveToolPane leaves a window holding only the Link pane as it is', () {
     final lone = Workspace.single(linkPaneId);
 
-    final moved = moveLinkPane(lone, to: DockEdge.bottom);
+    final moved = moveToolPane(
+      lone,
+      paneId: linkPaneId,
+      to: DockEdge.bottom,
+      share: linkPaneShare,
+    );
 
     expect(moved, same(lone));
+  });
+
+  group('a side edge', () {
+    for (final edge in [DockEdge.left, DockEdge.right]) {
+      test('names the ${edge.name} for a pane docked there', () {
+        final expected = edge;
+
+        expect(_docked(edge).dockedEdge(linkPaneId), expected);
+      });
+    }
+
+    test('takes its share of the width, and all of the height', () {
+      const expected = (left: 0.7, width: 0.3, height: 1.0);
+
+      final rect = Workspace.single('a')
+          .split(axis: SplitAxis.row, newSessionId: 'b')
+          .dock(paneId: gitPaneId, edge: DockEdge.right, share: 0.3)
+          .paneRects()[gitPaneId]!;
+
+      expect((
+        left: rect.left,
+        width: double.parse(rect.width.toStringAsFixed(6)),
+        height: rect.height,
+      ), expected);
+    });
+  });
+
+  test('a window holding only the two tool panes holds no terminal', () {
+    const expected = true;
+    final workspace = Workspace.single(
+      linkPaneId,
+    ).dock(paneId: gitPaneId, edge: DockEdge.right, share: 0.3);
+
+    expect(holdsOnlyToolPanes(workspace), expected);
   });
 }

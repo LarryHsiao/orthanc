@@ -13,9 +13,22 @@ enum SplitAxis { row, column }
 /// A direction to look in for a neighbouring pane.
 enum Direction { left, right, up, down }
 
-/// The window edge a pane docked across the whole width sits along — see
+/// The window edge a docked pane sits along, taking its whole length — see
 /// [Workspace.dock].
-enum DockEdge { top, bottom }
+enum DockEdge {
+  top(SplitAxis.column, isFirst: true),
+  bottom(SplitAxis.column, isFirst: false),
+  left(SplitAxis.row, isFirst: true),
+  right(SplitAxis.row, isFirst: false);
+
+  const DockEdge(this.axis, {required this.isFirst});
+
+  /// The way the window is split to make room along this edge.
+  final SplitAxis axis;
+
+  /// Whether the docked pane comes before everything else on [axis].
+  final bool isFirst;
+}
 
 /// How close to a pane's own edge a drop must land to mean "insert here"
 /// rather than "swap" — a fraction of that pane's own width or height.

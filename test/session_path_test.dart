@@ -41,4 +41,24 @@ void main() {
 
     expect(result, expected);
   });
+
+  group('nativeFolder', () {
+    test('turns a Git Bash drive into a Windows one', () {
+      const expected = 'c:/work/app';
+
+      expect(nativeFolder('/c/work/app', isWindows: true), expected);
+    });
+
+    test('leaves a Windows path as it is', () {
+      const expected = r'C:\work';
+
+      expect(nativeFolder(r'C:\work', isWindows: true), expected);
+    });
+
+    test('leaves a one-letter folder alone off Windows', () {
+      const expected = '/c/work';
+
+      expect(nativeFolder('/c/work', isWindows: false), expected);
+    });
+  });
 }
