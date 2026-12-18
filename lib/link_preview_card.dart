@@ -207,7 +207,10 @@ class LinkPreviewLoadingCard extends StatelessWidget {
           ? loading
           : Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Flexible(child: _line(key, style)), loading],
+              children: [
+                Flexible(child: _line(key, style)),
+                loading,
+              ],
             ),
     );
   }
