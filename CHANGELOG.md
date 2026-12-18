@@ -26,6 +26,28 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   finished one's driver stands out on its far side having a smoke — a tank's
   commander sits up out of the hatch instead. A vehicle that starts working
   again rejoins at the tail of the convoy.
+- A Git pane that shows where each agent is working, opened with
+  `Cmd+Shift+G` on macOS and `Ctrl+Shift+G` on Windows. It docks along the
+  right edge, can be moved to any other edge or dragged in among the panes,
+  and is remembered between runs. It lists each repository, its worktrees and
+  the sessions in each, over the chosen worktree's changed files with their
+  line counts and the commits of its branch and the main branch, drawn with
+  their branch lines. It follows the focused terminal or, as Working, the
+  agent at work; clicking a worktree pins it. It only reads, and never
+  changes a repository.
+- Each pane sets `ORTHANC_FOLDER_FILE`, naming a file where a program can
+  write the folder it has moved to, so the Git pane can follow an agent into
+  another worktree. Orthanc does not ship a hook that writes it.
+
+### Changed
+
+- A pane can no longer be dragged between a window of this version and one of
+  an earlier version; the drag is declined and the pane stays where it was.
+
+### Fixed
+
+- The Link pane could be dragged only by the text of its title. Its whole bar
+  now takes the drag.
 
 ## [1.18.1] - 2026-12-15
 
