@@ -7,6 +7,7 @@ import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
+import 'package:orthanc/link_night_road.dart';
 import 'package:orthanc/link_night_sky.dart';
 import 'package:orthanc/link_night_train.dart';
 import 'package:orthanc/link_power_grid.dart';
@@ -52,7 +53,7 @@ Future<void> _pump(
             onTheme: onTheme ?? (_) {},
             onMove: onMove ?? (_) {},
             onClose: onClose ?? () {},
-            villageSeed: 1,
+            seed: 1,
           ),
           focused: false,
           theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
@@ -247,6 +248,9 @@ void main() {
 
       await tester.tap(find.text('◉ Heartbeat ▾'));
       await tester.pumpAndSettle();
+      // The themes fill the menu past a short window; it scrolls.
+      await tester.ensureVisible(find.text('Move to Bottom'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Move to Bottom'));
       await tester.pumpAndSettle();
 
@@ -259,6 +263,9 @@ void main() {
       await _pump(tester, [], edge: DockEdge.bottom, onMove: moves.add);
 
       await tester.tap(find.text('◉ Heartbeat ▾'));
+      await tester.pumpAndSettle();
+      // The themes fill the menu past a short window; it scrolls.
+      await tester.ensureVisible(find.text('Move to Top'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Move to Top'));
       await tester.pumpAndSettle();
@@ -318,7 +325,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.nightTrain];
+      const expected = [LinkTheme.nightRoad];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -342,11 +349,11 @@ void main() {
       WarpDrive,
       PowerGrid,
       NightTrain,
+      NightRoad,
     ];
 
     final made = [
-      for (final theme in LinkTheme.values)
-        linkDisplayFor(theme, villageSeed: 1)(),
+      for (final theme in LinkTheme.values) linkDisplayFor(theme, seed: 1)(),
     ];
 
     expect([for (final display in made) display.runtimeType], expected);
@@ -376,7 +383,7 @@ void main() {
                 onTheme: chosen.add,
                 onMove: (_) {},
                 onClose: () {},
-                villageSeed: 1,
+                seed: 1,
               ),
               focused: false,
               theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
@@ -438,10 +445,10 @@ void main() {
     });
   });
 
-  test("this run's village seed is within range", () {
-    final expected = inInclusiveRange(0, villageSeedRange - 1);
+  test("this run's seed is within range", () {
+    final expected = inInclusiveRange(0, seedRange - 1);
 
-    final seed = villageSeedOfThisRun;
+    final seed = seedOfThisRun;
 
     expect(seed, expected);
   });

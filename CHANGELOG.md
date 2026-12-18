@@ -10,6 +10,23 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Added
+
+- Night Road, a new Link pane theme: a convoy driving a road at night, one
+  vehicle for each session, running 30 km/h faster for each working session
+  as the street lamps and lane markings slide past. Each session drives one
+  of 26 vehicles — cars, vans, a bus, a fire engine, a container truck, a
+  WWII tank and a Cold War tank, a motorbike, a kick scooter and more —
+  drawn at random once per launch and kept however often the pane is closed
+  and opened. Only a working vehicle keeps to the lane, headlamps lit; each
+  answer flashes its headlamps and kicks the convoy on a little. Every other
+  vehicle pulls onto the shoulder and stops, those behind closing up: a
+  blocked one blinks its hazard lamps, an idle one is dark, a failed one
+  smokes from under its bonnet inside a flickering red outline, and a
+  finished one's driver stands out on its far side having a smoke — a tank's
+  commander sits up out of the hatch instead. A vehicle that starts working
+  again rejoins at the tail of the convoy.
+
 ## [1.18.1] - 2026-12-15
 
 ### Fixed

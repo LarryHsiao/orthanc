@@ -10,6 +10,7 @@ import 'link_display.dart';
 import 'link_heartbeat.dart';
 import 'link_neural.dart';
 import 'link_night_city.dart';
+import 'link_night_road.dart';
 import 'link_night_sky.dart';
 import 'link_night_train.dart';
 import 'link_power_grid.dart';
@@ -71,29 +72,29 @@ Workspace moveLinkPane(Workspace workspace, {required DockEdge to}) {
   return rest.dock(paneId: linkPaneId, edge: to, share: linkPaneShare);
 }
 
-/// Village seeds are drawn from below this.
-const villageSeedRange = 1 << 31;
+/// Seeds are drawn from below this.
+const seedRange = 1 << 31;
 
-/// The seed this run of the app rolls its village from: a new one at every
-/// launch, and the same however often the pane is closed and opened.
-final villageSeedOfThisRun = Random().nextInt(villageSeedRange);
+/// The seed this run of the app rolls its village and its convoy from: a
+/// new one at every launch, and the same however often the pane is closed
+/// and opened.
+final seedOfThisRun = Random().nextInt(seedRange);
 
-/// How the Link pane makes the picture for [theme]; the Village is rolled
-/// from [villageSeed].
-LinkDisplay Function() linkDisplayFor(
-  LinkTheme theme, {
-  required int villageSeed,
-}) => switch (theme) {
-  LinkTheme.heartbeat => Heartbeat.new,
-  LinkTheme.sequencer => StepSequence.new,
-  LinkTheme.neuralLink => NeuralLink.new,
-  LinkTheme.city => NightCity.new,
-  LinkTheme.nightSky => NightSky.new,
-  LinkTheme.village => () => Village(seed: villageSeed),
-  LinkTheme.warpDrive => WarpDrive.new,
-  LinkTheme.powerGrid => PowerGrid.new,
-  LinkTheme.nightTrain => NightTrain.new,
-};
+/// How the Link pane makes the picture for [theme]; the Village and the
+/// Night Road's vehicles are rolled from [seed].
+LinkDisplay Function() linkDisplayFor(LinkTheme theme, {required int seed}) =>
+    switch (theme) {
+      LinkTheme.heartbeat => Heartbeat.new,
+      LinkTheme.sequencer => StepSequence.new,
+      LinkTheme.neuralLink => NeuralLink.new,
+      LinkTheme.city => NightCity.new,
+      LinkTheme.nightSky => NightSky.new,
+      LinkTheme.village => () => Village(seed: seed),
+      LinkTheme.warpDrive => WarpDrive.new,
+      LinkTheme.powerGrid => PowerGrid.new,
+      LinkTheme.nightTrain => NightTrain.new,
+      LinkTheme.nightRoad => () => NightRoad(seed: seed),
+    };
 
 /// What the window hands its Link pane: its focus, what it shows, where it
 /// lies, and how to change each.
@@ -105,7 +106,7 @@ class LinkPaneControls {
     required this.onTheme,
     required this.onMove,
     required this.onClose,
-    required this.villageSeed,
+    required this.seed,
   });
 
   /// The pane's keyboard focus, held by the window rather than by any
@@ -122,8 +123,9 @@ class LinkPaneControls {
   final void Function(DockEdge edge) onMove;
   final VoidCallback onClose;
 
-  /// The seed the Village theme's village is rolled from.
-  final int villageSeed;
+  /// The seed the Village theme's village and the Night Road's vehicles
+  /// are rolled from.
+  final int seed;
 }
 
 /// A standalone pane showing every session in the window that reports its
@@ -429,13 +431,10 @@ class LinkPaneView extends StatelessWidget {
     return LinkStage(
       sessions: linked,
       palette: LinkPalette.of(theme),
-      // A new theme or village is a new stage: the old picture is let go
+      // A new theme or seed is a new stage: the old picture is let go
       // whole.
-      key: ValueKey((controls.theme, controls.villageSeed)),
-      createDisplay: linkDisplayFor(
-        controls.theme,
-        villageSeed: controls.villageSeed,
-      ),
+      key: ValueKey((controls.theme, controls.seed)),
+      createDisplay: linkDisplayFor(controls.theme, seed: controls.seed),
       onSelect: onSelect,
     );
   }

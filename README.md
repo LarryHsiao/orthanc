@@ -89,9 +89,10 @@ Everything since Milestone 1 has been ordinary feature work.
 - **A Link pane that pictures every session at once.** `Cmd+Shift+L`
   (`Ctrl+Shift+L` on Windows) docks it full width along the top or bottom
   edge, drawing each session's status as one figure in a scene; clicking a
-  figure focuses its pane. Nine themes — Heartbeat, Sequencer, Neural Link,
-  City at Night, Night Sky, Village, Warp Drive, Power Grid and Night Train —
-  are switched from its bar menu or with `[` and `]` while it holds focus.
+  figure focuses its pane. Ten themes — Heartbeat, Sequencer, Neural Link,
+  City at Night, Night Sky, Village, Warp Drive, Power Grid, Night Train and
+  Night Road — are switched from its bar menu or with `[` and `]` while it
+  holds focus.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.

@@ -232,7 +232,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     onTheme: _chooseLinkTheme,
     onMove: _moveLinkPane,
     onClose: () => _close(linkPaneId),
-    villageSeed: villageSeedOfThisRun,
+    seed: seedOfThisRun,
   );
 
   /// Answers a pane offered by another window. Rejects outright — never
