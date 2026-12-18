@@ -17,6 +17,7 @@ const exhaleAt = 1.0;
 
 /// How high a standing person's hips ride, in metres.
 const hipHeight = .85;
+const _kneeHeight = .45;
 const _neckHeight = 1.42;
 const _headHeight = 1.6;
 const _headRadius = .12;
@@ -25,9 +26,9 @@ const _standAlong = .62;
 const _farSide = .25;
 const _tallFarSide = .05;
 const _kickSpeed = 4.0;
-const _inkTint = .32;
-const _emberGlow = 2.0;
-const _emberDimGlow = 1.2;
+const _inkTint = .5;
+const _emberGlow = 1.5;
+const _emberDimGlow = 1.0;
 const _driftBack = .8;
 const _wispRise = 1.8;
 const _breathRise = 1.0;
@@ -50,6 +51,20 @@ Offset driverFeet(Vehicle vehicle) {
   return vehicle.tall
       ? Offset(vehicle.length + _standBeyondNose, _tallFarSide)
       : Offset(vehicle.length * _standAlong, _farSide);
+}
+
+/// The line of a standing driver's legs, foot to hip to foot, in metres —
+/// cut off at the knee where the vehicle's body hides the rest, so no feet
+/// show beneath it.
+List<Offset> driverLegs(Vehicle vehicle) {
+  final feet = driverFeet(vehicle);
+  final hidden = !vehicle.tall && !vehicle.openSided;
+  final cut = hidden ? _kneeHeight : 0.0;
+  return [
+    feet + Offset(-.1, cut),
+    feet + const Offset(0, hipHeight),
+    feet + Offset(.1, cut),
+  ];
 }
 
 /// How far the hand is raised toward the mouth at [time] seconds into the
@@ -102,9 +117,7 @@ void paintDriver(
   LinkPalette palette,
 ) {
   final feet = driverFeet(at.vehicle);
-  if (at.vehicle.hatch == null) {
-    _paintLegs(canvas, brush, at, feet, palette);
-  }
+  if (at.vehicle.hatch == null) _paintLegs(canvas, brush, at, palette);
   _paintTorso(canvas, brush, at, feet, time, palette);
   _paintCigarette(canvas, brush, at, time, palette);
   for (final puff in puffs) {
@@ -116,20 +129,8 @@ void _paintLegs(
   Canvas canvas,
   Paint brush,
   Placement at,
-  Offset feet,
   LinkPalette palette,
-) => _line(
-  canvas,
-  brush,
-  at,
-  [
-    feet + const Offset(-.1, 0),
-    feet + const Offset(0, hipHeight),
-    feet + const Offset(.1, 0),
-  ],
-  .16,
-  palette,
-);
+) => _line(canvas, brush, at, driverLegs(at.vehicle), .16, palette);
 
 void _paintTorso(
   Canvas canvas,
@@ -206,6 +207,25 @@ void paintPuff(
     radius,
     roadFill(brush, palette.idle.withValues(alpha: _puffAlpha * (1 - t))),
   );
+}
+
+/// A driver sat in an open car: their head, and their shoulders over the
+/// door.
+void paintSeated(
+  Canvas canvas,
+  Paint brush,
+  Placement at,
+  LinkPalette palette,
+) {
+  _line(
+    canvas,
+    brush,
+    at,
+    const [Offset(2.12, 1.0), Offset(2.3, 1.0)],
+    .2,
+    palette,
+  );
+  _head(canvas, brush, at, const Offset(2.25, 1.24), palette);
 }
 
 /// A rider sat astride a motorbike, leaning to the bars.

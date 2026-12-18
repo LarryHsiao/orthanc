@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -8,6 +7,7 @@ import 'link_display.dart';
 import 'link_layout.dart';
 import 'link_night_road_fleet.dart';
 import 'link_night_road_people.dart';
+import 'link_night_road_scenery.dart';
 import 'link_night_road_vehicle.dart';
 import 'program_status.dart';
 
@@ -21,7 +21,9 @@ import 'program_status.dart';
 /// behind it closing up. A blocked one blinks its hazard lamps; a finished
 /// one's driver stands out on its far side having a smoke; an idle one is
 /// dark; a failed one smokes from under its bonnet inside a flickering red
-/// edge. A vehicle that starts working again rejoins at the tail.
+/// edge. A vehicle that starts working again rejoins at the tail. The wet
+/// road carries each one's colour beneath it, and the street lamps light
+/// them as they pass.
 ///
 /// Which vehicle a session drives is rolled from [seed]: the same session
 /// drives the same vehicle for as long as the seed holds, and the first
@@ -31,24 +33,7 @@ class NightRoad implements LinkDisplay {
     : _order = _shuffled(seed),
       _random = random ?? Random(),
       _flicker = Random() {
-    List<double> range() => [
-      for (var k = 0; k < _ridgePoints; k++) _random.nextDouble(),
-    ];
-    _far = range();
-    _ridge = range();
-    _stars = [
-      for (var k = 0; k < _starCount; k++)
-        (
-          x: _random.nextDouble(),
-          y: _random.nextDouble() * _starBand,
-          phase: _random.nextDouble() * 2 * pi,
-          size: _random.nextDouble(),
-        ),
-    ];
-    _town = [
-      for (var k = 0; k < _townCount; k++)
-        (_random.nextDouble(), _random.nextDouble()),
-    ];
+    _scenery = RoadScenery(_random);
   }
 
   /// How fast each working vehicle drives the convoy, in km/h.
@@ -79,53 +64,29 @@ class NightRoad implements LinkDisplay {
   static const _minSlot = 3.2;
   static const _split = 3.0;
 
+  /// The clear space kept between two names' plates, in pixels.
+  static const _nameSpacing = 3.0;
+
   /// Pixels to the metre: as many as fit the convoy into [_roadShare] of
   /// the width, never fewer than [_minScale] — past that the rearmost run
   /// off the left edge — nor more than [_scaleShare] of the height.
   static const _roadShare = .9;
   static const _minScale = 3.0;
-  static const _scaleShare = .075;
+  static const _scaleShare = .105;
   static const _frontShare = .93;
 
   static const _labelBand = 20.0;
   static const _shoulderInset = 6.0;
-  static const _shoulderDrop = 9.0;
-  static const _roadAbove = 12.0;
 
-  static const _ridgePoints = 40;
-  static const _starCount = 80;
-  static const _starBand = .5;
-  static const _townCount = 30;
-  static const _starDrift = .01;
-  static const _farDrift = .06;
-  static const _ridgeDrift = .22;
-  static const _farPeriod = 150.0;
-  static const _ridgePeriod = 95.0;
-  static const _farHeight = .3;
-  static const _ridgeHeight = .18;
-  static const _farTint = .2;
-  static const _ridgeTint = .13;
-  static const _nightCool = .06;
-  static const _hillStep = 6.0;
-  static const _townSpread = 1.6;
-  static const _townDepth = 8.0;
-  static const _townSize = 1.4;
-  static const _townAlpha = .35;
+  /// How deep the lane lies beyond a vehicle's wheels, and how far nearer
+  /// the shoulder is, in metres — and never less than this many pixels.
+  static const _roadAbove = .95;
+  static const _minRoadAbove = 12.0;
+  static const _shoulderDrop = .6;
+  static const _minShoulderDrop = 9.0;
 
-  static const _moonX = .17;
-  static const _moonY = .16;
-  static const _moonRadius = 10.0;
-  static const _moonBite = Offset(5, -3);
-  static const _moonBiteRadius = 9.5;
-
-  static const _lampSpacing = 210.0;
-  static const _lampMetres = 6.5;
-  static const _minLampHeight = 34.0;
-  static const _lampArm = 12.0;
-  static const _poolSpread = 30.0;
-  static const _poolAlpha = .16;
-  static const _dashSpacing = 26.0;
-  static const _dashLength = 12.0;
+  /// How far the road runs on below a stopped vehicle's wheels, in pixels.
+  static const _roadBelow = 5.0;
 
   static const _bobSpeed = 13.0;
   static const _bobHeight = .6;
@@ -141,6 +102,8 @@ class NightRoad implements LinkDisplay {
   static const _labelBottomInset = 4.0;
   static const _countSpacing = 54.0;
   static const _hudFontSize = 10.0;
+  static const _speedFontSize = 22.0;
+  static const _hudGap = 4.0;
   static const _hudInset = 10.0;
   static const _popFontSize = 11.0;
   static const _popFade = .9;
@@ -148,8 +111,6 @@ class NightRoad implements LinkDisplay {
   static const _popLift = 14.0;
   static const _popGap = 10.0;
   static const _hitReach = 6.0;
-
-  static const _black = Color(0xFF000000);
 
   /// The run's shuffle of the fleet: a session's ordinal picks its place.
   final List<int> _order;
@@ -164,12 +125,10 @@ class NightRoad implements LinkDisplay {
   /// they stopped.
   final _lane = <String>[];
   final _shoulder = <String>[];
-  late final List<double> _far;
-  late final List<double> _ridge;
-  late final List<_Star> _stars;
-  late final List<(double, double)> _town;
+  late final RoadScenery _scenery;
   final _brush = Paint();
   final _speedLabel = LinkLabel();
+  final _unitLabel = LinkLabel();
   final _pullLabel = LinkLabel();
   final _pop = LinkLabel();
   String? _hovered;
@@ -337,17 +296,18 @@ class NightRoad implements LinkDisplay {
   bool _chance(double p) => _flicker.nextDouble() < p;
 
   /// Where each vehicle belongs, as metres from the convoy's front back to
-  /// its nose: the lane front first, then a gap, then the shoulder.
+  /// its nose: the lane front first, then a gap, then the shoulder. One
+  /// shorter than its room stands in the middle of it.
   Map<String, double> _places() {
     final places = <String, double>{};
     var at = 0.0;
     for (final id in _lane) {
-      places[id] = at;
+      places[id] = at + _margin(_cars[id]!.vehicle);
       at += _slot(_cars[id]!.vehicle);
     }
     if (_shoulder.isNotEmpty) at += _split;
     for (final id in _shoulder) {
-      places[id] = at;
+      places[id] = at + _margin(_cars[id]!.vehicle);
       at += _slot(_cars[id]!.vehicle);
     }
     return places;
@@ -355,26 +315,32 @@ class NightRoad implements LinkDisplay {
 
   static double _slot(Vehicle vehicle) => max(vehicle.length, _minSlot) + _gap;
 
-  _Road _roadIn(Size size) {
+  /// The room left ahead of [vehicle], and behind it, when it is shorter
+  /// than [_minSlot].
+  static double _margin(Vehicle vehicle) =>
+      max(0, _minSlot - vehicle.length) / 2;
+
+  RoadLayout _roadIn(Size size) {
     final metres =
         _cars.values.fold(0.0, (sum, car) => sum + _slot(car.vehicle)) +
         (_shoulder.isEmpty ? 0 : _split);
+    final scale = (size.width * _roadShare / max(metres, 1))
+        .clamp(_minScale, max(_minScale, size.height * _scaleShare))
+        .toDouble();
     final shoulderY = size.height - _labelBand - _shoulderInset;
-    final laneY = shoulderY - _shoulderDrop;
-    return _Road(
+    final laneY = shoulderY - max(_minShoulderDrop, _shoulderDrop * scale);
+    return RoadLayout(
       laneY: laneY,
       shoulderY: shoulderY,
-      top: laneY - _roadAbove,
+      top: laneY - max(_minRoadAbove, _roadAbove * scale),
+      floor: shoulderY + _roadBelow,
       front: size.width * _frontShare,
-      scale: (size.width * _roadShare / max(metres, 1)).clamp(
-        _minScale,
-        max(_minScale, size.height * _scaleShare),
-      ),
+      scale: scale,
     );
   }
 
   /// [car]'s vehicle set down on [road], lifted by [bob].
-  Placement _placementOf(_Car car, _Road road, {double bob = 0}) {
+  Placement _placementOf(_Car car, RoadLayout road, {double bob = 0}) {
     final slide = car.slide ?? _places()[car.member.id]!;
     final width = car.vehicle.length * road.scale;
     return Placement(
@@ -395,13 +361,19 @@ class NightRoad implements LinkDisplay {
   @override
   void paint(Canvas canvas, Size size, LinkPalette palette) {
     final road = _roadIn(size);
-    _paintSky(canvas, size, road, palette);
-    _paintMoon(canvas, size, palette);
-    _paintHills(canvas, size, road, palette);
-    _paintLamps(canvas, size, road, palette);
-    _paintRoad(canvas, size, road, palette);
-    for (final (index, id) in [..._lane, ..._shoulder].indexed) {
-      _paintCar(canvas, _cars[id]!, index, road, size, palette);
+    _scenery.paint(canvas, size, road, palette, clock: _clock, dist: _dist);
+    final cars = [
+      for (final (index, id) in [..._lane, ..._shoulder].indexed)
+        _carOn(road, _cars[id]!, index, size),
+    ];
+    for (final (car: _, :at, :look) in cars) {
+      paintGround(canvas, _brush, at, look, road.floor, palette);
+    }
+    for (final (:car, :at, :look) in cars) {
+      _paintCar(canvas, car, at, look, palette);
+    }
+    for (final (:car, :at, look: _) in cars) {
+      _paintName(canvas, car, at, size, palette);
     }
     _paintReadout(canvas, size, palette);
   }
@@ -409,27 +381,37 @@ class NightRoad implements LinkDisplay {
   void _paintCar(
     Canvas canvas,
     _Car car,
-    int index,
-    _Road road,
-    Size size,
+    Placement at,
+    VehicleLook look,
     LinkPalette palette,
   ) {
     final state = car.member.state;
-    final at = _placementOf(car, road, bob: _bob(index, car));
     if (state == ProgramState.done && car.side > _stopped) {
       paintDriver(canvas, _brush, at, _clock + car.phase, car.smoke, palette);
     }
-    paintVehicle(canvas, _brush, at, _lookOf(car, index), palette);
+    paintVehicle(canvas, _brush, at, look, palette);
     if (state == ProgramState.error) {
       for (final puff in car.smoke) {
         paintPuff(canvas, _brush, at, puff, palette);
       }
     }
     if (car.pop > 0) _paintPop(canvas, car.pop, at, palette);
-    _paintName(canvas, car, at, size, palette);
   }
 
-  VehicleLook _lookOf(_Car car, int index) => VehicleLook(
+  /// [car], [index]th in the convoy, set down on [road] as it looks now.
+  ({_Car car, Placement at, VehicleLook look}) _carOn(
+    RoadLayout road,
+    _Car car,
+    int index,
+    Size size,
+  ) {
+    final at = _placementOf(car, road, bob: _bob(index, car));
+    final middle = at.left + at.width / 2;
+    final lamplight = _scenery.lamplight(middle, size, road, _dist);
+    return (car: car, at: at, look: _lookOf(car, index, lamplight));
+  }
+
+  VehicleLook _lookOf(_Car car, int index, double lamplight) => VehicleLook(
     state: car.member.state,
     parked: car.side > .5,
     clock: _clock,
@@ -438,6 +420,7 @@ class NightRoad implements LinkDisplay {
     flash: car.flash,
     lead: index == 0,
     hovered: car.member.id == _hovered,
+    lamplight: lamplight,
     flickerDim:
         car.member.state == ProgramState.error && _chance(_flickerChance),
   );
@@ -449,248 +432,57 @@ class NightRoad implements LinkDisplay {
             min(1, _speed / _bobFull)
       : 0;
 
-  Paint _fill(Color color) => roadFill(_brush, color);
-
-  /// Paints with [shader], then lets it go.
-  void _shaded(ui.Shader shader, void Function(Paint) draw) {
-    draw(_fill(_black)..shader = shader);
-    _brush.shader = null;
-    shader.dispose();
-  }
-
-  /// The night's own colour at [share] of the way from the background to
-  /// the idle grey, cooled a little toward the working colour.
-  Color _haze(LinkPalette palette, double share) => Color.lerp(
-    Color.lerp(palette.background, palette.idle, share)!,
-    palette.working,
-    _nightCool,
-  )!;
-
-  void _paintSky(Canvas canvas, Size size, _Road road, LinkPalette palette) {
-    _shaded(
-      ui.Gradient.linear(
-        Offset.zero,
-        Offset(0, road.shoulderY),
-        [
-          Color.lerp(_haze(palette, 0), _black, .3)!,
-          _haze(palette, 0),
-          _haze(palette, .28),
-        ],
-        const [0, .75, 1],
-      ),
-      (paint) => canvas.drawRect(Offset.zero & size, paint),
-    );
-    _paintStars(canvas, size, palette);
-  }
-
-  void _paintStars(Canvas canvas, Size size, LinkPalette palette) {
-    for (final star in _stars) {
-      final twinkle =
-          .5 + .5 * sin(_clock * (1.2 + star.size * 2) + star.phase);
-      canvas.drawCircle(
-        Offset(
-          _wrap(star.x * size.width - _dist * _starDrift, size.width),
-          star.y * size.height,
-        ),
-        .4 + star.size * .8,
-        _fill(
-          palette.foreground.withValues(
-            alpha: .7 * twinkle * (.5 + star.size * .5),
-          ),
-        ),
-      );
-    }
-  }
-
-  void _paintMoon(Canvas canvas, Size size, LinkPalette palette) {
-    final at = Offset(size.width * _moonX, size.height * _moonY);
-    paintGlow(canvas, _brush, at, 15, palette.foreground, strength: .12);
-    canvas.drawPath(
-      Path.combine(
-        PathOperation.difference,
-        Path()..addOval(Rect.fromCircle(center: at, radius: _moonRadius)),
-        Path()..addOval(
-          Rect.fromCircle(center: at + _moonBite, radius: _moonBiteRadius),
-        ),
-      ),
-      _fill(Color.lerp(palette.foreground, warmLight(palette), .2)!),
-    );
-  }
-
-  void _paintHills(Canvas canvas, Size size, _Road road, LinkPalette palette) {
-    final h = size.height;
-    _paintRange(
-      canvas,
-      size,
-      _far,
-      road.top - 2,
-      h * _farHeight,
-      _farPeriod,
-      _dist * _farDrift,
-      _haze(palette, _farTint),
-    );
-    _paintTown(canvas, size, road, palette);
-    _paintRange(
-      canvas,
-      size,
-      _ridge,
-      road.top + 2,
-      h * _ridgeHeight,
-      _ridgePeriod,
-      _dist * _ridgeDrift,
-      _haze(palette, _ridgeTint),
-    );
-  }
-
-  void _paintRange(
-    Canvas canvas,
-    Size size,
-    List<double> points,
-    double base,
-    double height,
-    double period,
-    double shift,
-    Color color,
-  ) {
-    final path = Path()..moveTo(0, size.height);
-    for (var x = -_hillStep; x <= size.width + _hillStep; x += _hillStep) {
-      path.lineTo(x, base - height * _smooth(points, (x + shift) / period));
-    }
-    path
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(path, _fill(color));
-  }
-
-  /// A scatter of warm windows along the far range.
-  void _paintTown(Canvas canvas, Size size, _Road road, LinkPalette palette) {
-    final spread = size.width * _townSpread;
-    final shift = _dist * _farDrift;
-    for (final (x, depth) in _town) {
-      final at = _wrap(x * spread - shift, spread);
-      if (at > size.width) continue;
-      final ridge =
-          road.top -
-          2 -
-          size.height * _farHeight * _smooth(_far, (at + shift) / _farPeriod);
-      final glow = _townAlpha + .25 * sin(_clock * .7 + depth * 9);
-      canvas.drawRect(
-        Rect.fromLTWH(at, ridge + 3 + depth * _townDepth, _townSize, _townSize),
-        _fill(warmLight(palette).withValues(alpha: glow.clamp(0, 1))),
-      );
-    }
-  }
-
-  /// Street lamps along the far verge, each throwing a pool of light down
-  /// across the road.
-  void _paintLamps(Canvas canvas, Size size, _Road road, LinkPalette palette) {
-    final height = max(_minLampHeight, road.scale * _lampMetres);
-    final warm = warmLight(palette);
-    for (
-      var x = -_wrap(_dist, _lampSpacing);
-      x < size.width + _lampSpacing;
-      x += _lampSpacing
-    ) {
-      _paintLampPost(canvas, x, height, road, warm, palette);
-    }
-  }
-
-  void _paintLampPost(
-    Canvas canvas,
-    double x,
-    double height,
-    _Road road,
-    Color warm,
-    LinkPalette palette,
-  ) {
-    final top = road.top - height;
-    final lamp = Offset(x + _lampArm - 2, top + 3);
-    canvas
-      ..drawRect(
-        Rect.fromLTWH(x - 1, top, 2, height),
-        _fill(roadTint(palette, .12)),
-      )
-      ..drawRect(
-        Rect.fromLTWH(x - 1, top, _lampArm, 1.6),
-        _fill(roadTint(palette, .12)),
-      );
-    _shaded(
-      ui.Gradient.linear(lamp, Offset(lamp.dx, road.shoulderY), [
-        warm.withValues(alpha: _poolAlpha),
-        warm.withValues(alpha: 0),
-      ]),
-      (paint) => canvas.drawPath(_pool(lamp, road.shoulderY), paint),
-    );
-    canvas.drawCircle(lamp, 1.6, _fill(warm));
-  }
-
-  static Path _pool(Offset lamp, double floor) => Path()
-    ..moveTo(lamp.dx - 2, lamp.dy)
-    ..lineTo(lamp.dx + 2, lamp.dy)
-    ..lineTo(lamp.dx + _poolSpread, floor)
-    ..lineTo(lamp.dx - _poolSpread, floor)
-    ..close();
-
-  /// The asphalt with the far lane's dashes sliding along it, the solid
-  /// edge line, and the shoulder — which does not slide, for what stands
-  /// on it has stopped.
-  void _paintRoad(Canvas canvas, Size size, _Road road, LinkPalette palette) {
-    final floor = road.shoulderY + 4;
-    canvas.drawRect(
-      Rect.fromLTRB(0, road.top, size.width, floor),
-      _fill(roadShade(palette, .3)),
-    );
-    final dash = _fill(palette.foreground.withValues(alpha: .4));
-    for (
-      var x = -_wrap(_dist, _dashSpacing);
-      x < size.width;
-      x += _dashSpacing
-    ) {
-      canvas.drawRect(Rect.fromLTWH(x, road.top + 2, _dashLength, 1.2), dash);
-    }
-    canvas
-      ..drawRect(
-        Rect.fromLTWH(0, road.laneY + 3, size.width, 1.1),
-        _fill(palette.foreground.withValues(alpha: .35)),
-      )
-      ..drawRect(
-        Rect.fromLTRB(0, road.laneY + 4.1, size.width, floor),
-        _fill(Color.lerp(palette.background, palette.idle, .1)!),
-      )
-      ..drawRect(
-        Rect.fromLTRB(0, floor, size.width, size.height),
-        _fill(roadShade(palette, .4)),
-      );
-  }
-
   /// The speed and how many vehicles are driving, top right.
   void _paintReadout(Canvas canvas, Size size, LinkPalette palette) {
     final room = max(size.width / 3, 1.0);
-    final speed = _speedLabel.of(
-      '${_speed.round()} km/h',
-      TextStyle(
-        fontSize: _hudFontSize,
-        fontWeight: FontWeight.w600,
-        color: palette.working,
-      ),
-      room,
-    );
-    speed.paint(
-      canvas,
-      Offset(size.width - _hudInset - speed.width, _hudInset),
-    );
+    final below = _paintSpeed(canvas, size, room, palette);
     final pull = _pullLabel.of(
       '⚡$_working',
+      TextStyle(fontSize: _hudFontSize, color: palette.working),
+      room,
+    );
+    pull.paint(canvas, Offset(size.width - _hudInset - pull.width, below));
+  }
+
+  /// The speed, its unit standing on the same line, and where its foot is.
+  double _paintSpeed(
+    Canvas canvas,
+    Size size,
+    double room,
+    LinkPalette palette,
+  ) {
+    final unit = _unitLabel.of(
+      'km/h',
       TextStyle(
         fontSize: _hudFontSize,
         color: palette.foreground.withValues(alpha: .6),
       ),
       room,
     );
-    pull.paint(
-      canvas,
-      Offset(size.width - _hudInset - pull.width, _hudInset + speed.height),
+    final speed = _speedLabel.of(
+      '${_speed.round()}',
+      TextStyle(
+        fontSize: _speedFontSize,
+        fontWeight: FontWeight.w300,
+        height: 1,
+        color: palette.foreground,
+      ),
+      room,
     );
+    final unitLeft = size.width - _hudInset - unit.width;
+    final baseline =
+        _hudInset +
+        speed.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    speed.paint(canvas, Offset(unitLeft - _hudGap - speed.width, _hudInset));
+    unit.paint(
+      canvas,
+      Offset(
+        unitLeft,
+        baseline -
+            unit.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+      ),
+    );
+    return _hudInset + speed.height;
   }
 
   /// A "+1" rising over a vehicle that just answered.
@@ -711,7 +503,7 @@ class NightRoad implements LinkDisplay {
     );
     canvas.saveLayer(
       origin & text.size,
-      Paint()..color = _black.withValues(alpha: pop),
+      Paint()..color = roadBlack.withValues(alpha: pop),
     );
     text.paint(canvas, origin);
     canvas.restore();
@@ -724,22 +516,39 @@ class NightRoad implements LinkDisplay {
     Size size,
     LinkPalette palette,
   ) {
+    final (label, origin) = _nameOf(car, at, size, palette);
+    paintLinkName(canvas, label, origin, palette);
+  }
+
+  /// [car]'s name laid out in the room it has, and where it is drawn.
+  (TextPainter, Offset) _nameOf(
+    _Car car,
+    Placement at,
+    Size size,
+    LinkPalette palette,
+  ) {
     final name = car.member.name;
-    final room = max(at.width, _minSlot * at.scale);
+    final plate = linkNamePlate(Offset.zero, Size.zero).width;
+    final room = _slot(car.vehicle) * at.scale - plate - _nameSpacing;
     final label = car.label.of(
       at.width >= _countSpacing ? '$name ${car.answers}' : name,
       linkNameStyle(car.member.state, palette, fontSize: _labelFontSize),
-      room + _gap * at.scale,
+      max(room, 1),
     );
-    paintLinkName(
-      canvas,
-      label,
-      Offset(
-        at.left + at.width / 2 - label.width / 2,
-        size.height - _labelBottomInset - label.height,
-      ),
-      palette,
+    final origin = Offset(
+      at.left + at.width / 2 - label.width / 2,
+      size.height - _labelBottomInset - label.height,
     );
+    return (label, origin);
+  }
+
+  /// The plate session [id]'s name is drawn on, in a picture of [size].
+  @visibleForTesting
+  Rect plateOf(String id, Size size, LinkPalette palette) {
+    final car = _cars[id]!;
+    final at = _placementOf(car, _roadIn(size));
+    final (label, origin) = _nameOf(car, at, size, palette);
+    return linkNamePlate(origin, label.size);
   }
 
   /// The vehicle standing over [point], from its roof down to its name.
@@ -767,27 +576,11 @@ class NightRoad implements LinkDisplay {
     _lane.clear();
     _shoulder.clear();
     _speedLabel.dispose();
+    _unitLabel.dispose();
     _pullLabel.dispose();
     _pop.dispose();
   }
 }
-
-/// [value] brought into 0 up to [period], however far it ran either way.
-double _wrap(double value, double period) => (value % period + period) % period;
-
-/// A smooth height along [points] at [t], each point one period apart.
-double _smooth(List<double> points, double t) {
-  final n = points.length;
-  final i = t.floor();
-  final f = t - i;
-  final a = points[i % n];
-  final b = points[(i + 1) % n];
-  return a + (b - a) * (3 * f * f - 2 * f * f * f);
-}
-
-/// A star: where it hangs, as shares of the pane, when its twinkle starts,
-/// and how big and bright it is, from 0 to 1.
-typedef _Star = ({double x, double y, double phase, double size});
 
 /// One session's vehicle. A buffer: its state is what it is for.
 class _Car {
@@ -820,23 +613,4 @@ class _Car {
   final smoke = <Puff>[];
 
   final label = LinkLabel();
-}
-
-/// The road in one picture: where a lane vehicle's wheels and a stopped
-/// one's stand, the road's far edge, the convoy's front, and pixels to the
-/// metre.
-class _Road {
-  const _Road({
-    required this.laneY,
-    required this.shoulderY,
-    required this.top,
-    required this.front,
-    required this.scale,
-  });
-
-  final double laneY;
-  final double shoulderY;
-  final double top;
-  final double front;
-  final double scale;
 }

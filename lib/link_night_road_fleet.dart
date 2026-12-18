@@ -78,6 +78,10 @@ class Vehicle {
   /// Whether a driver standing beside it would be hidden by its roof.
   bool get tall => height > Vehicle.personHeight - .15;
 
+  /// Whether it is ridden rather than sat in, so it hides nobody's legs.
+  bool get openSided =>
+      feature == VehicleFeature.rider || feature == VehicleFeature.skater;
+
   static const personHeight = 1.75;
 }
 
