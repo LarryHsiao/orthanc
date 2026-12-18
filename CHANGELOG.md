@@ -43,11 +43,19 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 - A pane can no longer be dragged between a window of this version and one of
   an earlier version; the drag is declined and the pane stays where it was.
+- A pane's bar marks a working program with a small sweeping ring in place of
+  the turning hourglass.
 
 ### Fixed
 
 - The Link pane could be dragged only by the text of its title. Its whole bar
   now takes the drag.
+- A pane's bar could leave out its folder when a program set the title before
+  the shell had announced where it was. The folder now shows once the shell
+  announces it.
+- Input hints, such as Claude Code's, could not be seen on Solarized Dark and
+  stood out more than typed text on Solarized Light. On both they are now
+  visible and fainter than the text.
 
 ## [1.18.1] - 2026-12-15
 
