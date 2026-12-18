@@ -24,7 +24,8 @@ class PaneOffer {
   /// `Session.manualName` — the user-set name, if any.
   final String manualName;
 
-  /// `Session.name` — set via OSC 1, if the running program ever has.
+  /// `Session.name` — the directory the shell last announced via OSC 1, or
+  /// empty if it never has.
   final String name;
 
   /// `Session.activity` — the running program's current OSC 2 title, or
