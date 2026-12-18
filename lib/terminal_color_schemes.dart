@@ -103,7 +103,9 @@ const _solarizedLight = TerminalTheme(
   magenta: Color(0xFFD33682),
   cyan: Color(0xFF2AA198),
   white: Color(0xFFEEE8D5),
-  brightBlack: Color(0xFF002B36),
+  // Solarized's own bright black is base03, near-black on this light ground,
+  // so a TUI hint drawn in it outweighs typed text. base1 keeps it dimmer.
+  brightBlack: Color(0xFF93A1A1),
   brightRed: Color(0xFFCB4B16),
   brightGreen: Color(0xFF586E75),
   brightYellow: Color(0xFF657B83),

@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
@@ -52,5 +54,17 @@ void main() {
     for (final entry in expected.entries) {
       expect(terminalColorSchemeLabel(entry.key), entry.value);
     }
+  });
+
+  test('Solarized Light draws a hint lighter than its typed text', () {
+    const expectedHint = Color(0xFF93A1A1);
+
+    final theme = terminalThemeFor(TerminalColorScheme.solarizedLight);
+
+    expect(theme.brightBlack, expectedHint);
+    expect(
+      theme.brightBlack.computeLuminance(),
+      greaterThan(theme.foreground.computeLuminance()),
+    );
   });
 }
