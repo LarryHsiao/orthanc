@@ -51,7 +51,10 @@ const _solarizedDark = TerminalTheme(
   magenta: Color(0xFFD33682),
   cyan: Color(0xFF2AA198),
   white: Color(0xFFEEE8D5),
-  brightBlack: Color(0xFF002B36),
+  // Solarized's own bright black is base03, which is this scheme's background,
+  // so a TUI hint drawn in it vanishes. base01 keeps it visible yet dimmer
+  // than the text.
+  brightBlack: Color(0xFF586E75),
   brightRed: Color(0xFFCB4B16),
   brightGreen: Color(0xFF586E75),
   brightYellow: Color(0xFF657B83),
