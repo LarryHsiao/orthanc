@@ -25,7 +25,9 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   smokes from under its bonnet inside a flickering red outline, and a
   finished one's driver stands out on its far side having a smoke — a tank's
   commander sits up out of the hatch instead. A vehicle that starts working
-  again rejoins at the tail of the convoy.
+  again rejoins at the tail of the convoy. The road is wet: it mirrors the
+  lamps and catches each session's colour beneath its vehicle, and a vehicle
+  brightens as it passes under a street lamp.
 - A Git pane that shows where each agent is working, opened with
   `Cmd+Shift+G` on macOS and `Ctrl+Shift+G` on Windows. It docks along the
   right edge, can be moved to any other edge or dragged in among the panes,

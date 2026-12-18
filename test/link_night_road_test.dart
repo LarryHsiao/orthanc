@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:orthanc/link_display.dart';
 import 'package:orthanc/link_night_road.dart';
 import 'package:orthanc/link_night_road_fleet.dart';
 import 'package:orthanc/link_night_road_people.dart';
+import 'package:orthanc/link_night_road_scenery.dart';
 import 'package:orthanc/link_night_road_vehicle.dart';
 import 'package:orthanc/program_status.dart';
 import 'package:orthanc/settings.dart';
@@ -39,6 +41,48 @@ void _paintFrames(NightRoad road, Size size, int frames) {
     recorder.endRecording().dispose();
   }
 }
+
+const _road = RoadLayout(
+  laneY: 160,
+  shoulderY: 174,
+  top: 140,
+  floor: 179,
+  front: 980,
+  scale: 20,
+);
+
+LinkPalette _paletteOf(TerminalColorScheme scheme) =>
+    LinkPalette.of(terminalThemeFor(scheme));
+
+/// The luminance at [spots] of whatever [paint] draws in [size].
+Future<List<double>> _luminances(
+  Size size,
+  List<Offset> spots,
+  void Function(Canvas canvas) paint,
+) async {
+  final recorder = PictureRecorder();
+  paint(Canvas(recorder));
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(size.width.ceil(), size.height.ceil());
+  final bytes = (await image.toByteData())!;
+  final found = [
+    for (final spot in spots)
+      _luminanceAt(
+        bytes,
+        (spot.dy.round() * image.width + spot.dx.round()) * 4,
+      ),
+  ];
+  picture.dispose();
+  image.dispose();
+  return found;
+}
+
+double _luminanceAt(ByteData bytes, int at) => Color.fromARGB(
+  255,
+  bytes.getUint8(at),
+  bytes.getUint8(at + 1),
+  bytes.getUint8(at + 2),
+).computeLuminance();
 
 void main() {
   test('the convoy settles at its pace for each working session', () {
@@ -484,5 +528,189 @@ void main() {
     ]);
 
     expect(road.lane, expected);
+  });
+
+  test('no driver\'s feet show beneath the car they stand behind', () {
+    const expected = <String>[];
+    final showing = [
+      for (final vehicle in fleet)
+        if (!vehicle.tall && vehicle.hatch == null && !vehicle.openSided)
+          for (final foot in driverLegs(vehicle))
+            if (foot.dy < vehicle.body.first.map((p) => p.dy).reduce(min) + .05)
+              '${vehicle.name} $foot',
+    ];
+
+    expect(showing, expected);
+  });
+
+  test('a driver beside a motorbike stands on the road', () {
+    final bike = fleet.firstWhere((v) => v.name == 'Motorbike');
+    final expected = driverFeet(bike).dy;
+
+    expect(driverLegs(bike).first.dy, expected);
+  });
+
+  for (final (count, size) in [
+    (6, const Size(420, 160)),
+    (16, const Size(1060, 200)),
+  ]) {
+    test('$count names keep clear of each other at ${size.width} wide', () {
+      const expected = <String>[];
+      final palette = LinkPalette.of(
+        terminalThemeFor(TerminalColorScheme.defaultScheme),
+      );
+      final overlaps = <String>[];
+      for (var seed = 0; seed < 20; seed++) {
+        final road = _driving([
+          for (var i = 0; i < count; i++)
+            LinkMember(
+              id: '$i',
+              name: 'a rather long session name $i',
+              state: ProgramState.values[i % ProgramState.values.length],
+            ),
+        ], seed: seed);
+        final plates = [
+          for (final id in [...road.lane, ...road.parked])
+            road.plateOf(id, size, palette),
+        ];
+        for (var k = 1; k < plates.length; k++) {
+          if (plates[k].right > plates[k - 1].left) overlaps.add('$seed:$k');
+        }
+      }
+
+      expect(overlaps, expected);
+    });
+  }
+
+  test('a street lamp lights a vehicle most when it stands beneath', () {
+    const expected = (brightest: 1.0, darkest: 0.0);
+    final scenery = RoadScenery(Random(7));
+    final lights = [
+      for (var x = 300.0; x < 560; x++) scenery.lamplight(x, _size, _road, 0),
+    ];
+
+    expect(lights.reduce(max), closeTo(expected.brightest, .01));
+    expect(lights.reduce(min), closeTo(expected.darkest, .1));
+  });
+
+  test('a street lamp\'s light moves back as the convoy drives on', () {
+    const expected = 1.0;
+    const driven = 40.0;
+    final scenery = RoadScenery(Random(7));
+    double brightestAt(double dist) {
+      final spots = [for (var x = 200.0; x < 340; x++) x];
+      double light(double x) => scenery.lamplight(x, _size, _road, dist);
+      return spots.reduce((a, b) => light(a) >= light(b) ? a : b);
+    }
+
+    expect(brightestAt(0) - brightestAt(driven), closeTo(driven, expected));
+  });
+
+  for (final scheme in TerminalColorScheme.values) {
+    final palette = _paletteOf(scheme);
+    if (palette.background.computeLuminance() > .5) continue;
+
+    testWidgets('a dark vehicle stands clear of the road in ${scheme.name}', (
+      tester,
+    ) async {
+      const leastContrast = 1.3;
+      const shadowed = true;
+      final road = _driving([_member('0', ProgramState.idle)]);
+      final middle = road.carAt('0', _size);
+      final spots = [
+        middle,
+        Offset(_size.width * .45, middle.dy),
+        Offset(middle.dx, _size.height - 26),
+        Offset(_size.width * .45, _size.height - 26),
+      ];
+      final [body, behind, beneath, open] = (await tester.runAsync(
+        () => _luminances(
+          _size,
+          spots,
+          (canvas) => road.paint(canvas, _size, palette),
+        ),
+      ))!;
+      road.dispose();
+
+      expect((body + .05) / (behind + .05), greaterThan(leastContrast));
+      expect(beneath < open, shadowed);
+    });
+  }
+
+  testWidgets('a vehicle brightens under a street lamp', (tester) async {
+    const expected = true;
+    final palette = _paletteOf(TerminalColorScheme.defaultScheme);
+    final at = Placement(
+      fleet.firstWhere((v) => v.name == 'Sedan'),
+      left: 10,
+      base: 80,
+      scale: 20,
+    );
+    Future<double> roof(double lamplight) async => (await tester.runAsync(
+      () => _luminances(
+        const Size(120, 100),
+        [at.at(2.4, 1.4)],
+        (canvas) => paintVehicle(
+          canvas,
+          Paint(),
+          at,
+          VehicleLook(
+            state: ProgramState.idle,
+            parked: true,
+            clock: 0,
+            phase: 0,
+            turn: 0,
+            flash: 0,
+            lead: false,
+            hovered: false,
+            flickerDim: false,
+            lamplight: lamplight,
+          ),
+          palette,
+        ),
+      ),
+    ))!.single;
+
+    expect(await roof(1) > await roof(0), expected);
+  });
+
+  test('only an idle vehicle spills no colour on the road', () {
+    const expected = [ProgramState.idle];
+    final palette = _paletteOf(TerminalColorScheme.defaultScheme);
+    final dark = [
+      for (final state in ProgramState.values)
+        if (stateSpill(
+              VehicleLook(
+                state: state,
+                parked: true,
+                clock: 0,
+                phase: 0,
+                turn: 0,
+                flash: 0,
+                lead: false,
+                hovered: false,
+                flickerDim: false,
+              ),
+              palette,
+            ) ==
+            null)
+          state,
+    ];
+
+    expect(dark, expected);
+  });
+
+  test('a body\'s corners are rounded off and its sides kept', () {
+    const expected = (corner: false, side: true);
+    final at = Placement(fleet.first, left: 0, base: 100, scale: 10);
+    final square = at.rounded(const [
+      Offset(0, 0),
+      Offset(4, 0),
+      Offset(4, 4),
+      Offset(0, 4),
+    ], 1);
+
+    expect(square.contains(at.at(.1, .1)), expected.corner);
+    expect(square.contains(at.at(.1, 2)), expected.side);
   });
 }

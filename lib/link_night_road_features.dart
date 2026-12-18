@@ -10,8 +10,8 @@ import 'program_status.dart';
 
 const _markAlpha = .3;
 const _faintAlpha = .12;
-const _partTint = .25;
-const _ladderTint = .35;
+const _partTint = .38;
+const _ladderTint = .52;
 const _beaconBlinks = 5.0;
 const _lightBarBlinks = 6.0;
 const _towBlinks = 3.0;
@@ -69,8 +69,7 @@ void _openTop(
   VehicleLook look,
   LinkPalette p,
 ) {
-  if (!_aboard(look)) return;
-  c.drawCircle(at.at(2.25, 1.18), .13 * at.scale, roadFill(b, personInk(p)));
+  if (_aboard(look)) paintSeated(c, b, at, p);
 }
 
 void _spareWheel(
@@ -111,7 +110,7 @@ void _roofRails(
   Placement at,
   VehicleLook look,
   LinkPalette p,
-) => c.drawRect(_strip(at, .4, 1.62, 2.6, .07), roadFill(b, roadTint(p, .3)));
+) => c.drawRect(_strip(at, .4, 1.62, 2.6, .07), roadFill(b, roadTint(p, .45)));
 
 void _roundFenders(
   Canvas c,
@@ -127,7 +126,7 @@ void _roundFenders(
       width: 1.0 * at.scale,
       height: .84 * at.scale,
     );
-    c.drawArc(arch, pi, pi, true, roadFill(b, roadTint(p, .17)));
+    c.drawArc(arch, pi, pi, true, roadFill(b, roadTint(p, .28)));
   }
 }
 
@@ -244,7 +243,7 @@ void _destinationSign(
     _strip(at, 10.0, 3.1, .9, .25),
     roadFill(
       b,
-      look.driving ? warmLight(p).withValues(alpha: .8) : roadTint(p, .2),
+      look.driving ? warmLight(p).withValues(alpha: .8) : roadTint(p, .32),
     ),
   );
 
@@ -276,9 +275,9 @@ void _runningBoards(
       width: 1.1 * at.scale,
       height: .6 * at.scale,
     );
-    c.drawArc(arch, pi, pi, true, roadFill(b, roadTint(p, .2)));
+    c.drawArc(arch, pi, pi, true, roadFill(b, roadTint(p, .32)));
   }
-  c.drawRect(_strip(at, 3.85, 1.4, .15, .4), roadFill(b, roadTint(p, .2)));
+  c.drawRect(_strip(at, 3.85, 1.4, .15, .4), roadFill(b, roadTint(p, .32)));
 }
 
 void _towBoom(
@@ -349,8 +348,8 @@ void _oldTurret(
   VehicleLook look,
   LinkPalette p,
 ) => c
-  ..drawRect(_strip(at, 7.0, 2.38, .4, .22), roadFill(b, roadTint(p, .2)))
-  ..drawRect(_strip(at, 2.7, 2.72, .5, .08), roadFill(b, roadTint(p, .2)));
+  ..drawRect(_strip(at, 7.0, 2.38, .4, .22), roadFill(b, roadTint(p, .32)))
+  ..drawRect(_strip(at, 2.7, 2.72, .5, .08), roadFill(b, roadTint(p, .32)));
 
 /// The Cold War tank's bore evacuator half way down its gun, and the
 /// skirt hung over its track.
@@ -367,10 +366,10 @@ void _modernTurret(
       width: .9 * at.scale,
       height: .24 * at.scale,
     ),
-    roadFill(b, roadTint(p, .2)),
+    roadFill(b, roadTint(p, .32)),
   );
   final skirt = _strip(at, .3, 1.45, 6.2, .5);
-  c.drawRect(skirt, roadFill(b, roadTint(p, .13)));
+  c.drawRect(skirt, roadFill(b, roadTint(p, .24)));
   final seam = roadStroke(b, roadShade(p, .2), width: .7);
   for (var x = 1.1; x < 6.5; x += .9) {
     c.drawLine(at.at(x, 1.45), at.at(x, .95), seam);
