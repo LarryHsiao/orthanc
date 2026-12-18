@@ -230,6 +230,40 @@ void main() {
     expect(train.carAt('13', narrow).dx > 0, expected);
   });
 
+  testWidgets('long names keep their plates apart however tight the train', (
+    tester,
+  ) async {
+    const expected = <String>[];
+    final palette = LinkPalette.of(
+      terminalThemeFor(TerminalColorScheme.defaultScheme),
+    );
+    final overlaps = <String>[];
+    for (final (size, count) in const [
+      (Size(1060, 200), 6),
+      (Size(1060, 200), 22),
+      (Size(420, 200), 5),
+      (Size(1060, 200), 60),
+    ]) {
+      final train = _running([
+        for (var i = 0; i < count; i++)
+          LinkMember(
+            id: '$i',
+            name: 'a session name long enough to need an ellipsis $i',
+            state: ProgramState.working,
+          ),
+      ]);
+      final plates = [
+        for (var i = 0; i < count; i++) train.plateOf('$i', size, palette),
+      ];
+      for (var k = 1; k < plates.length; k++) {
+        if (plates[k].right > plates[k - 1].left) overlaps.add('$size:$k');
+      }
+      train.dispose();
+    }
+
+    expect(overlaps, expected);
+  });
+
   testWidgets('paints an overflowing roster without fault', (tester) async {
     const expected = null;
     final train = _running([
