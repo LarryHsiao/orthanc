@@ -15,7 +15,7 @@ Linux is not supported.
 
 Forty-two tagged releases stand, `v1.0.0` through `v1.17.0`, built and
 published for both platforms. Milestones 0 and 1 are complete and walked by hand
-on macOS and Windows alike. `flutter test` runs 1,256 tests, 10 of them
+on macOS and Windows alike. `flutter test` runs 1,373 tests, 10 of them
 macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
@@ -92,6 +92,25 @@ Everything since Milestone 1 has been ordinary feature work.
   figure focuses its pane. Nine themes — Heartbeat, Sequencer, Neural Link,
   City at Night, Night Sky, Village, Warp Drive, Power Grid and Night Train —
   are switched from its bar menu or with `[` and `]` while it holds focus.
+- **A Git pane that shows where each agent is working.** `Cmd+Shift+G`
+  (`Ctrl+Shift+G` on Windows) docks it along the right edge; its bar menu
+  moves it to another. The upper half lists each repository, its worktrees,
+  and the sessions in each; worktrees with no session fold into one line. The
+  lower half shows the chosen worktree's changed files with their line counts,
+  and the last 100 commits of its branch and the main branch, with their
+  branch lines.
+  - The button in its bar switches between **Following** (the focused
+    terminal) and **Working** (the agent at work, until it stops). Clicking a
+    worktree pins it; clicking the button lets go. Double-clicking a session
+    focuses its pane.
+  - It only reads. Git runs with `--no-optional-locks`, every 2 seconds while
+    an agent works and every 10 otherwise, and not at all while the pane is
+    closed or collapsed, or the app is hidden.
+  - A session is placed by the folder its shell last announced. A program that
+    changes folder by itself, as Claude Code does on entering a worktree, can
+    say so by writing the full path as UTF-8 text to the file named in
+    `ORTHANC_FOLDER_FILE`, which every pane sets. Orthanc ships no hook that
+    does this.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.
@@ -155,11 +174,11 @@ Everything since Milestone 1 has been ordinary feature work.
   `✓ Copied` for about a second and a half. A name with a path separator, a
   leading dot or a Windows device name, a missing file, or a file that is
   not valid UTF-8 copies nothing.
-- **Rearrange panes by dragging their title.** Dropping on another pane's
-  centre swaps the two; dropping on an edge moves the pane to that side. On
-  macOS a pane can also be dragged out to another running Orthanc window,
-  taking its live process and the tail of its scrollback with it; on
-  Windows that drag simply cancels.
+- **Rearrange panes by dragging their bar**, the Link and Git panes'
+  included. Dropping on another pane's centre swaps the two; dropping on an
+  edge moves the pane to that side. On macOS a terminal pane can also be
+  dragged out to another running Orthanc window, taking its live process and
+  the tail of its scrollback with it; on Windows that drag simply cancels.
 - **Small comforts.** A **Keyboard Shortcuts…** menu item (the app menu on
   macOS, the title-bar menu on Windows) lists every hotkey for the current
   platform. On macOS, Quit and `Cmd+Q` ask before closing. After an update,
@@ -252,13 +271,24 @@ Around those two:
 - `lib/copy_marker.dart`, `lib/copy_marker_chips.dart` — find a
   `⧉ copy:<name>` line in the terminal, read its file from the temp folder,
   and draw the chip over it.
+- `lib/tool_pane.dart` — the bar, menu and drag the Link and Git panes share,
+  and where each is docked.
+- `lib/git_command.dart`, `lib/git_repository.dart`, `lib/git_view.dart` —
+  run git, ask it about one folder, and gather the answers for every session
+  into what the Git pane draws.
+- `lib/git_watch.dart` — when git is asked again, and which worktree the pane
+  is on.
+- `lib/git_pane.dart`, `lib/git_tree_list.dart`, `lib/git_detail.dart`,
+  `lib/git_commits.dart` — the Git pane, its two halves, and the commit graph.
+- `lib/reported_folder.dart` — reads the folder a pane's program reports, and
+  lets a change count once it has lasted 2 seconds.
 - `lib/handoff_endpoint.dart` — where each running instance listens for a
   pane dragged out of another window, and which of those endpoints are
   still alive.
 - `lib/launch_at_login.dart` — registers and removes quake mode as a login
   item on each platform.
 
-Nineteen files hold pure decisions with no I/O, which is why they carry the
+Twenty-two files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
 
 - `lib/program_status.dart` — reads an OSC 7501 status report, and words it
@@ -304,6 +334,9 @@ bulk of the tests:
   cells between glyphs become spaces, trailing blanks are trimmed.
 - `lib/handoff_offer.dart` — the versioned message a pane handoff sends
   ahead of its pty; a receiver on another version declines it.
+- `lib/git_report.dart` — what to ask git, and how to read what it prints.
+- `lib/git_graph.dart` — which lane each commit and branch line is drawn in.
+- `lib/git_follow.dart` — which session the Git pane shows.
 - `lib/handoff_scrollback.dart` — a pane's scrollback, capped to its tail
   and made safe to replay into the receiving window's terminal.
 
@@ -366,7 +399,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-1,256 tests across 87 files, 10 of them macOS-only and skipped elsewhere. The
+1,373 tests across 95 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and

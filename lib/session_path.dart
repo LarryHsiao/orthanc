@@ -8,3 +8,14 @@ import 'pane_title.dart';
 String? sessionPath(String sessionName) {
   return looksLikePath(sessionName) ? sessionName : null;
 }
+
+/// The folder a Git Bash path names, in the form Windows programs take:
+/// `c:/work` for `/c/work`. Any other path comes back as it is.
+String nativeFolder(String path, {required bool isWindows}) {
+  if (!isWindows) return path;
+  final drive = _gitBashDrive.firstMatch(path);
+  if (drive == null) return path;
+  return '${drive[1]}:/${path.substring(drive.end)}';
+}
+
+final _gitBashDrive = RegExp(r'^/([A-Za-z])(/|$)');

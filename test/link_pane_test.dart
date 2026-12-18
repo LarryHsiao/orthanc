@@ -19,6 +19,7 @@ import 'package:orthanc/pane_bar.dart';
 import 'package:orthanc/session.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/settings.dart';
+import 'package:orthanc/tool_pane.dart';
 import 'package:orthanc/workspace.dart';
 import 'package:orthanc/workspace_view.dart';
 
@@ -59,22 +60,25 @@ Future<void> _pump(
             onClose: onClose ?? () {},
             villageSeed: 1,
           ),
-          focused: false,
-          theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
-          onFocus: () {},
-          onKeyEvent: (node, event) => KeyEventResult.ignored,
           onSelect: onSelect ?? (_) {},
-          canCollapse: onToggleCollapse != null,
-          collapsed: collapsed,
-          onToggleCollapse: onToggleCollapse ?? () {},
-          onExpand: () {},
-          canDrag: onDragEnd != null,
-          onDragStart: (_) {},
-          onDragUpdate: (_, position) => onDragUpdate?.call(position),
-          onDragEnd: onDragEnd ?? (_) {},
-          isBeingDragged: false,
-          isDropTarget: false,
-          dropSide: null,
+          slot: ToolPaneSlot(
+            paneId: linkPaneId,
+            focusNode: focusNode ?? FocusNode(),
+            focused: false,
+            theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
+            onFocus: () {},
+            onKeyEvent: (node, event) => KeyEventResult.ignored,
+            canCollapse: onToggleCollapse != null,
+            collapsed: collapsed,
+            onToggleCollapse: onToggleCollapse ?? () {},
+            onExpand: () {},
+            canDrag: onDragEnd != null,
+            onDragStart: (_) {},
+            onDragUpdate: (_, position) => onDragUpdate?.call(position),
+            onDragEnd: onDragEnd ?? (_) {},
+            isBeingDragged: false,
+            isDropTarget: false,
+          ),
         ),
       ),
     ),
@@ -110,12 +114,12 @@ List<String> _staged(WidgetTester tester) => [
 ];
 
 void main() {
-  group('holdsOnlyLinkPane', () {
+  group('holdsOnlyToolPanes', () {
     test('is true once the Link pane is all that is left', () {
       const expected = true;
       final workspace = Workspace.single(linkPaneId);
 
-      expect(holdsOnlyLinkPane(workspace), expected);
+      expect(holdsOnlyToolPanes(workspace), expected);
     });
 
     test('is false while a terminal pane remains', () {
@@ -124,7 +128,7 @@ void main() {
         'a',
       ).dock(paneId: linkPaneId, edge: DockEdge.top, share: linkPaneShare);
 
-      expect(holdsOnlyLinkPane(workspace), expected);
+      expect(holdsOnlyToolPanes(workspace), expected);
     });
   });
 
@@ -509,25 +513,28 @@ void main() {
                 onClose: () {},
                 villageSeed: 1,
               ),
-              focused: false,
-              theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
-              onFocus: () {},
-              onKeyEvent: (node, event) {
-                if (event is KeyDownEvent) passed.add(event.logicalKey);
-                return KeyEventResult.handled;
-              },
               onSelect: (_) {},
-              canCollapse: false,
-              collapsed: false,
-              onToggleCollapse: () {},
-              onExpand: () {},
-              canDrag: false,
-              onDragStart: (_) {},
-              onDragUpdate: (_, _) {},
-              onDragEnd: (_) {},
-              isBeingDragged: false,
-              isDropTarget: false,
-              dropSide: null,
+              slot: ToolPaneSlot(
+                paneId: linkPaneId,
+                focusNode: focus,
+                focused: false,
+                theme: terminalThemeFor(TerminalColorScheme.defaultScheme),
+                onFocus: () {},
+                onKeyEvent: (node, event) {
+                  if (event is KeyDownEvent) passed.add(event.logicalKey);
+                  return KeyEventResult.handled;
+                },
+                canCollapse: false,
+                collapsed: false,
+                onToggleCollapse: () {},
+                onExpand: () {},
+                canDrag: false,
+                onDragStart: (_) {},
+                onDragUpdate: (_, _) {},
+                onDragEnd: (_) {},
+                isBeingDragged: false,
+                isDropTarget: false,
+              ),
             ),
           ),
         ),

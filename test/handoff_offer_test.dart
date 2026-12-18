@@ -9,6 +9,7 @@ void main() {
     name: 'zsh',
     activity: 'claude',
     executable: '/bin/zsh',
+    folderFile: '/tmp/orthanc-folder-1',
     pid: 4242,
     rows: 40,
     columns: 120,
@@ -21,6 +22,7 @@ void main() {
     expect(result?.name, sample.name);
     expect(result?.activity, sample.activity);
     expect(result?.executable, sample.executable);
+    expect(result?.folderFile, sample.folderFile);
     expect(result?.pid, sample.pid);
     expect(result?.rows, sample.rows);
     expect(result?.columns, sample.columns);

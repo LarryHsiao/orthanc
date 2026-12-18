@@ -162,4 +162,42 @@ void main() {
       expect(name, expected);
     });
   });
+
+  group('agentName', () {
+    test('is the name the user gave the pane, before anything else', () {
+      const expected = 'reviewer';
+
+      final name = agentName(
+        manualName: 'reviewer',
+        activity: '✳ Fix the bar',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+
+    test('is the task, without the mark ahead of it', () {
+      const expected = '修正 Link Pane';
+
+      final name = agentName(
+        manualName: '',
+        activity: '✳ 修正 Link Pane',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+
+    test('is the shell when the title is only its folder', () {
+      const expected = 'zsh';
+
+      final name = agentName(
+        manualName: '',
+        activity: '/Users/me/app',
+        executable: '/bin/zsh',
+      );
+
+      expect(name, expected);
+    });
+  });
 }

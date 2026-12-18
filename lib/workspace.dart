@@ -176,9 +176,9 @@ class Workspace {
     );
   }
 
-  /// Lays [paneId] across the whole width of the window, along [edge],
-  /// taking [share] of its height: the whole tree becomes one column split
-  /// holding the docked pane and everything that was there before. When
+  /// Lays [paneId] along the whole of the window's [edge], taking [share] of
+  /// the window: the whole tree becomes one split holding the docked pane and
+  /// everything that was there before. When
   /// [paneId] is already in the tree, it is focused and nothing moves —
   /// a window holds at most one of a docked pane.
   ///
@@ -192,11 +192,10 @@ class Workspace {
     if (sessionIds.contains(paneId)) return focus(paneId);
 
     final docked = PaneNode(paneId);
-    final atTop = edge == DockEdge.top;
     final wrapped = SplitNode(
-      axis: SplitAxis.column,
-      children: atTop ? [docked, root] : [root, docked],
-      ratios: atTop ? [share, 1 - share] : [1 - share, share],
+      axis: edge.axis,
+      children: edge.isFirst ? [docked, root] : [root, docked],
+      ratios: edge.isFirst ? [share, 1 - share] : [1 - share, share],
     );
 
     return Workspace(
@@ -206,20 +205,15 @@ class Workspace {
     );
   }
 
-  /// The window edge [paneId] lies docked along — the first or last row of
-  /// the whole tree's column — or null where it sits in among the others.
+  /// The window edge [paneId] lies docked along — first or last in the
+  /// whole tree's own split — or null where it sits in among the others.
   DockEdge? dockedEdge(String paneId) {
     final top = root;
-    if (top is! SplitNode || top.axis != SplitAxis.column) return null;
-    if (top.children.firstOrNull case PaneNode(
-      sessionId: final id,
-    ) when id == paneId) {
-      return DockEdge.top;
-    }
-    if (top.children.lastOrNull case PaneNode(
-      sessionId: final id,
-    ) when id == paneId) {
-      return DockEdge.bottom;
+    if (top is! SplitNode) return null;
+    for (final edge in DockEdge.values) {
+      final atEdge = edge.isFirst ? top.children.first : top.children.last;
+      if (edge.axis != top.axis || atEdge is! PaneNode) continue;
+      if (atEdge.sessionId == paneId) return edge;
     }
     return null;
   }

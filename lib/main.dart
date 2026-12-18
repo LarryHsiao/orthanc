@@ -129,6 +129,9 @@ class _OrthancAppState extends State<OrthancApp> {
   /// "Link Pane" menu choices, passed down to [WorkspaceView] — the macOS
   /// app menu item below, and the Windows system menu over the channel.
   final _linkPaneRequests = StreamController<void>.broadcast();
+
+  /// "Git Pane" menu choices, as [_linkPaneRequests] are "Link Pane" ones.
+  final _gitPaneRequests = StreamController<void>.broadcast();
   QuakeWindow? _quakeWindow;
   StreamSubscription<FileSystemEvent>? _summonSubscription;
 
@@ -144,6 +147,7 @@ class _OrthancAppState extends State<OrthancApp> {
       if (call.method == 'openShortcuts') _openShortcuts();
       if (call.method == 'openQuake') _summonOrSpawnQuake();
       if (call.method == 'openLink') _linkPaneRequests.add(null);
+      if (call.method == 'openGit') _gitPaneRequests.add(null);
     });
     if (widget.kind == InstanceKind.quake) {
       _quakeWindow = QuakeWindow(
@@ -164,6 +168,7 @@ class _OrthancAppState extends State<OrthancApp> {
     if (quakeLock != null) releaseQuakeLock(quakeLock);
     _summonSubscription?.cancel();
     _linkPaneRequests.close();
+    _gitPaneRequests.close();
     super.dispose();
   }
 
@@ -276,6 +281,15 @@ class _OrthancAppState extends State<OrthancApp> {
               onSelected: () => _linkPaneRequests.add(null),
             ),
             PlatformMenuItem(
+              label: 'Git Pane',
+              shortcut: const SingleActivator(
+                LogicalKeyboardKey.keyG,
+                meta: true,
+                shift: true,
+              ),
+              onSelected: () => _gitPaneRequests.add(null),
+            ),
+            PlatformMenuItem(
               label: 'Settings…',
               shortcut: const SingleActivator(
                 LogicalKeyboardKey.comma,
@@ -325,8 +339,9 @@ class _OrthancAppState extends State<OrthancApp> {
                 supportDir: widget.supportDir,
                 paneOffers: widget.paneOffers,
                 linkPaneRequests: _linkPaneRequests.stream,
+                gitPaneRequests: _gitPaneRequests.stream,
                 saveSettings: _saveSettings,
-                remembersLinkPane: widget.kind != InstanceKind.quake,
+                remembersToolPanes: widget.kind != InstanceKind.quake,
               ),
             ),
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/git_pane.dart';
+import 'package:orthanc/git_watch.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/link_theme.dart';
@@ -9,6 +11,7 @@ import 'package:orthanc/settings.dart';
 import 'package:orthanc/split_view.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/terminal_font_families.dart';
+import 'package:orthanc/tool_pane.dart';
 
 void main() {
   // A known box to lay the tree out in, pinned to the top-left so a child's
@@ -25,6 +28,8 @@ void main() {
     Set<String> collapsedIds = const {},
     String? fileDropHoverId,
   }) async {
+    final watch = GitWatch(sessions: sessions.all, run: (_, _) async => '');
+    addTearDown(watch.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -66,6 +71,13 @@ void main() {
                   onMove: (_) {},
                   onClose: () {},
                   villageSeed: 1,
+                ),
+                git: GitPaneControls(
+                  focusNode: FocusNode(),
+                  watch: watch,
+                  edge: null,
+                  onMove: (_) {},
+                  onClose: () {},
                 ),
               ),
             ),
@@ -237,6 +249,31 @@ void main() {
 
       expect(find.byKey(PaneView.fileDropHighlightKey), findsNothing);
     });
+  });
+
+  testWidgets('the Git pane id draws the Git pane beside the terminals', (
+    tester,
+  ) async {
+    const expected = (git: 1, terminals: 1);
+    final sessions = newSessions();
+    final only = sessions.spawn();
+
+    await pumpSplitView(
+      tester,
+      node: SplitNode(
+        axis: SplitAxis.row,
+        children: [PaneNode(only.id), const PaneNode(gitPaneId)],
+        ratios: const [1 - gitPaneShare, gitPaneShare],
+      ),
+      focusedId: only.id,
+      highlightFocus: true,
+      sessions: sessions,
+    );
+
+    expect((
+      git: find.byType(GitPaneView).evaluate().length,
+      terminals: find.byType(PaneView).evaluate().length,
+    ), expected);
   });
 
   testWidgets('the Link pane id draws the Link pane beside the terminals', (

@@ -64,5 +64,23 @@ String linkName({
   return _lastPathSegment(executable).replaceFirst(_executableSuffix, '');
 }
 
+/// What the Git pane calls a session: the name the user gave its pane, else
+/// what its program says it is on, without the mark Claude Code puts ahead
+/// of that. A bare shell, whose title is only its folder, goes by its
+/// [executable]'s name.
+String agentName({
+  required String manualName,
+  required String activity,
+  required String executable,
+}) {
+  if (manualName.isNotEmpty) return manualName;
+  final task = activity.replaceFirst(_leadingMark, '');
+  if (task.isNotEmpty && !looksLikePath(activity)) return task;
+  return _lastPathSegment(executable).replaceFirst(_executableSuffix, '');
+}
+
+/// Anything ahead of the first letter or digit.
+final _leadingMark = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
+
 /// A Windows program's file extension, left off its name.
 final _executableSuffix = RegExp(r'\.exe$', caseSensitive: false);

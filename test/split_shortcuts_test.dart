@@ -331,4 +331,22 @@ void main() {
 
     expect(action, expected);
   });
+
+  test('Ctrl+Shift+G opens the Git pane on Windows', () {
+    final action = windowsAction(
+      LogicalKeyboardKey.keyG,
+      control: true,
+      shift: true,
+    );
+
+    expect(action, isA<OpenGitPane>());
+  });
+
+  test('Cmd+Shift+G is left to the macOS app menu', () {
+    const PaneAction? expected = null;
+
+    final action = macAction(LogicalKeyboardKey.keyG, meta: true, shift: true);
+
+    expect(action, expected);
+  });
 }

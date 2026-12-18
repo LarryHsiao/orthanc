@@ -63,6 +63,8 @@ class Settings {
     this.linkEdge = DockEdge.top,
     this.linkTheme = LinkTheme.heartbeat,
     this.linkOpen = false,
+    this.gitEdge = DockEdge.right,
+    this.gitOpen = false,
   });
 
   final String? executablePath;
@@ -106,9 +108,29 @@ class Settings {
   /// it.
   final bool linkOpen;
 
+  /// The edge a new Git pane docks along — the last one chosen.
+  final DockEdge gitEdge;
+
+  /// Whether the Git pane was last left open, so a new window opens with it.
+  final bool gitOpen;
+
   /// These settings with the Link pane's [edge], [theme] or [open] state
   /// changed, and everything else kept.
-  Settings withLink({DockEdge? edge, LinkTheme? theme, bool? open}) => Settings(
+  Settings withLink({DockEdge? edge, LinkTheme? theme, bool? open}) =>
+      _with(linkEdge: edge, linkTheme: theme, linkOpen: open);
+
+  /// These settings with the Git pane's [edge] or [open] state changed, and
+  /// everything else kept.
+  Settings withGit({DockEdge? edge, bool? open}) =>
+      _with(gitEdge: edge, gitOpen: open);
+
+  Settings _with({
+    DockEdge? linkEdge,
+    LinkTheme? linkTheme,
+    bool? linkOpen,
+    DockEdge? gitEdge,
+    bool? gitOpen,
+  }) => Settings(
     executablePath: executablePath,
     colorScheme: colorScheme,
     fontFamily: fontFamily,
@@ -120,9 +142,11 @@ class Settings {
     linkPreviewOnly: linkPreviewOnly,
     jiraSite: jiraSite,
     jiraEmail: jiraEmail,
-    linkEdge: edge ?? linkEdge,
-    linkTheme: theme ?? linkTheme,
-    linkOpen: open ?? linkOpen,
+    linkEdge: linkEdge ?? this.linkEdge,
+    linkTheme: linkTheme ?? this.linkTheme,
+    linkOpen: linkOpen ?? this.linkOpen,
+    gitEdge: gitEdge ?? this.gitEdge,
+    gitOpen: gitOpen ?? this.gitOpen,
   );
 }
 
@@ -149,6 +173,8 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'linkEdge': settings.linkEdge.name,
     'linkTheme': settings.linkTheme.name,
     'linkOpen': settings.linkOpen,
+    'gitEdge': settings.gitEdge.name,
+    'gitOpen': settings.gitOpen,
   };
 }
 
@@ -172,6 +198,8 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     linkTheme:
         LinkTheme.values.asNameMap()[json['linkTheme']] ?? LinkTheme.heartbeat,
     linkOpen: json['linkOpen'] as bool? ?? false,
+    gitEdge: DockEdge.values.asNameMap()[json['gitEdge']] ?? DockEdge.right,
+    gitOpen: json['gitOpen'] as bool? ?? false,
   );
 }
 

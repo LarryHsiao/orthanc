@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_pty/flutter_pty.dart';
 import 'package:path/path.dart' as p;
 
+import 'git_pane.dart';
+import 'git_watch.dart';
 import 'handoff_endpoint.dart';
 import 'handoff_offer.dart';
 import 'layout_node.dart';
@@ -19,6 +21,7 @@ import 'jira_tokens.dart';
 import 'link_preview_fetch.dart';
 import 'link_preview_source.dart';
 import 'new_instance.dart';
+import 'reported_folder.dart';
 import 'session.dart';
 import 'session_clipboard.dart';
 import 'session_drop.dart';
@@ -29,6 +32,7 @@ import 'split_shortcuts.dart';
 import 'split_view.dart';
 import 'terminal_color_schemes.dart';
 import 'terminal_font_families.dart';
+import 'tool_pane.dart';
 import 'workspace.dart';
 
 /// The pane under whole-window fractional coordinates [fx]/[fy] — the same
@@ -83,20 +87,22 @@ class WorkspaceView extends StatefulWidget {
     required this.supportDir,
     required this.paneOffers,
     required this.linkPaneRequests,
+    required this.gitPaneRequests,
     required this.saveSettings,
-    required this.remembersLinkPane,
+    required this.remembersToolPanes,
   });
 
   final ValueNotifier<Settings> settings;
 
   /// Keeps [settings] as given — in memory, and in the settings file every
-  /// window reads — when the Link pane's theme, edge or open state changes.
+  /// window reads — when the Link pane's theme, or either tool pane's edge or
+  /// open state, changes.
   final void Function(Settings settings) saveSettings;
 
-  /// Whether this window opens with the Link pane when it was last left
-  /// open, and records its opening and closing. False for the quake
+  /// Whether this window opens with the Link and Git panes that were last
+  /// left open, and records their opening and closing. False for the quake
   /// window, which stands apart from that memory.
-  final bool remembersLinkPane;
+  final bool remembersToolPanes;
 
   /// Called once the last pane closes, with the exit code of whichever
   /// session closed it (0 for a close by hotkey, which has no process exit
@@ -120,6 +126,10 @@ class WorkspaceView extends StatefulWidget {
   /// window's system menu on Windows. The Windows chord arrives as a key
   /// instead, through [paneAction].
   final Stream<void> linkPaneRequests;
+
+  /// One event per "Git Pane" menu choice, as [linkPaneRequests] has for the
+  /// Link pane.
+  final Stream<void> gitPaneRequests;
 
   @override
   State<WorkspaceView> createState() => _WorkspaceViewState();
@@ -155,34 +165,55 @@ class _WorkspaceViewState extends State<WorkspaceView> {
 
   StreamSubscription<PtyOffer>? _offerSubscription;
   StreamSubscription<void>? _linkRequestSubscription;
+  StreamSubscription<void>? _gitRequestSubscription;
 
   /// The Link pane's keyboard focus. It belongs to no session, so the
   /// window holds it — see [_focusNodeFor].
   final _linkFocus = FocusNode(debugLabel: 'link pane');
+
+  /// The Git pane's, held here for the same reason.
+  final _gitFocus = FocusNode(debugLabel: 'git pane');
+
+  /// Follows the focus from the window's first pane on, open or not.
+  late final GitWatch _gitWatch;
 
   @override
   void initState() {
     super.initState();
     // First run opens one session — there is no empty state to design.
     final first = _open();
+    _gitWatch = GitWatch(sessions: sessions.all);
     final remembered = widget.settings.value;
-    final restored = widget.remembersLinkPane && remembered.linkOpen;
-    workspace = restoreLinkPane(
+    final linked = restoreToolPane(
       Workspace.single(first.id),
-      open: restored,
+      paneId: linkPaneId,
+      open: widget.remembersToolPanes && remembered.linkOpen,
       edge: remembered.linkEdge,
+      share: linkPaneShare,
+    );
+    workspace = restoreToolPane(
+      linked,
+      paneId: gitPaneId,
+      open: widget.remembersToolPanes && remembered.gitOpen,
+      edge: remembered.gitEdge,
+      share: gitPaneShare,
     );
     _requestFocus(first.id, before: first.start);
     _offerSubscription = widget.paneOffers.listen(_handleOffer);
     _linkRequestSubscription = widget.linkPaneRequests.listen(
       (_) => _openLinkPane(),
     );
+    _gitRequestSubscription = widget.gitPaneRequests.listen(
+      (_) => _openGitPane(),
+    );
   }
 
-  /// The focus node behind pane [id], whether a session's or the Link
-  /// pane's.
-  FocusNode? _focusNodeFor(String id) =>
-      id == linkPaneId ? _linkFocus : sessions[id]?.focusNode;
+  /// The focus node behind pane [id], whether a session's or a tool pane's.
+  FocusNode? _focusNodeFor(String id) => switch (id) {
+    linkPaneId => _linkFocus,
+    gitPaneId => _gitFocus,
+    _ => sessions[id]?.focusNode,
+  };
 
   /// Docks the Link pane along the remembered edge, or focuses it when this
   /// window already has one.
@@ -198,6 +229,54 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     _rememberLinkOpen(true);
   }
 
+  /// Docks the Git pane along the remembered edge, leaving the focus on the
+  /// terminal it is to show — or focuses the pane when this window already
+  /// has one.
+  void _openGitPane() {
+    if (workspace.sessionIds.contains(gitPaneId)) {
+      return _onPaneFocus(gitPaneId);
+    }
+    setState(() {
+      workspace = restoreToolPane(
+        workspace,
+        paneId: gitPaneId,
+        open: true,
+        edge: widget.settings.value.gitEdge,
+        share: gitPaneShare,
+      );
+    });
+    _rememberGitOpen(true);
+  }
+
+  /// As [_rememberLinkOpen] does for the Link pane.
+  void _rememberGitOpen(bool open) {
+    final settings = widget.settings.value;
+    if (!widget.remembersToolPanes || settings.gitOpen == open) return;
+    widget.saveSettings(settings.withGit(open: open));
+  }
+
+  /// Docks the Git pane along [edge], and opens it there from now on.
+  void _moveGitPane(DockEdge edge) {
+    setState(() {
+      workspace = moveToolPane(
+        workspace,
+        paneId: gitPaneId,
+        to: edge,
+        share: gitPaneShare,
+      );
+    });
+    _requestFocus(gitPaneId);
+    widget.saveSettings(widget.settings.value.withGit(edge: edge));
+  }
+
+  GitPaneControls _gitControls() => GitPaneControls(
+    focusNode: _gitFocus,
+    watch: _gitWatch,
+    edge: workspace.dockedEdge(gitPaneId),
+    onMove: _moveGitPane,
+    onClose: () => _close(gitPaneId),
+  );
+
   /// Notes whether the Link pane is open, for the windows opened next.
   ///
   /// A window closing with the pane still in it records nothing: closing
@@ -206,7 +285,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     final changed = linkOpenChange(
       widget.settings.value,
       open: open,
-      remember: widget.remembersLinkPane,
+      remember: widget.remembersToolPanes,
     );
     if (changed != null) widget.saveSettings(changed);
   }
@@ -220,7 +299,14 @@ class _WorkspaceViewState extends State<WorkspaceView> {
 
   /// Docks the Link pane along [edge], and opens it there from now on.
   void _moveLinkPane(DockEdge edge) {
-    setState(() => workspace = moveLinkPane(workspace, to: edge));
+    setState(() {
+      workspace = moveToolPane(
+        workspace,
+        paneId: linkPaneId,
+        to: edge,
+        share: linkPaneShare,
+      );
+    });
     _requestFocus(linkPaneId);
     widget.saveSettings(widget.settings.value.withLink(edge: edge));
   }
@@ -264,7 +350,10 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     }
     Pty.offerReply(offer, true);
 
-    final session = sessions.adopt(executable: metadata.executable);
+    final session = sessions.adopt(
+      executable: metadata.executable,
+      reportedFolder: ReportedFolder.handedOver(metadata.folderFile),
+    );
     _watchExit(session);
     session.manualName.value = metadata.manualName;
     session.name.value = metadata.name;
@@ -307,10 +396,14 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// [onEmpty] returns rather than terminating the process. A close by
   /// hotkey has no process exit code yet, so it keeps using 0.
   void _close(String id, {int exitCode = 0}) {
-    // No process stands behind the Link pane, so no late exit can race its
+    // No process stands behind a tool pane, so no late exit can race its
     // close — and it must stay closable again after being reopened.
-    if (id == linkPaneId) {
-      _rememberLinkOpen(false);
+    if (toolPaneIds.contains(id)) {
+      if (id == linkPaneId) {
+        _rememberLinkOpen(false);
+      } else {
+        _rememberGitOpen(false);
+      }
       return _finishRemoval(id);
     }
     if (!_closed.add(id)) return;
@@ -327,8 +420,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// gone by then — see [Session.handOffTo].
   void _finishRemoval(String id, {int exitCode = 0}) {
     final next = workspace.close(id);
-    // A window left with only the Link pane has nothing left to watch.
-    if (next == null || holdsOnlyLinkPane(next)) {
+    // A window left with only tool panes has nothing left to watch.
+    if (next == null || holdsOnlyToolPanes(next)) {
       sessions.disposeAll();
       widget.onEmpty(exitCode);
       _reopen();
@@ -519,6 +612,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
           name: session.name.value,
           activity: session.activity.value,
           executable: session.executable,
+          folderFile: session.reportedFolder.file.path,
           pid: childPid,
           rows: session.terminal.viewHeight,
           columns: session.terminal.viewWidth,
@@ -625,6 +719,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
         _pasteIntoFocused();
       case OpenLinkPane():
         _openLinkPane();
+      case OpenGitPane():
+        _openGitPane();
     }
   }
 
@@ -644,7 +740,10 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   void dispose() {
     _offerSubscription?.cancel();
     _linkRequestSubscription?.cancel();
+    _gitRequestSubscription?.cancel();
     _linkFocus.dispose();
+    _gitFocus.dispose();
+    _gitWatch.dispose();
     sessions.disposeAll();
     super.dispose();
   }
@@ -711,6 +810,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
                 dragHoverSide: _dragHoverSide,
                 fileDropHoverId: _fileDropHoverId,
                 link: _linkControls(settings),
+                git: _gitControls(),
               ),
             ),
           ),

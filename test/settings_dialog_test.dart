@@ -177,6 +177,22 @@ void main() {
     ), expected);
   });
 
+  testWidgets('Save keeps the Git pane edge and open state', (tester) async {
+    const expected = (edge: DockEdge.left, open: true);
+    final settings = await pumpDialog(
+      tester,
+      initial: const Settings(gitEdge: DockEdge.left, gitOpen: true),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect((
+      edge: settings.value.gitEdge,
+      open: settings.value.gitOpen,
+    ), expected);
+  });
+
   testWidgets('shows the app version', (tester) async {
     const expected = 'v1.1.4';
 

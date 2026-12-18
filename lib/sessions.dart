@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'reported_folder.dart';
 import 'session.dart';
 import 'settings.dart';
 import 'shell_command.dart';
@@ -41,13 +42,18 @@ class Sessions {
   /// [Session.adoptPty] once the transfer completes. [executable] comes
   /// from the sender's own offer, not this instance's configured shell:
   /// an adopted pane keeps running whatever program it already was.
-  Session adopt({required String executable}) => _register(executable);
+  /// [reportedFolder] is read where its program already writes.
+  Session adopt({
+    required String executable,
+    required ReportedFolder reportedFolder,
+  }) => _register(executable, reportedFolder: reportedFolder);
 
-  Session _register(String executable) {
+  Session _register(String executable, {ReportedFolder? reportedFolder}) {
     final session = Session(
       id: '${_next++}',
       executable: executable,
       historyLines: settings.value.historyLines,
+      reportedFolder: reportedFolder,
     );
     _byId[session.id] = session;
     _publish();

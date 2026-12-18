@@ -287,4 +287,32 @@ void main() {
       ), expected);
     });
   });
+
+  group('the Git pane', () {
+    test('docks at the right, closed, by default', () {
+      const expected = (edge: DockEdge.right, open: false);
+
+      final read = settingsFromJson(const {});
+
+      expect((edge: read.gitEdge, open: read.gitOpen), expected);
+    });
+
+    test('round-trips its edge and open state through json', () {
+      const expected = (edge: DockEdge.left, open: true);
+      const settings = Settings(gitEdge: DockEdge.left, gitOpen: true);
+
+      final read = settingsFromJson(settingsToJson(settings));
+
+      expect((edge: read.gitEdge, open: read.gitOpen), expected);
+    });
+
+    test('withGit leaves the Link pane as it was', () {
+      const expected = (link: true, git: true);
+      const settings = Settings(linkOpen: true);
+
+      final changed = settings.withGit(open: true);
+
+      expect((link: changed.linkOpen, git: changed.gitOpen), expected);
+    });
+  });
 }
