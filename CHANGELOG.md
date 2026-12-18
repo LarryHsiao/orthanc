@@ -10,6 +10,26 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Changed
+
+- Night Train is drawn with more care. Carriages are taller, with curved
+  roofs and vents, doors at each end, bellows between them and moonlight
+  along their upper edge; their wheels stand on the rail and shrink on a
+  crowded train so they no longer run together. A working carriage's belt
+  line glows, and the locomotive's dims while no carriage works. Every
+  carriage casts a shadow on the ballast, and lit windows and the headlamp
+  pool their light on it. The locomotive gains a lit windscreen and roof
+  equipment, and shows its speed larger on a panel with how many carriages
+  draw power out of how many, leaving the panel off when the locomotive is
+  too short to hold more than an ellipsis. Firs stand on the ridge, mist
+  lies in the valleys, the town glows faintly over the far hills and the
+  brightest stars twinkle with a cross of light.
+
+### Fixed
+
+- Long session names under a crowded Night Train could overlap the next
+  carriage's name. Each name now keeps to its own carriage.
+
 ## [1.19.0] - 2026-12-18
 
 ### Added
