@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-18
+
 ### Added
 
 - Night Road, a new Link pane theme: a convoy driving a road at night, one
