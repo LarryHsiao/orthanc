@@ -67,4 +67,20 @@ void main() {
       greaterThan(theme.foreground.computeLuminance()),
     );
   });
+
+  test('Solarized Dark draws a hint dimmer than text, yet off the ground', () {
+    const expectedHint = Color(0xFF586E75);
+
+    final theme = terminalThemeFor(TerminalColorScheme.solarizedDark);
+
+    expect(theme.brightBlack, expectedHint);
+    expect(
+      theme.brightBlack.computeLuminance(),
+      lessThan(theme.foreground.computeLuminance()),
+    );
+    expect(
+      theme.brightBlack.computeLuminance(),
+      greaterThan(theme.background.computeLuminance()),
+    );
+  });
 }
