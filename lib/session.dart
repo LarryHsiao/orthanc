@@ -30,6 +30,7 @@ class Session {
     activity.addListener(_onActivityChanged);
     focusNode.addListener(_onFocusChanged);
     terminal.onPrivateOSC = _onPrivateOsc;
+    _wireTitle();
   }
 
   final String id;
@@ -282,6 +283,23 @@ class Session {
     pty.resume();
   }
 
+  void _wireTitle() {
+    terminal.onTitleChange = (value) {
+      if (value.isNotEmpty) activity.value = value;
+    };
+
+    // `name` holds only a real directory (from the shell's own idle hook —
+    // see shell_prompt_hook.dart). A program's own OSC 1 — Claude Code's
+    // OSC 0 sets both notifiers together, per pane_title.dart's doc comment —
+    // must never fill it with a non-path message: it would overwrite the
+    // directory `paneTitle()` combines against `activity`, or, arriving
+    // before any directory is known, stand in for it and hide it.
+    terminal.onIconChange = (value) {
+      if (value.isEmpty || !looksLikePath(value)) return;
+      name.value = value;
+    };
+  }
+
   void _wire(Pty pty) {
     pty.output.cast<List<int>>().transform(const Utf8Decoder()).listen((data) {
       if (_disposed) return;
@@ -296,22 +314,6 @@ class Session {
 
     terminal.onResize = (w, h, pw, ph) {
       pty.resize(h, w);
-    };
-
-    terminal.onTitleChange = (value) {
-      if (value.isNotEmpty) activity.value = value;
-    };
-
-    // Once `name` already holds a real directory (from the shell's own idle
-    // hook — see shell_prompt_hook.dart), a program's own OSC 1 — Claude
-    // Code's OSC 0 sets both notifiers together, per pane_title.dart's doc
-    // comment — must not overwrite it with its own non-path message, or the
-    // directory context `paneTitle()` combines against `activity` is lost
-    // the moment the program starts announcing itself.
-    terminal.onIconChange = (value) {
-      if (value.isEmpty) return;
-      if (looksLikePath(name.value) && !looksLikePath(value)) return;
-      name.value = value;
     };
   }
 

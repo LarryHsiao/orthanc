@@ -53,6 +53,37 @@ void main() {
     expect(session.name.value, expectedName);
   });
 
+  test('keeps no name when a program sets its title before any folder', () {
+    const expectedName = '';
+    const expectedActivity = '✳ Thinking…';
+    final session = Session(id: 'a', executable: 'cmd.exe');
+
+    session.terminal.write('\x1b]0;$expectedActivity\x07');
+
+    expect(session.name.value, expectedName);
+    expect(session.activity.value, expectedActivity);
+  });
+
+  test('takes the folder the shell announces after a program title', () {
+    const expectedName = '/Users/larry/orthanc';
+    final session = Session(id: 'a', executable: 'cmd.exe');
+    session.terminal.write('\x1b]0;✳ Thinking…\x07');
+
+    session.terminal.write('\x1b]1;$expectedName\x07');
+
+    expect(session.name.value, expectedName);
+  });
+
+  test('keeps the announced folder when a program sets its title', () {
+    const expectedName = '/Users/larry/orthanc';
+    final session = Session(id: 'a', executable: 'cmd.exe');
+    session.terminal.write('\x1b]1;$expectedName\x07');
+
+    session.terminal.write('\x1b]0;✳ Thinking…\x07');
+
+    expect(session.name.value, expectedName);
+  });
+
   test('starts with no manual name', () {
     const expectedManualName = '';
 

@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'hourglass_mark.dart';
 import 'pane_title.dart';
 import 'program_status.dart';
 import 'session.dart';
+import 'working_ring.dart';
 
 /// The thin strip naming a pane.
 ///
@@ -229,10 +229,10 @@ class _PaneBarState extends State<PaneBar> {
   }
 
   Widget _markGlyph(ProgramState state, String label, Color ink) {
-    final style = PaneBar.emojiStyle.copyWith(fontSize: 11, color: ink);
     if (state == ProgramState.working) {
-      return HourglassMark(style: style, semanticsLabel: label);
+      return WorkingRing(color: ink, semanticsLabel: label);
     }
+    final style = PaneBar.emojiStyle.copyWith(fontSize: 11, color: ink);
     return Text(statusMark(state), semanticsLabel: label, style: style);
   }
 

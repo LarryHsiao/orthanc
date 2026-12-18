@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/pane_bar.dart';
 import 'package:orthanc/program_status.dart';
 import 'package:orthanc/session.dart';
+import 'package:orthanc/working_ring.dart';
 
 /// The pane's title, which names its executable until a program says more.
 final _title = find.text('cmd.exe');
@@ -45,8 +46,7 @@ void main() {
     expect(find.byKey(PaneBar.reasonKey), findsNothing);
   });
 
-  testWidgets('puts the working mark left of the title, alone', (tester) async {
-    const mark = '⏳';
+  testWidgets('puts the working ring left of the title, alone', (tester) async {
     final session = await pumpPaneBar(tester);
 
     session.programStatus.value = const ProgramStatus(
@@ -55,7 +55,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text(mark, findRichText: true), findsOneWidget);
+    expect(find.byType(WorkingRing), findsOneWidget);
+    expect(find.text('⏳', findRichText: true), findsNothing);
     expect(
       tester.getTopRight(find.byKey(PaneBar.statusKey)).dx,
       lessThanOrEqualTo(tester.getTopLeft(_title).dx),

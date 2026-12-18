@@ -79,7 +79,7 @@ Everything since Milestone 1 has been ordinary feature work.
   (OSC 7501), as Claude Code 2.1.295 and later does, shows ⏳ working,
   ❓ blocked, ✅ done or ❌ error at the left of its bar, with the state in
   words on hover, and why it is blocked or failed at the right. The working
-  hourglass turns itself over now and then. An unfocused pane is highlighted
+  mark is a small ring that sweeps while the program is at work. An unfocused pane is highlighted
   when it becomes blocked, done or failed. Nothing to configure.
   A `working` or `blocked` left behind by a program that was killed is dropped
   at the next `bash`, `zsh` or `cmd` prompt. On Windows this relies on the
