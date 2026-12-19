@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-20
+
 ### Changed
 
 - Night Train is drawn with more care. Carriages are taller, with curved
@@ -27,6 +29,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ### Fixed
 
+- Resizing a pane on Windows could repeat the shell prompt. Orthanc now
+  reports the cursor position counting from 1, as ConPTY expects.
 - Long session names under a crowded Night Train could overlap the next
   carriage's name. Each name now keeps to its own carriage.
 
