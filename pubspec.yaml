@@ -101,8 +101,8 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# Two independent xterm.dart 4.0.0 defects, both fixed on the `orthanc-integration`
-# branch of the fork below, each also proposed upstream on its own branch:
+# Independent xterm.dart 4.0.0 defects, all fixed on the `orthanc-integration`
+# branch of the fork below:
 #
 # 1. The escape parser misreads xterm's `CSI > Ps ; Ps m` (modifyOtherKeys, a
 #    keyboard-mode control) as plain SGR, spuriously setting underline/faint for
@@ -133,7 +133,12 @@ flutter:
 #    Fork branch: orthanc-osc8-hyperlinks
 #    Upstream PR: not filed
 #
-# Override until a real release includes both.
+# 4. The cursor position report (the reply to `CSI 6 n`) counted from 0, not 1.
+#    ConPTY asks on every resize, so each one left a duplicate shell prompt.
+#    Fork branch: orthanc-integration
+#    Upstream PR: not filed
+#
+# Override until a real release includes all of these.
 #
 # flutter_pty 0.4.2's Windows backend (build_command(), flutter_pty_win.c)
 # joins the executable and arguments into one Win32 command-line string with
@@ -163,7 +168,7 @@ dependency_overrides:
   xterm:
     git:
       url: https://github.com/LarryHsiao/xterm.dart.git
-      ref: 4eda00d
+      ref: 030214d
   flutter_pty:
     git:
       url: https://github.com/LarryHsiao/flutter_pty.git

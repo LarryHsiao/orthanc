@@ -770,8 +770,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "4eda00d"
-      resolved-ref: "4eda00dd0881901abd78d3cb7f3db87d57facaec"
+      ref: "030214d"
+      resolved-ref: "030214d9e26f03f5417cf835d1fef50978c96e6a"
       url: "https://github.com/LarryHsiao/xterm.dart.git"
     source: git
     version: "4.0.0"
