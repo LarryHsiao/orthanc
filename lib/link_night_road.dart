@@ -62,7 +62,7 @@ class NightRoad implements LinkDisplay {
   /// metres.
   static const _gap = 1.2;
   static const _minSlot = 3.2;
-  static const _split = 3.0;
+  static const _split = 1.0;
 
   /// The clear space kept between two names' plates, in pixels.
   static const _nameSpacing = 3.0;
@@ -82,8 +82,8 @@ class NightRoad implements LinkDisplay {
   /// the shoulder is, in metres — and never less than this many pixels.
   static const _roadAbove = .95;
   static const _minRoadAbove = 12.0;
-  static const _shoulderDrop = .6;
-  static const _minShoulderDrop = 9.0;
+  static const _shoulderDrop = 1.0;
+  static const _minShoulderDrop = 16.0;
 
   /// How far the road runs on below a stopped vehicle's wheels, in pixels.
   static const _roadBelow = 5.0;

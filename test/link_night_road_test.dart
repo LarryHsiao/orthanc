@@ -30,6 +30,13 @@ NightRoad _after(NightRoad road, int seconds) {
   return road;
 }
 
+/// Pixels to the metre in [_size] while few vehicles are on the road: the
+/// painter's cap, a share of the height.
+final _fewVehiclesScale = _size.height * .105;
+
+/// The farthest the shoulder may begin from the lane, in metres.
+const _nearShoulder = 3.0;
+
 void _paintFrames(NightRoad road, Size size, int frames) {
   final palette = LinkPalette.of(
     terminalThemeFor(TerminalColorScheme.defaultScheme),
@@ -313,6 +320,54 @@ void main() {
     );
 
     expect(road.memberAt(road.carAt('2', _size), _size), expected);
+  });
+
+  test('a vehicle pulled over sits well below the lane', () {
+    const expected = true;
+    final road = _driving([_member('0', ProgramState.working)]);
+    final driving = road.carAt('0', _size).dy;
+    road.sync([_member('0', ProgramState.blocked)]);
+    _after(road, 5);
+
+    final drop = road.carAt('0', _size).dy - driving;
+
+    expect(drop >= 18, expected);
+  });
+
+  test('the shoulder starts within a vehicle of the lane', () {
+    const expected = true;
+    final road = _after(
+      _driving([
+        _member('0', ProgramState.working),
+        _member('1', ProgramState.blocked),
+      ]),
+      10,
+    );
+    final lane = road.vehicle('0');
+    final parked = road.vehicle('1');
+
+    final centres = road.carAt('0', _size).dx - road.carAt('1', _size).dx;
+    final gap = centres - (lane.length + parked.length) / 2 * _fewVehiclesScale;
+
+    expect(gap / _fewVehiclesScale <= _nearShoulder, expected);
+  });
+
+  test('twelve parked vehicles shrink the road to fit', () {
+    const expected = true;
+    double spacing(int parked) {
+      final road = _after(
+        _driving([
+          for (var k = 0; k < parked; k++) _member('$k', ProgramState.idle),
+        ]),
+        10,
+      );
+      return (road.carAt('0', _size).dx - road.carAt('1', _size).dx).abs();
+    }
+
+    final crowded = spacing(12);
+    final sparse = spacing(2);
+
+    expect(crowded < sparse, expected);
   });
 
   test('the lane runs ahead of the shoulder', () {
