@@ -10,6 +10,27 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-21
+
+### Added
+
+- The quake window remembers whether its Link and Git panes are open, and
+  opens them again on the next launch. It keeps its own memory, so panes
+  left open there do not open in ordinary windows. A settings file from an
+  earlier version reads as closed.
+
+### Fixed
+
+- A pane running a slash command, such as `/minuial`, lost its folder name
+  from the title. A title that begins with a slash and a word is no longer
+  taken for a folder, so the folder stays in front of it.
+- In Night Road, parked vehicles sat so close to the lane that they looked
+  stopped in the road. The shoulder now lies deeper, and the gap between
+  the lane and the parked vehicles is narrower.
+- In Night Road, light from the street lamps swept across the shoulder, and
+  parked vehicles brightened as lamps passed, so a stopped row still looked
+  as if it were running. The shoulder now stands still.
+
 ## [1.19.1] - 2026-12-20
 
 ### Changed
