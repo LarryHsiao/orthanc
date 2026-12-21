@@ -475,6 +475,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       linkOpen: widget.settings.value.linkOpen,
       gitEdge: widget.settings.value.gitEdge,
       gitOpen: widget.settings.value.gitOpen,
+      quakeLinkOpen: widget.settings.value.quakeLinkOpen,
+      quakeGitOpen: widget.settings.value.quakeGitOpen,
     );
   }
 

@@ -193,6 +193,22 @@ void main() {
     ), expected);
   });
 
+  testWidgets('Save keeps the quake window pane memory', (tester) async {
+    const expected = (link: true, git: true);
+    final settings = await pumpDialog(
+      tester,
+      initial: const Settings(quakeLinkOpen: true, quakeGitOpen: true),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect((
+      link: settings.value.quakeLinkOpen,
+      git: settings.value.quakeGitOpen,
+    ), expected);
+  });
+
   testWidgets('shows the app version', (tester) async {
     const expected = 'v1.1.4';
 

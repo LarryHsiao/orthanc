@@ -28,15 +28,15 @@ import 'tool_pane.dart';
 const linkPaneShare = 0.28;
 
 /// The settings to keep once the Link pane is [open] or closed, or null
-/// when nothing needs writing — the state is already noted, or the window
-/// does not [remember] it (the quake window).
+/// when nothing needs writing — the state is already noted. The quake
+/// window keeps its own note, apart from ordinary windows'.
 Settings? linkOpenChange(
   Settings settings, {
   required bool open,
-  required bool remember,
+  required bool quake,
 }) {
-  if (!remember || settings.linkOpen == open) return null;
-  return settings.withLink(open: open);
+  if (settings.linkOpenIn(quake: quake) == open) return null;
+  return settings.withLinkOpen(open, quake: quake);
 }
 
 /// Seeds are drawn from below this.

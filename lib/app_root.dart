@@ -35,7 +35,7 @@ class AppRoot extends StatefulWidget {
     required this.linkPaneRequests,
     required this.gitPaneRequests,
     required this.saveSettings,
-    required this.remembersToolPanes,
+    required this.isQuake,
   });
 
   final ValueNotifier<Settings> settings;
@@ -61,9 +61,9 @@ class AppRoot extends StatefulWidget {
   /// settings.
   final void Function(Settings settings) saveSettings;
 
-  /// Forwarded to [WorkspaceView] — whether this window keeps the Link
-  /// and Git panes' open-or-closed memory.
-  final bool remembersToolPanes;
+  /// Forwarded to [WorkspaceView] — whether this is the quake window, which
+  /// keeps its own Link and Git panes' open-or-closed memory.
+  final bool isQuake;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -125,7 +125,7 @@ class _AppRootState extends State<AppRoot> {
             linkPaneRequests: widget.linkPaneRequests,
             gitPaneRequests: widget.gitPaneRequests,
             saveSettings: widget.saveSettings,
-            remembersToolPanes: widget.remembersToolPanes,
+            isQuake: widget.isQuake,
           ),
         ),
       ],

@@ -89,7 +89,7 @@ class WorkspaceView extends StatefulWidget {
     required this.linkPaneRequests,
     required this.gitPaneRequests,
     required this.saveSettings,
-    required this.remembersToolPanes,
+    required this.isQuake,
   });
 
   final ValueNotifier<Settings> settings;
@@ -99,10 +99,10 @@ class WorkspaceView extends StatefulWidget {
   /// open state, changes.
   final void Function(Settings settings) saveSettings;
 
-  /// Whether this window opens with the Link and Git panes that were last
-  /// left open, and records their opening and closing. False for the quake
-  /// window, which stands apart from that memory.
-  final bool remembersToolPanes;
+  /// Whether this is the quake window, which opens with the Link and Git
+  /// panes last left open in it, and records their opening and closing apart
+  /// from ordinary windows.
+  final bool isQuake;
 
   /// Called once the last pane closes, with the exit code of whichever
   /// session closed it (0 for a close by hotkey, which has no process exit
@@ -187,14 +187,14 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     final linked = restoreToolPane(
       Workspace.single(first.id),
       paneId: linkPaneId,
-      open: widget.remembersToolPanes && remembered.linkOpen,
+      open: remembered.linkOpenIn(quake: widget.isQuake),
       edge: remembered.linkEdge,
       share: linkPaneShare,
     );
     workspace = restoreToolPane(
       linked,
       paneId: gitPaneId,
-      open: widget.remembersToolPanes && remembered.gitOpen,
+      open: remembered.gitOpenIn(quake: widget.isQuake),
       edge: remembered.gitEdge,
       share: gitPaneShare,
     );
@@ -251,8 +251,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   /// As [_rememberLinkOpen] does for the Link pane.
   void _rememberGitOpen(bool open) {
     final settings = widget.settings.value;
-    if (!widget.remembersToolPanes || settings.gitOpen == open) return;
-    widget.saveSettings(settings.withGit(open: open));
+    if (settings.gitOpenIn(quake: widget.isQuake) == open) return;
+    widget.saveSettings(settings.withGitOpen(open, quake: widget.isQuake));
   }
 
   /// Docks the Git pane along [edge], and opens it there from now on.
@@ -277,7 +277,8 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     onClose: () => _close(gitPaneId),
   );
 
-  /// Notes whether the Link pane is open, for the windows opened next.
+  /// Notes whether the Link pane is open, for the windows of this kind
+  /// (quake or ordinary) opened next.
   ///
   /// A window closing with the pane still in it records nothing: closing
   /// the window is not closing the pane, so the next window opens with it.
@@ -285,7 +286,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     final changed = linkOpenChange(
       widget.settings.value,
       open: open,
-      remember: widget.remembersToolPanes,
+      quake: widget.isQuake,
     );
     if (changed != null) widget.saveSettings(changed);
   }

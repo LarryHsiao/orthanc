@@ -28,7 +28,9 @@ Settings reconcileSettings({
       current.jiraEmail != next.jiraEmail ||
       current.linkEdge != next.linkEdge ||
       current.linkTheme != next.linkTheme ||
-      current.linkOpen != next.linkOpen;
+      current.linkOpen != next.linkOpen ||
+      current.quakeLinkOpen != next.quakeLinkOpen ||
+      current.quakeGitOpen != next.quakeGitOpen;
   return changed ? next : current;
 }
 

@@ -288,6 +288,45 @@ void main() {
     });
   });
 
+  group('the quake window\'s panes', () {
+    test('are closed by default, as an old file reads', () {
+      const expected = (link: false, git: false);
+
+      final read = settingsFromJson(const {});
+
+      expect((link: read.quakeLinkOpen, git: read.quakeGitOpen), expected);
+    });
+
+    test('round-trip through json', () {
+      const expected = (link: true, git: true);
+      const settings = Settings(quakeLinkOpen: true, quakeGitOpen: true);
+
+      final read = settingsFromJson(settingsToJson(settings));
+
+      expect((link: read.quakeLinkOpen, git: read.quakeGitOpen), expected);
+    });
+
+    test('open state is kept apart from ordinary windows\'', () {
+      const expected = (
+        quakeLink: true,
+        quakeGit: true,
+        link: false,
+        git: false,
+      );
+
+      final changed = const Settings()
+          .withLinkOpen(true, quake: true)
+          .withGitOpen(true, quake: true);
+
+      expect((
+        quakeLink: changed.linkOpenIn(quake: true),
+        quakeGit: changed.gitOpenIn(quake: true),
+        link: changed.linkOpenIn(quake: false),
+        git: changed.gitOpenIn(quake: false),
+      ), expected);
+    });
+  });
+
   group('the Git pane', () {
     test('docks at the right, closed, by default', () {
       const expected = (edge: DockEdge.right, open: false);
@@ -306,11 +345,11 @@ void main() {
       expect((edge: read.gitEdge, open: read.gitOpen), expected);
     });
 
-    test('withGit leaves the Link pane as it was', () {
+    test('withGitOpen leaves the Link pane as it was', () {
       const expected = (link: true, git: true);
       const settings = Settings(linkOpen: true);
 
-      final changed = settings.withGit(open: true);
+      final changed = settings.withGitOpen(true, quake: false);
 
       expect((link: changed.linkOpen, git: changed.gitOpen), expected);
     });

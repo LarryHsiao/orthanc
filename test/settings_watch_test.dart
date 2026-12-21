@@ -180,4 +180,13 @@ void main() {
 
     expect(result, same(next));
   });
+
+  test('returns next when the quake window\'s pane memory differs', () {
+    const current = Settings();
+    const next = Settings(quakeLinkOpen: true, quakeGitOpen: true);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
+  });
 }
