@@ -6,9 +6,17 @@
 /// `onIconChange` leans on this to keep the last real directory in [name]
 /// once a program like Claude Code starts overwriting [activity] with its
 /// own message.
+///
+/// A slash command's title (`/minuial morning-start ritual`) starts with `/`
+/// too, but its first word is followed by a space before any second `/`, so
+/// it is not taken for a path. A top-level folder whose own name holds a
+/// space (`/My Drive/x`) is the one path this turns away.
 bool looksLikePath(String value) {
+  if (_slashCommand.hasMatch(value)) return false;
   return value.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(value);
 }
+
+final _slashCommand = RegExp(r'^/[^\s/]+\s');
 
 /// [path]'s last path segment — `orthanc` for `/Users/larry/orthanc` — for
 /// display, falling back to [path] itself when there is no segment (the
