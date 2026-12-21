@@ -65,6 +65,8 @@ class Settings {
     this.linkOpen = false,
     this.gitEdge = DockEdge.right,
     this.gitOpen = false,
+    this.quakeLinkOpen = false,
+    this.quakeGitOpen = false,
   });
 
   final String? executablePath;
@@ -104,25 +106,48 @@ class Settings {
   /// window.
   final LinkTheme linkTheme;
 
-  /// Whether the Link pane was last left open, so a new window opens with
-  /// it.
+  /// Whether the Link pane was last left open, so a new ordinary window
+  /// opens with it.
   final bool linkOpen;
 
   /// The edge a new Git pane docks along — the last one chosen.
   final DockEdge gitEdge;
 
-  /// Whether the Git pane was last left open, so a new window opens with it.
+  /// Whether the Git pane was last left open, so a new ordinary window opens
+  /// with it.
   final bool gitOpen;
 
-  /// These settings with the Link pane's [edge], [theme] or [open] state
-  /// changed, and everything else kept.
-  Settings withLink({DockEdge? edge, LinkTheme? theme, bool? open}) =>
-      _with(linkEdge: edge, linkTheme: theme, linkOpen: open);
+  /// As [linkOpen], for the quake window, which keeps its own memory so a
+  /// pane left open there does not open in ordinary windows.
+  final bool quakeLinkOpen;
 
-  /// These settings with the Git pane's [edge] or [open] state changed, and
+  /// As [gitOpen], for the quake window.
+  final bool quakeGitOpen;
+
+  /// Whether the Link pane was last left open in the quake window when
+  /// [quake], else in an ordinary one.
+  bool linkOpenIn({required bool quake}) => quake ? quakeLinkOpen : linkOpen;
+
+  /// As [linkOpenIn], for the Git pane.
+  bool gitOpenIn({required bool quake}) => quake ? quakeGitOpen : gitOpen;
+
+  /// These settings with the Link pane's open state changed for the quake
+  /// window when [quake], else for ordinary ones.
+  Settings withLinkOpen(bool open, {required bool quake}) =>
+      quake ? _with(quakeLinkOpen: open) : _with(linkOpen: open);
+
+  /// As [withLinkOpen], for the Git pane.
+  Settings withGitOpen(bool open, {required bool quake}) =>
+      quake ? _with(quakeGitOpen: open) : _with(gitOpen: open);
+
+  /// These settings with the Link pane's [edge] or [theme] changed, and
   /// everything else kept.
-  Settings withGit({DockEdge? edge, bool? open}) =>
-      _with(gitEdge: edge, gitOpen: open);
+  Settings withLink({DockEdge? edge, LinkTheme? theme}) =>
+      _with(linkEdge: edge, linkTheme: theme);
+
+  /// These settings with the Git pane's [edge] changed, and everything else
+  /// kept.
+  Settings withGit({DockEdge? edge}) => _with(gitEdge: edge);
 
   Settings _with({
     DockEdge? linkEdge,
@@ -130,6 +155,8 @@ class Settings {
     bool? linkOpen,
     DockEdge? gitEdge,
     bool? gitOpen,
+    bool? quakeLinkOpen,
+    bool? quakeGitOpen,
   }) => Settings(
     executablePath: executablePath,
     colorScheme: colorScheme,
@@ -147,6 +174,8 @@ class Settings {
     linkOpen: linkOpen ?? this.linkOpen,
     gitEdge: gitEdge ?? this.gitEdge,
     gitOpen: gitOpen ?? this.gitOpen,
+    quakeLinkOpen: quakeLinkOpen ?? this.quakeLinkOpen,
+    quakeGitOpen: quakeGitOpen ?? this.quakeGitOpen,
   );
 }
 
@@ -175,6 +204,8 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'linkOpen': settings.linkOpen,
     'gitEdge': settings.gitEdge.name,
     'gitOpen': settings.gitOpen,
+    'quakeLinkOpen': settings.quakeLinkOpen,
+    'quakeGitOpen': settings.quakeGitOpen,
   };
 }
 
@@ -200,6 +231,8 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     linkOpen: json['linkOpen'] as bool? ?? false,
     gitEdge: DockEdge.values.asNameMap()[json['gitEdge']] ?? DockEdge.right,
     gitOpen: json['gitOpen'] as bool? ?? false,
+    quakeLinkOpen: json['quakeLinkOpen'] as bool? ?? false,
+    quakeGitOpen: json['quakeGitOpen'] as bool? ?? false,
   );
 }
 

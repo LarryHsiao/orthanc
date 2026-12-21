@@ -341,7 +341,7 @@ class _OrthancAppState extends State<OrthancApp> {
                 linkPaneRequests: _linkPaneRequests.stream,
                 gitPaneRequests: _gitPaneRequests.stream,
                 saveSettings: _saveSettings,
-                remembersToolPanes: widget.kind != InstanceKind.quake,
+                isQuake: widget.kind == InstanceKind.quake,
               ),
             ),
           ),

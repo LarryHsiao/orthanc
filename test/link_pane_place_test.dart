@@ -128,7 +128,7 @@ void main() {
       final changed = linkOpenChange(
         const Settings(),
         open: true,
-        remember: true,
+        quake: false,
       );
 
       expect(changed?.linkOpen, expected);
@@ -140,22 +140,21 @@ void main() {
       final changed = linkOpenChange(
         const Settings(linkOpen: true),
         open: true,
-        remember: true,
+        quake: false,
       );
 
       expect(changed, expected);
     });
 
-    test('writes nothing for a window that does not remember', () {
-      const Settings? expected = null;
+    test('notes the quake window apart from ordinary ones', () {
+      const expected = (quake: true, ordinary: false);
 
-      final changed = linkOpenChange(
-        const Settings(),
-        open: true,
-        remember: false,
-      );
+      final changed = linkOpenChange(const Settings(), open: true, quake: true);
 
-      expect(changed, expected);
+      expect((
+        quake: changed?.quakeLinkOpen,
+        ordinary: changed?.linkOpen,
+      ), expected);
     });
   });
 
