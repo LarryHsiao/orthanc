@@ -661,6 +661,63 @@ void main() {
     expect(brightestAt(0) - brightestAt(driven), closeTo(driven, expected));
   });
 
+  test('the edge line lies a third of the way down to the shoulder', () {
+    const expected = 164.9;
+
+    expect(_road.edge, closeTo(expected, .01));
+  });
+
+  testWidgets('the shoulder band stands still as the convoy drives on', (
+    tester,
+  ) async {
+    final palette = _paletteOf(TerminalColorScheme.defaultScheme);
+    final scenery = RoadScenery(Random(7));
+    final spots = [for (var x = 0.0; x < _size.width; x += 20) Offset(x, 172)];
+    Future<List<double>> band(double dist) async => (await tester.runAsync(
+      () => _luminances(
+        _size,
+        spots,
+        (canvas) =>
+            scenery.paint(canvas, _size, _road, palette, clock: 0, dist: dist),
+      ),
+    ))!;
+
+    final expected = await band(0);
+
+    expect(await band(137), expected);
+  });
+
+  testWidgets('a vehicle on the shoulder is not lit by passing lamps', (
+    tester,
+  ) async {
+    final palette = _paletteOf(TerminalColorScheme.defaultScheme);
+    final road = _driving([
+      _member('0', ProgramState.working),
+      _member('1', ProgramState.idle),
+    ]);
+    final middle = _after(road, 2).carAt('1', _size);
+    // The parked body from its tail to just short of its nose, and from the
+    // middle of it down past the wheels — below the lane's moving backdrop.
+    final spot = [
+      for (var dx = -50.0; dx <= 34; dx += 4)
+        for (var dy = -4.0; dy <= 24; dy += 4) middle.translate(dx, dy),
+    ];
+    Future<List<double>> roof() async => (await tester.runAsync(
+      () => _luminances(
+        _size,
+        spot,
+        (canvas) => road.paint(canvas, _size, palette),
+      ),
+    ))!;
+
+    final expected = await roof();
+    _after(road, 1);
+    final later = await roof();
+    road.dispose();
+
+    expect(later, expected);
+  });
+
   for (final scheme in TerminalColorScheme.values) {
     final palette = _paletteOf(scheme);
     if (palette.background.computeLuminance() > .5) continue;
