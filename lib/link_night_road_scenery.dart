@@ -26,6 +26,11 @@ class RoadLayout {
   final double floor;
   final double front;
   final double scale;
+
+  /// The solid line the lane ends at; below it the road stands still.
+  double get edge => laneY + (shoulderY - laneY) * _edgeShare;
+
+  static const _edgeShare = .35;
 }
 
 /// Everything the convoy drives through: the sky, the hills and the town
@@ -449,7 +454,7 @@ class RoadScenery {
         dash,
       );
     }
-    final edge = road.laneY + (road.shoulderY - road.laneY) * .35;
+    final edge = road.edge;
     canvas
       ..drawRect(
         Rect.fromLTWH(0, edge, size.width, thick),
@@ -524,8 +529,9 @@ class RoadScenery {
     );
   }
 
-  /// The light a street lamp above [x] throws on the road, no further than
-  /// its edges.
+  /// The light a street lamp above [x] throws on the lane, no further than
+  /// its edges and never past the edge line: the shoulder below it does not
+  /// slide, so no light may run across it.
   void _paintLampPool(
     Canvas canvas,
     double x,
@@ -536,7 +542,7 @@ class RoadScenery {
   ) {
     canvas
       ..save()
-      ..clipRect(Rect.fromLTRB(0, road.top, size.width, road.floor));
+      ..clipRect(Rect.fromLTRB(0, road.top, size.width, road.edge));
     paintPool(
       canvas,
       _brush,

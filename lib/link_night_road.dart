@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -84,6 +85,10 @@ class NightRoad implements LinkDisplay {
   static const _minRoadAbove = 12.0;
   static const _shoulderDrop = 1.0;
   static const _minShoulderDrop = 16.0;
+
+  /// How brightly the street lamps light a vehicle that has stopped on the
+  /// shoulder, from 0 to 1. Fixed, since the lamps slide past it.
+  static const _shoulderLamplight = .25;
 
   /// How far the road runs on below a stopped vehicle's wheels, in pixels.
   static const _roadBelow = 5.0;
@@ -407,7 +412,11 @@ class NightRoad implements LinkDisplay {
   ) {
     final at = _placementOf(car, road, bob: _bob(index, car));
     final middle = at.left + at.width / 2;
-    final lamplight = _scenery.lamplight(middle, size, road, _dist);
+    final lamplight = lerpDouble(
+      _scenery.lamplight(middle, size, road, _dist),
+      _shoulderLamplight,
+      car.side,
+    )!;
     return (car: car, at: at, look: _lookOf(car, index, lamplight));
   }
 
