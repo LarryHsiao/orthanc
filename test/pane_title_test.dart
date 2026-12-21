@@ -200,4 +200,57 @@ void main() {
       expect(name, expected);
     });
   });
+
+  group('looksLikePath', () {
+    test('rejects a slash command with arguments', () {
+      const expected = false;
+
+      final result = looksLikePath('/minuial morning-start ritual');
+
+      expect(result, expected);
+    });
+
+    test('accepts a folder with a space deeper than the root', () {
+      const expected = true;
+
+      final result = looksLikePath('/Users/me/My Docs');
+
+      expect(result, expected);
+    });
+
+    test('accepts the root', () {
+      const expected = true;
+
+      final result = looksLikePath('/');
+
+      expect(result, expected);
+    });
+
+    test('accepts a plain folder', () {
+      const expected = true;
+
+      final result = looksLikePath('/Users/me/orthanc');
+
+      expect(result, expected);
+    });
+
+    test('accepts a Windows drive path', () {
+      const expected = true;
+
+      final result = looksLikePath(r'C:\work');
+
+      expect(result, expected);
+    });
+  });
+
+  test('keeps the folder ahead of a slash-command title', () {
+    const expected = 'skadi — /minuial morning-start ritual';
+
+    final result = paneTitle(
+      name: '/Users/me/skadi',
+      activity: '/minuial morning-start ritual',
+    );
+
+    expect(result, expected);
+  });
 }
