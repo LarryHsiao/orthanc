@@ -15,7 +15,7 @@ Linux is not supported.
 
 Forty-seven tagged releases stand, `v1.0.0` through `v1.20.0`, for
 both platforms. Milestones 0 and 1 are complete and walked by hand
-on macOS and Windows alike. `flutter test` runs 1,430 tests, 10 of them
+on macOS and Windows alike. `flutter test` runs 1,481 tests, 10 of them
 macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
@@ -112,6 +112,15 @@ Everything since Milestone 1 has been ordinary feature work.
     say so by writing the full path as UTF-8 text to the file named in
     `ORTHANC_FOLDER_FILE`, which every pane sets. Orthanc ships no hook that
     does this.
+- **A status bar for what every pane shares.** A strip along the bottom of the
+  window lists the servers running on this machine (a click opens one), what
+  is left of each account's 5-hour and 7-day quota, and the weather. A narrow
+  window gives up the weather, then the gauges, then moves servers to a `+N`
+  menu; the quota numbers always stay. Orthanc fetches none of it: a pane's
+  programs write it as files in the directory named by `ORTHANC_STATUS_DIR`,
+  in the format of [docs/status-files.md](docs/status-files.md), and until one
+  does the bar says it has nothing to show. A quota not updated for 15
+  minutes turns grey and shows its age.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.
@@ -283,13 +292,17 @@ Around those two:
   `lib/git_commits.dart` — the Git pane, its two halves, and the commit graph.
 - `lib/reported_folder.dart` — reads the folder a pane's program reports, and
   lets a change count once it has lasted 2 seconds.
+- `lib/window_status.dart` — reads the status files a pane's programs write,
+  and drops what is malformed or too old.
+- `lib/status_watch.dart` — reads them every 5 seconds, keeping only the
+  servers that answer.
 - `lib/handoff_endpoint.dart` — where each running instance listens for a
   pane dragged out of another window, and which of those endpoints are
   still alive.
 - `lib/launch_at_login.dart` — registers and removes quake mode as a login
   item on each platform.
 
-Twenty-two files hold pure decisions with no I/O, which is why they carry the
+Twenty-four files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
 
 - `lib/program_status.dart` — reads an OSC 7501 status report, and words it
@@ -338,6 +351,8 @@ bulk of the tests:
 - `lib/git_report.dart` — what to ask git, and how to read what it prints.
 - `lib/git_graph.dart` — which lane each commit and branch line is drawn in.
 - `lib/git_follow.dart` — which session the Git pane shows.
+- `lib/status_fit.dart` — what of the status bar a window has room for.
+- `lib/status_text.dart` — how the status bar words an age and a quota.
 - `lib/handoff_scrollback.dart` — a pane's scrollback, capped to its tail
   and made safe to replay into the receiving window's terminal.
 
@@ -400,7 +415,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-1,430 tests across 96 files, 10 of them macOS-only and skipped elsewhere. The
+1,481 tests across 101 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and

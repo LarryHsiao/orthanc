@@ -16,6 +16,7 @@ import 'reported_folder.dart';
 import 'session_path.dart';
 import 'settings.dart';
 import 'shell_prompt_hook.dart';
+import 'window_status.dart';
 
 /// One running program, its terminal, and what the window needs to know of it.
 ///
@@ -274,6 +275,7 @@ class Session {
         ...env,
         ...hook.environment,
         reportedFolderVariable: reportedFolder.file.path,
+        statusDirectoryVariable: statusDirectory().path,
       },
       workingDirectory: home,
     );

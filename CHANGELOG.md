@@ -10,6 +10,13 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Added
+
+- A status bar along the bottom of the window shows once what every session
+  would otherwise repeat: local servers, each account's quota, and the
+  weather. The programs in the panes supply it through files in the directory
+  named by the new `ORTHANC_STATUS_DIR` variable; see `docs/status-files.md`.
+
 ## [1.20.0] - 2026-12-21
 
 ### Added

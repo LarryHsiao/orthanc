@@ -5,22 +5,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pty/flutter_pty.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'settings.dart';
+import 'status_bar.dart';
+import 'status_watch.dart';
+import 'terminal_color_schemes.dart';
 import 'update_note.dart';
 import 'update_note_banner.dart';
+import 'window_status.dart';
 import 'workspace_view.dart';
 
 const _lastSeenVersionKey = 'last_seen_version';
 const _appcastFeedUrl =
     'https://raw.githubusercontent.com/LarryHsiao/orthanc/master/appcast.xml';
 
-/// Hosts the workspace, and around it: a silent launch-time update check
-/// (Sparkle/WinSparkle, via [autoUpdater]) and a one-time note if the last
-/// check already landed one. Both are best-effort — neither may ever block
-/// the terminal from opening or stand between the user and their keyboard.
+/// Hosts the workspace, the [StatusBar] beneath it, and around them: a silent
+/// launch-time update check (Sparkle/WinSparkle, via [autoUpdater]) and a
+/// one-time note if the last check already landed one. Those two are
+/// best-effort — neither may ever block the terminal from opening or stand
+/// between the user and their keyboard.
 ///
-/// Both run in the first instance alone. Every window is its own process, so
+/// Those two run in the first instance alone. Every window is its own process, so
 /// without that gate a second window would mean a second Sparkle checking,
 /// noting, and eventually installing over a bundle its siblings are running
 /// from.
@@ -70,15 +76,23 @@ class AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<AppRoot> {
+  final _status = StatusWatch(directory: statusDirectory());
   UpdateNoteState? _note;
 
   @override
   void initState() {
     super.initState();
+    _status.start();
     if (widget.isFirstInstance) {
       _showUpdateNoteIfAny();
       _checkForUpdate();
     }
+  }
+
+  @override
+  void dispose() {
+    _status.dispose();
+    super.dispose();
   }
 
   Future<void> _showUpdateNoteIfAny() async {
@@ -126,6 +140,14 @@ class _AppRootState extends State<AppRoot> {
             gitPaneRequests: widget.gitPaneRequests,
             saveSettings: widget.saveSettings,
             isQuake: widget.isQuake,
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: widget.settings,
+          builder: (context, settings, _) => StatusBar(
+            status: _status,
+            theme: terminalThemeFor(settings.colorScheme),
+            onOpen: launchUrl,
           ),
         ),
       ],
