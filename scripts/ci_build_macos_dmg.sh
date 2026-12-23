@@ -22,7 +22,7 @@
 #
 # Prerequisites on the runner:
 #   - macOS with Xcode (notarytool, stapler, codesign)
-#   - Flutter SDK on PATH (or FLUTTER_BIN override)
+#   - fvm on PATH, for the Flutter pinned in .fvmrc (or FLUTTER_BIN override)
 #
 # Required environment variables:
 #   DEVELOPER_ID_CERT_BASE64    base64 of Developer ID Application .p12
@@ -34,7 +34,7 @@
 #                               (any value — scoped to this build)
 #
 # Optional environment variables:
-#   FLUTTER_BIN                 flutter binary (default: "flutter")
+#   FLUTTER_BIN                 flutter command (default: "fvm flutter")
 #   APP_NAME                    bundle name (default: "orthanc")
 #   OUTPUT_DIR                  where to drop the DMG (default: "build/publish")
 #
@@ -46,7 +46,7 @@
 #
 set -euo pipefail
 
-FLUTTER_BIN="${FLUTTER_BIN:-flutter}"
+FLUTTER_BIN="${FLUTTER_BIN:-fvm flutter}"
 APP_NAME="${APP_NAME:-orthanc}"
 OUTPUT_DIR="${OUTPUT_DIR:-build/publish}"
 
