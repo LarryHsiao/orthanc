@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-23
+
 ### Added
 
 - A status bar along the bottom of the window shows once what every session

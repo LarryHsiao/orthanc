@@ -13,7 +13,7 @@ Linux is not supported.
 
 ## Status: shipping
 
-Forty-seven tagged releases stand, `v1.0.0` through `v1.20.0`, for
+Forty-eight tagged releases stand, `v1.0.0` through `v1.21.0`, for
 both platforms. Milestones 0 and 1 are complete and walked by hand
 on macOS and Windows alike. `flutter test` runs 1,481 tests, 10 of them
 macOS-only and skipped on Windows.
