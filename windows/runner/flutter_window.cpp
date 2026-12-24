@@ -15,6 +15,7 @@ constexpr UINT_PTR kShortcutsMenuId = 0x1010;
 constexpr UINT_PTR kQuakeMenuId = 0x1020;
 constexpr UINT_PTR kLinkMenuId = 0x1030;
 constexpr UINT_PTR kGitMenuId = 0x1040;
+constexpr UINT_PTR kUpdateMenuId = 0x1050;
 
 // WM_HOTKEY ids are a separate namespace from menu ids — no multiple-of-16
 // constraint applies.
@@ -54,7 +55,8 @@ void SetLaunchAtLogin(bool enabled) {
 
 // The title bar's native right-click/system menu has no Flutter-side
 // equivalent, so this appends "Settings…", "Keyboard Shortcuts…", "Quake
-// Window", "Link Pane" and "Git Pane" to it directly via Win32.
+// Window", "Link Pane", "Git Pane" and "Check for Updates…" to it directly via
+// Win32.
 void AppendSettingsMenuItem(HWND hwnd) {
   HMENU menu = GetSystemMenu(hwnd, FALSE);
   if (!menu) return;
@@ -64,6 +66,7 @@ void AppendSettingsMenuItem(HWND hwnd) {
   AppendMenu(menu, MF_STRING, kQuakeMenuId, L"Quake Window");
   AppendMenu(menu, MF_STRING, kLinkMenuId, L"Link Pane");
   AppendMenu(menu, MF_STRING, kGitMenuId, L"Git Pane");
+  AppendMenu(menu, MF_STRING, kUpdateMenuId, L"Check for Updates…");
 }
 
 // The work area of the display under the cursor, as an EncodableMap Dart's
@@ -328,6 +331,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       }
       if ((wparam & 0xFFF0) == kGitMenuId && system_menu_channel_) {
         system_menu_channel_->InvokeMethod("openGit", nullptr);
+        return 0;
+      }
+      if ((wparam & 0xFFF0) == kUpdateMenuId && system_menu_channel_) {
+        system_menu_channel_->InvokeMethod("checkForUpdates", nullptr);
         return 0;
       }
       break;

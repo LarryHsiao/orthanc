@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:auto_updater/auto_updater.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pty/flutter_pty.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,17 +10,16 @@ import 'settings.dart';
 import 'status_bar.dart';
 import 'status_watch.dart';
 import 'terminal_color_schemes.dart';
+import 'update_check.dart';
 import 'update_note.dart';
 import 'update_note_banner.dart';
 import 'window_status.dart';
 import 'workspace_view.dart';
 
 const _lastSeenVersionKey = 'last_seen_version';
-const _appcastFeedUrl =
-    'https://raw.githubusercontent.com/LarryHsiao/orthanc/master/appcast.xml';
 
 /// Hosts the workspace, the [StatusBar] beneath it, and around them: a silent
-/// launch-time update check (Sparkle/WinSparkle, via [autoUpdater]) and a
+/// launch-time update check (Sparkle/WinSparkle, via [checkForUpdates]) and a
 /// one-time note if the last check already landed one. Those two are
 /// best-effort — neither may ever block the terminal from opening or stand
 /// between the user and their keyboard.
@@ -29,7 +27,8 @@ const _appcastFeedUrl =
 /// Those two run in the first instance alone. Every window is its own process, so
 /// without that gate a second window would mean a second Sparkle checking,
 /// noting, and eventually installing over a bundle its siblings are running
-/// from.
+/// from. The menu's "Check for Updates…" is the one exception: the user asks
+/// for it by hand, so it runs from any window.
 class AppRoot extends StatefulWidget {
   const AppRoot({
     super.key,
@@ -85,7 +84,7 @@ class _AppRootState extends State<AppRoot> {
     _status.start();
     if (widget.isFirstInstance) {
       _showUpdateNoteIfAny();
-      _checkForUpdate();
+      checkForUpdates(inBackground: true);
     }
   }
 
@@ -106,17 +105,6 @@ class _AppRootState extends State<AppRoot> {
     );
     if (state.shouldShow && mounted) {
       setState(() => _note = state);
-    }
-  }
-
-  Future<void> _checkForUpdate() async {
-    try {
-      await autoUpdater.setFeedURL(_appcastFeedUrl);
-      await autoUpdater.checkForUpdates(inBackground: true);
-    } catch (_) {
-      // Fail silent by design — see the design spec's Error handling
-      // section. A missing feed or a network hiccup is not worth
-      // surfacing at launch; the next launch tries again.
     }
   }
 
