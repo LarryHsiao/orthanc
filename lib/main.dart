@@ -26,6 +26,7 @@ import 'settings_store.dart';
 import 'settings_watch.dart';
 import 'shell_command.dart';
 import 'shortcuts_dialog.dart';
+import 'update_check.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -145,6 +146,9 @@ class _OrthancAppState extends State<OrthancApp> {
     _systemMenuChannel.setMethodCallHandler((call) async {
       if (call.method == 'openSettings') _openSettings();
       if (call.method == 'openShortcuts') _openShortcuts();
+      if (call.method == 'checkForUpdates') {
+        checkForUpdates(inBackground: false);
+      }
       if (call.method == 'openQuake') _summonOrSpawnQuake();
       if (call.method == 'openLink') _linkPaneRequests.add(null);
       if (call.method == 'openGit') _gitPaneRequests.add(null);
@@ -300,6 +304,10 @@ class _OrthancAppState extends State<OrthancApp> {
             PlatformMenuItem(
               label: 'Keyboard Shortcuts…',
               onSelected: _openShortcuts,
+            ),
+            PlatformMenuItem(
+              label: 'Check for Updates…',
+              onSelected: () => checkForUpdates(inBackground: false),
             ),
             PlatformMenuItem(
               label: 'Quit',
