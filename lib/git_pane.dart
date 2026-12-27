@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'git_detail.dart';
 import 'git_follow.dart';
@@ -50,6 +51,7 @@ class GitPaneView extends StatelessWidget {
     required this.controls,
     required this.slot,
     required this.onSelect,
+    this.onOpen = _launch,
   });
 
   static const title = '⎇ Git ▾';
@@ -61,6 +63,11 @@ class GitPaneView extends StatelessWidget {
 
   /// Asked for when a listed session is double-clicked: focus its pane.
   final void Function(String sessionId) onSelect;
+
+  /// Asked for when a pull request's line is clicked: show it in a browser.
+  final void Function(Uri url) onOpen;
+
+  static void _launch(Uri url) => launchUrl(url);
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +113,13 @@ class GitPaneView extends StatelessWidget {
               ),
             ),
           Expanded(
-            child: GitDetail(shown: _shown(view), theme: slot.theme),
+            child: GitDetail(
+              shown: _shown(view),
+              theme: slot.theme,
+              prReport: controls.watch.shownPrReport,
+              branch: controls.watch.shownBranch,
+              onOpen: onOpen,
+            ),
           ),
         ],
       ),

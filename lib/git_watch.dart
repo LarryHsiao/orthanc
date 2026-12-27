@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import 'git_command.dart';
 import 'git_follow.dart';
+import 'git_report.dart';
 import 'git_repository.dart';
 import 'git_view.dart';
+import 'pr_watch.dart';
 import 'program_status.dart';
 import 'session.dart';
 
@@ -22,7 +24,7 @@ const gitIdleInterval = Duration(seconds: 10);
 /// place, or closed and opened again, is still on the same worktree. Git is
 /// only asked while something watches — see [watch].
 class GitWatch extends ChangeNotifier {
-  GitWatch({required this.sessions, this.run = runGit}) {
+  GitWatch({required this.sessions, this.run = runGit, this.prs}) {
     sessions.addListener(_onSessions);
     _onSessions();
   }
@@ -30,11 +32,15 @@ class GitWatch extends ChangeNotifier {
   final ValueListenable<List<Session>> sessions;
   final GitRun run;
 
+  /// Where pull requests are learned from, or null to show none.
+  final PrWatch? prs;
+
   /// How to stop listening to each session, by its id.
   final _watched = <String, VoidCallback>{};
   final _seen = <String, (ProgramState?, String?)>{};
   final _working = <String>[];
   final _expanded = <String>{};
+  final _prReports = <String, PrReport>{};
   String? _focused;
   String? _worked;
   String? _pinned;
@@ -61,6 +67,32 @@ class GitWatch extends ChangeNotifier {
 
   String? get _subject =>
       followedSession(_follow, focused: _focused, worked: _worked);
+
+  /// What was last learned of [repository]'s pull requests, or null when
+  /// nothing was asked yet.
+  PrReport? prReportFor(GitRepository repository) =>
+      _prReports[repository.mainPath];
+
+  /// What was last learned of the pull requests of the repository the shown
+  /// worktree is in, or null.
+  PrReport? get shownPrReport {
+    final shown = _shownTree;
+    return shown == null ? null : _prReports[shown.$1.mainPath];
+  }
+
+  /// The branch checked out in the shown worktree, or null when there is
+  /// none or no worktree is shown.
+  String? get shownBranch => _shownTree?.$2.branch;
+
+  (GitRepository, GitTree)? get _shownTree {
+    final path = treePath;
+    for (final repository in _view.repositories) {
+      for (final tree in repository.trees) {
+        if (tree.path == path) return (repository, tree);
+      }
+    }
+    return null;
+  }
 
   /// Whether the worktrees of [repository] that no session is in are listed
   /// out rather than counted on one line.
@@ -180,6 +212,7 @@ class GitWatch extends ChangeNotifier {
         if (_stale) continue;
         _view = view;
         notifyListeners();
+        unawaited(_readPullRequests());
       } while (_stale && _watchers > 0);
     } finally {
       _reading = false;
@@ -191,6 +224,26 @@ class GitWatch extends ChangeNotifier {
     if (_disposed || _watchers == 0) return;
     final isBusy = _working.isNotEmpty || _isSettling;
     _timer = Timer(isBusy ? gitBusyInterval : gitIdleInterval, refresh);
+  }
+
+  /// Asks for the pull requests of every repository in the view. They are
+  /// reused for a minute, so asking at every reading costs nothing.
+  Future<void> _readPullRequests() async {
+    final prs = this.prs;
+    // The pane may have closed while the reading was on its way.
+    if (prs == null || _watchers == 0) return;
+    final repositories = _view.repositories;
+    final reports = await Future.wait(
+      repositories.map((repository) => prs.report(repository.mainPath)),
+    );
+    if (_disposed) return;
+    var isChanged = false;
+    for (final (index, repository) in repositories.indexed) {
+      if (identical(_prReports[repository.mainPath], reports[index])) continue;
+      _prReports[repository.mainPath] = reports[index];
+      isChanged = true;
+    }
+    if (isChanged) notifyListeners();
   }
 
   Future<GitView> _read() async {

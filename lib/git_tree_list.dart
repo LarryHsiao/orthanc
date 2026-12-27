@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
+import 'git_pull_request.dart';
 import 'git_report.dart';
 import 'git_repository.dart';
 import 'git_text.dart';
@@ -10,6 +11,8 @@ import 'git_watch.dart';
 import 'home_directory.dart';
 import 'pane_bar.dart';
 import 'pane_title.dart';
+import 'pr_status.dart';
+import 'pr_watch.dart';
 import 'program_status.dart';
 import 'session.dart';
 import 'working_ring.dart';
@@ -97,10 +100,12 @@ class GitTreeList extends StatelessWidget {
         homes.contains(tree.path) || tree.path == watch.treePath;
     final rest = repository.trees.where((tree) => !isListed(tree)).toList();
     final isExpanded = watch.isExpanded(repository);
+    final report = watch.prReportFor(repository);
+    Widget tree(GitTree each) => _tree(each, report);
     yield _heading(repository.name);
-    yield* repository.trees.where(isListed).map(_tree);
+    yield* repository.trees.where(isListed).map(tree);
     if (rest.isNotEmpty) yield _restLine(repository, rest.length, isExpanded);
-    if (isExpanded) yield* rest.map(_tree);
+    if (isExpanded) yield* rest.map(tree);
   }
 
   Widget _restLine(GitRepository repository, int count, bool isExpanded) {
@@ -123,8 +128,12 @@ class GitTreeList extends StatelessWidget {
     );
   }
 
-  Widget _tree(GitTree tree) {
+  Widget _tree(GitTree tree, PrReport? report) {
     final isShown = tree.path == watch.treePath;
+    final branch = tree.branch;
+    final pr = report is PrFound && branch != null
+        ? report.forBranch(branch)
+        : null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => watch.pin(tree.path),
@@ -135,6 +144,7 @@ class GitTreeList extends StatelessWidget {
             children: [
               Expanded(child: _branch(tree.label)),
               const SizedBox(width: _edge),
+              if (pr != null) ...[_pullRequest(pr), const SizedBox(width: 6)],
               _counts(watch.view.statuses[tree.path]),
             ],
           ),
@@ -186,6 +196,25 @@ class GitTreeList extends StatelessWidget {
     folderStyle: _text.code(theme.brightBlack),
     nameStyle: _text.code(theme.brightBlack),
   );
+
+  /// `#482 ✓`: the request opened from the branch, and where its checks
+  /// stand. A draft's number is dimmed; no checks leave the number alone.
+  Widget _pullRequest(PullRequest pr) {
+    final (glyph, color) = prMark(pr.checks, theme);
+    final number = pr.isDraft ? theme.brightBlack : theme.foreground;
+    return Tooltip(
+      message: prTooltip(pr),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '#${pr.number}', style: _text.code(number)),
+            if (glyph != null)
+              TextSpan(text: ' $glyph', style: _text.code(color)),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// `↑1 ↓2 ●3`: commits ahead and behind, and files changed. Nothing at all
   /// for a worktree whose status was not read.
