@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/gh_command.dart';
 import 'package:orthanc/git_command.dart';
 import 'package:orthanc/git_pane.dart';
 import 'package:orthanc/git_watch.dart';
 import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/pr_watch.dart';
 import 'package:orthanc/session.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
@@ -28,8 +33,12 @@ class _Git {
   Object? fault;
   final asked = <String>[];
 
+  /// When set, every answer waits for it.
+  Future<void>? gate;
+
   Future<String> run(String folder, List<String> arguments) async {
     asked.add(folder);
+    await gate;
     if (isMissing) throw const GitMissing();
     if (fault case final fault?) throw fault;
     final top = RegExp('^/(one|one-side|one-idle|two)').stringMatch(folder);
@@ -75,17 +84,20 @@ class _Window {
     List<Session> sessions, {
     _Git? git,
     this.width = _paneWidth,
+    this.prs,
   }) : git = git ?? _Git(),
        sessions = ValueNotifier(sessions);
 
   final WidgetTester tester;
   final double width;
   final _Git git;
+  final PrWatch? prs;
+  final opened = <Uri>[];
   final ValueNotifier<List<Session>> sessions;
   final selected = <String>[];
   final moves = <DockEdge>[];
   var focusRequests = 0;
-  late final watch = GitWatch(sessions: sessions, run: git.run);
+  late final watch = GitWatch(sessions: sessions, run: git.run, prs: prs);
 
   Future<void> open() async {
     tester.view.physicalSize = const Size(800, 600);
@@ -141,6 +153,7 @@ class _Window {
       isDropTarget: false,
     ),
     onSelect: selected.add,
+    onOpen: opened.add,
   );
 
   /// A working ring never settles, so frames are counted instead.
@@ -156,7 +169,326 @@ class _Window {
   }
 }
 
+/// What `gh pr list` prints for one request from [branch].
+String _pullRequests(
+  String branch, {
+  int number = 482,
+  bool isDraft = false,
+  String? url,
+  List<Map<String, Object?>> checks = const [
+    {'__typename': 'CheckRun', 'status': 'IN_PROGRESS'},
+  ],
+}) => jsonEncode([
+      {
+        'number': number,
+        'headRefName': branch,
+        'url': url ?? 'https://github.com/o/r/pull/$number',
+        'isDraft': isDraft,
+        'reviewDecision': 'APPROVED',
+        'statusCheckRollup': checks,
+      },
+    ]);
+
 void main() {
+  group('the pull request line', () {
+    const line = 'PR #482 · 0/1 checks · approved';
+
+    testWidgets('names the request of the worktree shown, over its changes', (
+      tester,
+    ) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.text(line), findsOneWidget);
+    });
+
+    testWidgets('a click opens the request in the browser', (tester) async {
+      final expected = [Uri.parse('https://github.com/o/r/pull/482')];
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text(line));
+      await window.settle();
+
+      expect(window.opened, expected);
+    });
+
+    testWidgets('an address that is not http or https is never opened', (
+      tester,
+    ) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch(
+        (folder, arguments) async =>
+            _pullRequests('main', url: 'file:///etc/passwd'),
+      );
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text(line));
+      await window.settle();
+
+      expect(window.opened, isEmpty);
+    });
+
+    testWidgets('is cut to one line with an ellipsis, not wrapped', (
+      tester,
+    ) async {
+      const expected = (1, TextOverflow.ellipsis);
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      final text = tester.widget<Text>(find.text(line));
+
+      expect((text.maxLines, text.overflow), expected);
+    });
+
+    testWidgets('a branch with no request has no line', (tester) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => '[]');
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.textContaining('PR #'), findsNothing);
+    });
+
+    testWidgets('with gh unavailable, one dim line says why', (tester) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => throw const GhMissing());
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.text(prGhMissingMessage), findsOneWidget);
+    });
+
+    testWidgets('with no gh asked at all, there is no line', (tester) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final window = _Window(tester, [a]);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.textContaining('PR #'), findsNothing);
+    });
+  });
+
+  group('the pull request chip', () {
+    testWidgets('a draft request has its number dimmed', (tester) async {
+      final theme = terminalThemeFor(TerminalColorScheme.dracula);
+      final expected = [theme.brightBlack, theme.foreground];
+      final colors = <Color?>[];
+      for (final isDraft in [true, false]) {
+        final a = _session('a', folder: '/one', state: 'done');
+        final prs = PrWatch(
+          (folder, arguments) async => _pullRequests('main', isDraft: isDraft),
+        );
+        final window = _Window(tester, [a], prs: prs);
+        await window.open();
+        await window.focus(a);
+        final chip = tester.widget<Text>(find.text('#482 …'));
+        colors.add((chip.textSpan! as TextSpan).children!.first.style?.color);
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      expect(colors, expected);
+    });
+
+    testWidgets('gh is not asked once the pane has gone, though a reading '
+        'was on its way', (tester) async {
+      final asked = <String>[];
+      final gate = Completer<void>();
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async {
+        asked.add(folder);
+        return '[]';
+      });
+      final git = _Git()..gate = gate.future;
+      final window = _Window(tester, [a], git: git, prs: prs);
+      await window.open();
+
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await window.settle();
+
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('shows on the worktree shown, with where its checks stand', (
+      tester,
+    ) async {
+      const expected = '#482 …';
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      expect(find.text(expected), findsOneWidget);
+    });
+
+    testWidgets('reads passing as a tick, failing as a cross', (tester) async {
+      const expected = ['#482 ✓', '#482 ✕'];
+      final seen = <String>[];
+      for (final conclusion in ['SUCCESS', 'FAILURE']) {
+        final a = _session('a', folder: '/one', state: 'done');
+        final prs = PrWatch(
+          (folder, arguments) async => _pullRequests(
+            'main',
+            checks: [
+              {
+                '__typename': 'CheckRun',
+                'status': 'COMPLETED',
+                'conclusion': conclusion,
+              },
+            ],
+          ),
+        );
+        final window = _Window(tester, [a], prs: prs);
+        await window.open();
+        await window.focus(a);
+        seen.add(
+          [
+            for (final glyph in ['✓', '✕'])
+              if (find.text('#482 $glyph').evaluate().isNotEmpty) '#482 $glyph',
+          ].single,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      expect(seen, expected);
+    });
+
+    testWidgets('a request with no checks shows its number alone', (
+      tester,
+    ) async {
+      const expected = '#482';
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch(
+        (folder, arguments) async => _pullRequests('main', checks: const []),
+      );
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      expect(find.text(expected), findsOneWidget);
+    });
+
+    testWidgets('asks gh in the repository, not in a worktree', (tester) async {
+      const expected = ['/one'];
+      final asked = <String>[];
+      final a = _session('a', folder: '/one-side', state: 'done');
+      final prs = PrWatch((folder, arguments) async {
+        asked.add(folder);
+        return '[]';
+      });
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      expect(asked.toSet().toList(), expected);
+    });
+
+    testWidgets('shows on a worktree that is not the one shown, too', (
+      tester,
+    ) async {
+      const expected = '#9';
+      final a = _session('a', folder: '/one', state: 'done');
+      final b = _session('b', folder: '/one-side', state: 'done');
+      final prs = PrWatch(
+        (folder, arguments) async => _pullRequests('side', number: 9),
+      );
+      final window = _Window(tester, [a, b], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.textContaining(expected), findsOneWidget);
+    });
+
+    testWidgets('shows on each repository, each asked about on its own', (
+      tester,
+    ) async {
+      const expectedFolders = ['/one', '/two'];
+      const expectedChips = ['#1 …', '#2 …'];
+      final asked = <String>[];
+      final a = _session('a', folder: '/one', state: 'done');
+      final b = _session('b', folder: '/two', state: 'done');
+      final prs = PrWatch((folder, arguments) async {
+        asked.add(folder);
+        return folder == '/one'
+            ? _pullRequests('main', number: 1)
+            : _pullRequests('trunk', number: 2);
+      });
+      final window = _Window(tester, [a, b], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(asked.toSet().toList()..sort(), expectedFolders);
+      expect([
+        for (final number in expectedChips)
+          if (find.text(number).evaluate().length == 1) number,
+      ], expectedChips);
+    });
+
+    testWidgets('a folded worktree with a request shows its chip once opened', (
+      tester,
+    ) async {
+      const expected = '#3';
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch(
+        (folder, arguments) async => _pullRequests('idle', number: 3),
+      );
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text('▸ 2 more worktrees'));
+      await window.settle();
+
+      expect(find.textContaining(expected), findsOneWidget);
+    });
+
+    testWidgets('a branch with no request shows no chip', (tester) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => '[]');
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.textContaining('#'), findsNothing);
+    });
+
+    testWidgets('with gh unavailable the row reads as it did, no chip', (
+      tester,
+    ) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => throw const GhMissing());
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.textContaining('#'), findsNothing);
+      expect(find.text('⎇ main'), findsOneWidget);
+    });
+  });
+
   group('which worktree is shown', () {
     testWidgets('follows the focused terminal', (tester) async {
       const expected = ['/one', '/two'];

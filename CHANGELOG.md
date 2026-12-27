@@ -10,6 +10,14 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Added
+
+- The Git pane shows each worktree's open GitHub pull request: its number and
+  the state of its checks on the row, and a line over the changes with the
+  check count and review state that opens the request when clicked. It asks
+  the GitHub CLI (`gh`) once a minute per repository, and only while the pane
+  is open.
+
 ## [1.21.0] - 2026-12-23
 
 ### Added

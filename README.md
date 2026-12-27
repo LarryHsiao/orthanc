@@ -112,6 +112,15 @@ Everything since Milestone 1 has been ordinary feature work.
     say so by writing the full path as UTF-8 text to the file named in
     `ORTHANC_FOLDER_FILE`, which every pane sets. Orthanc ships no hook that
     does this.
+  - **Pull requests.** A worktree whose branch has an open GitHub pull request
+    shows `#482` and a mark for its checks on its row — `✓` passing, `…`
+    running, `✕` failing, nothing when it has none; a draft's number is
+    dimmed. The chosen worktree's lower half opens with `PR #482 · 5/6 checks
+    · approved`, and a click opens it in the browser. It asks the GitHub CLI
+    (`gh`, which must be installed and signed in), once a minute for each
+    repository and only while the pane is open; with no `gh`, no login or no
+    GitHub remote, the line says why and nothing else changes. GitLab is not
+    covered.
 - **A status bar for what every pane shares.** A strip along the bottom of the
   window lists the servers running on this machine (a click opens one), what
   is left of each account's 5-hour and 7-day quota, and the weather. A narrow

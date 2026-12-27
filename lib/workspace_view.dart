@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_pty/flutter_pty.dart';
 import 'package:path/path.dart' as p;
 
+import 'gh_command.dart';
 import 'git_pane.dart';
 import 'git_watch.dart';
 import 'handoff_endpoint.dart';
@@ -21,6 +22,7 @@ import 'jira_tokens.dart';
 import 'link_preview_fetch.dart';
 import 'link_preview_source.dart';
 import 'new_instance.dart';
+import 'pr_watch.dart';
 import 'reported_folder.dart';
 import 'session.dart';
 import 'session_clipboard.dart';
@@ -182,7 +184,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     super.initState();
     // First run opens one session — there is no empty state to design.
     final first = _open();
-    _gitWatch = GitWatch(sessions: sessions.all);
+    _gitWatch = GitWatch(sessions: sessions.all, prs: PrWatch(runGh));
     final remembered = widget.settings.value;
     final linked = restoreToolPane(
       Workspace.single(first.id),

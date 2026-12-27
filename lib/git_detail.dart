@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
 import 'git_commits.dart';
+import 'git_pull_request.dart';
 import 'git_report.dart';
 import 'git_text.dart';
 import 'git_view.dart';
+import 'pr_watch.dart';
 
 /// [value] with a comma between each three digits, as in `12,480`.
 String groupedDigits(int value) =>
@@ -16,10 +18,25 @@ String groupedDigits(int value) =>
 /// the commits behind it, or why there is nothing to show. [shown] is null
 /// while that is still being read.
 class GitDetail extends StatelessWidget {
-  const GitDetail({super.key, required this.shown, required this.theme});
+  const GitDetail({
+    super.key,
+    required this.shown,
+    required this.theme,
+    required this.onOpen,
+    this.prReport,
+    this.branch,
+  });
 
   final GitShown? shown;
   final TerminalTheme theme;
+
+  /// What is known of the shown worktree's repository's pull requests, and
+  /// the branch checked out there.
+  final PrReport? prReport;
+  final String? branch;
+
+  /// Asked for when a pull request's line is clicked.
+  final void Function(Uri url) onOpen;
 
   @override
   Widget build(BuildContext context) => switch (shown) {
@@ -35,6 +52,9 @@ class GitDetail extends StatelessWidget {
       key: ValueKey(tree.treePath),
       tree: tree,
       theme: theme,
+      prReport: prReport,
+      branch: branch,
+      onOpen: onOpen,
     ),
   };
 
@@ -55,7 +75,14 @@ class GitDetail extends StatelessWidget {
 
 /// One worktree's changes, over its commits.
 class GitTreeDetail extends StatefulWidget {
-  const GitTreeDetail({super.key, required this.tree, required this.theme});
+  const GitTreeDetail({
+    super.key,
+    required this.tree,
+    required this.theme,
+    required this.onOpen,
+    this.prReport,
+    this.branch,
+  });
 
   static const cleanMessage = 'Working tree clean';
   static const noCommitMessage = 'No commits yet';
@@ -67,6 +94,9 @@ class GitTreeDetail extends StatefulWidget {
 
   final GitShownTree tree;
   final TerminalTheme theme;
+  final PrReport? prReport;
+  final String? branch;
+  final void Function(Uri url) onOpen;
 
   @override
   State<GitTreeDetail> createState() => _GitTreeDetailState();
@@ -87,6 +117,14 @@ class _GitTreeDetailState extends State<GitTreeDetail> {
   Widget build(BuildContext context) => CustomScrollView(
     primary: false,
     slivers: [
+      SliverToBoxAdapter(
+        child: GitPullRequestLine(
+          report: widget.prReport,
+          branch: widget.branch,
+          theme: theme,
+          onOpen: widget.onOpen,
+        ),
+      ),
       SliverToBoxAdapter(child: _changesHeading(tree)),
       ..._changes(),
       SliverToBoxAdapter(
