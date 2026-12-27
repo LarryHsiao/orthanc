@@ -10,8 +10,12 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-28
+
 ### Added
 
+- A **Check for Updates…** item in the app menu (the title-bar menu on
+  Windows) looks for an update on demand.
 - The Git pane shows each worktree's open GitHub pull request: its number and
   the state of its checks on the row, and a line over the changes with the
   check count and review state that opens the request when clicked. It asks
