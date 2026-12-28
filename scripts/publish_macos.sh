@@ -17,9 +17,10 @@
 # Prerequisites:
 #   - Flutter SDK on PATH
 #   - A "Developer ID Application" identity in the login keychain
-#   - Vaultwarden reachable via ~/.claude/hooks/secret.sh, item
-#     "apple-notarization" (login.username = Apple ID, login.password =
-#     app-specific password)
+#   - Vaultwarden reachable via hooks/secret.sh, item "apple-notarization"
+#     (login.username = Apple ID, login.password = app-specific password).
+#     The helper is looked for under $CLAUDE_CONFIG_DIR, then ~/.claude,
+#     ~/.claude-personal and ~/.claude-work
 #   - create-dmg (optional; falls back to hdiutil if absent)
 #   - gh CLI, authenticated (only needed for --publish)
 #
@@ -50,9 +51,21 @@ if [ -z "$VERSION" ]; then
 fi
 echo "==> Version: $VERSION"
 
+SECRET_SH=""
+for root in "${CLAUDE_CONFIG_DIR:-}" "$HOME/.claude" "$HOME/.claude-personal" "$HOME/.claude-work"; do
+  if [ -n "$root" ] && [ -f "$root/hooks/secret.sh" ]; then
+    SECRET_SH="$root/hooks/secret.sh"
+    break
+  fi
+done
+if [ -z "$SECRET_SH" ]; then
+  echo "error: hooks/secret.sh not found under \$CLAUDE_CONFIG_DIR, ~/.claude, ~/.claude-personal or ~/.claude-work" >&2
+  exit 1
+fi
+
 echo "==> Resolving Apple credentials from Vaultwarden"
-APPLE_ID="$(~/.claude/hooks/secret.sh apple-notarization username)"
-APPLE_APP_PASSWORD="$(~/.claude/hooks/secret.sh apple-notarization password)"
+APPLE_ID="$(bash "$SECRET_SH" apple-notarization username)"
+APPLE_APP_PASSWORD="$(bash "$SECRET_SH" apple-notarization password)"
 if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
   echo "error: could not resolve Apple ID / app-specific password from Vaultwarden (item: apple-notarization)" >&2
   exit 1
