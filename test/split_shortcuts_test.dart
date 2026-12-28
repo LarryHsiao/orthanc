@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/font_zoom.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/split_shortcuts.dart';
 
@@ -32,6 +33,65 @@ PaneAction? windowsAction(
 );
 
 void main() {
+  group('font zoom', () {
+    final chords = {
+      LogicalKeyboardKey.equal: FontZoom.larger,
+      LogicalKeyboardKey.add: FontZoom.larger,
+      LogicalKeyboardKey.numpadAdd: FontZoom.larger,
+      LogicalKeyboardKey.minus: FontZoom.smaller,
+      LogicalKeyboardKey.numpadSubtract: FontZoom.smaller,
+      LogicalKeyboardKey.digit0: FontZoom.reset,
+      LogicalKeyboardKey.numpad0: FontZoom.reset,
+    };
+
+    for (final MapEntry(key: key, value: expected) in chords.entries) {
+      test('Cmd and Ctrl with ${key.debugName} zoom $expected', () {
+        final mac = macAction(key, meta: true);
+        final windows = windowsAction(key, control: true);
+
+        expect((mac as ZoomFont).zoom, expected);
+        expect((windows as ZoomFont).zoom, expected);
+      });
+    }
+
+    test('Shift is allowed for the plus sign', () {
+      const expected = FontZoom.larger;
+
+      final mac = macAction(LogicalKeyboardKey.equal, meta: true, shift: true);
+      final windows = windowsAction(
+        LogicalKeyboardKey.equal,
+        control: true,
+        shift: true,
+      );
+
+      expect((mac as ZoomFont).zoom, expected);
+      expect((windows as ZoomFont).zoom, expected);
+    });
+
+    test('other modifiers leave the key to the terminal', () {
+      const PaneAction? expected = null;
+
+      expect(macAction(LogicalKeyboardKey.equal), expected);
+      expect(
+        macAction(LogicalKeyboardKey.minus, meta: true, shift: true),
+        expected,
+      );
+      expect(
+        macAction(LogicalKeyboardKey.digit0, meta: true, alt: true),
+        expected,
+      );
+      expect(windowsAction(LogicalKeyboardKey.minus), expected);
+      expect(
+        windowsAction(LogicalKeyboardKey.minus, control: true, shift: true),
+        expected,
+      );
+      expect(
+        windowsAction(LogicalKeyboardKey.digit0, control: true, alt: true),
+        expected,
+      );
+    });
+  });
+
   group('macOS', () {
     test('Cmd+D splits into a row', () {
       const expected = SplitAxis.row;

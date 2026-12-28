@@ -10,6 +10,11 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Added
+
+- `Cmd+=`, `Cmd+-` and `Cmd+0` (`Ctrl` on Windows) enlarge, shrink and reset
+  the terminal text in every pane.
+
 ## [1.23.1] - 2026-12-28
 
 ### Fixed

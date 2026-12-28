@@ -161,6 +161,19 @@ void main() {
     expect(settings.value.linkEdge, expected);
   });
 
+  testWidgets('Save keeps a text size zoomed while the dialog was open', (
+    tester,
+  ) async {
+    const expected = 20.0;
+    final settings = await pumpDialog(tester);
+    settings.value = const Settings(fontSize: expected);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(settings.value.fontSize, expected);
+  });
+
   testWidgets('Save keeps the Link pane theme and open state', (tester) async {
     const expected = (theme: LinkTheme.neuralLink, open: true);
     final settings = await pumpDialog(

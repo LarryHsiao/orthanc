@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_pty/flutter_pty.dart';
 import 'package:path/path.dart' as p;
 
+import 'font_zoom.dart';
 import 'gh_command.dart';
 import 'git_pane.dart';
 import 'git_watch.dart';
@@ -92,19 +93,26 @@ class WorkspaceView extends StatefulWidget {
     required this.gitPaneRequests,
     required this.saveSettings,
     required this.isQuake,
+    this.startSession = _startProcess,
   });
 
   final ValueNotifier<Settings> settings;
 
   /// Keeps [settings] as given — in memory, and in the settings file every
-  /// window reads — when the Link pane's theme, or either tool pane's edge or
-  /// open state, changes.
+  /// window reads — when this widget changes one: the Link pane's theme, a
+  /// tool pane's edge or open state, or the terminal text size.
   final void Function(Settings settings) saveSettings;
 
   /// Whether this is the quake window, which opens with the Link and Git
   /// panes last left open in it, and records their opening and closing apart
   /// from ordinary windows.
   final bool isQuake;
+
+  /// Starts a new pane's process. A test passes its own, since a widget test
+  /// cannot spawn a pty.
+  final void Function(Session session) startSession;
+
+  static void _startProcess(Session session) => session.start();
 
   /// Called once the last pane closes, with the exit code of whichever
   /// session closed it (0 for a close by hotkey, which has no process exit
@@ -200,7 +208,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
       edge: remembered.gitEdge,
       share: gitPaneShare,
     );
-    _requestFocus(first.id, before: first.start);
+    _requestFocus(first.id, before: () => widget.startSession(first));
     _offerSubscription = widget.paneOffers.listen(_handleOffer);
     _linkRequestSubscription = widget.linkPaneRequests.listen(
       (_) => _openLinkPane(),
@@ -445,7 +453,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
   void _reopen() {
     final first = _open();
     setState(() => workspace = Workspace.single(first.id));
-    _requestFocus(first.id, before: first.start);
+    _requestFocus(first.id, before: () => widget.startSession(first));
   }
 
   void _split(SplitAxis axis) {
@@ -453,7 +461,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     setState(() {
       workspace = workspace.split(axis: axis, newSessionId: session.id);
     });
-    _requestFocus(session.id, before: session.start);
+    _requestFocus(session.id, before: () => widget.startSession(session));
   }
 
   void _moveFocus(Direction direction) {
@@ -687,8 +695,9 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     // one would cascade panes into existence or out of it — a held
     // Ctrl+Shift+V would likewise paste on every repeat instead of once. The
     // repeat is still swallowed here rather than falling through to the pty,
-    // but it triggers no second action.
-    if (event is! KeyRepeatEvent) _dispatch(action);
+    // but it triggers no second action. Font size is the exception: holding
+    // the chord is how one runs it up or down.
+    if (event is! KeyRepeatEvent || action is ZoomFont) _dispatch(action);
     return KeyEventResult.handled;
   }
 
@@ -724,7 +733,14 @@ class _WorkspaceViewState extends State<WorkspaceView> {
         _openLinkPane();
       case OpenGitPane():
         _openGitPane();
+      case ZoomFont(:final zoom):
+        _zoomFont(zoom);
     }
+  }
+
+  void _zoomFont(FontZoom zoom) {
+    final zoomed = zoomedSettings(widget.settings.value, zoom);
+    if (zoomed != null) widget.saveSettings(zoomed);
   }
 
   void _copyFocusedSelection() {
