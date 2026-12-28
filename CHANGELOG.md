@@ -10,6 +10,13 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.23.1] - 2026-12-28
+
+### Fixed
+
+- Programs that scroll their own full screen, such as Codex, now scroll under
+  the mouse wheel and the trackpad in any pane.
+
 ## [1.23.0] - 2026-12-28
 
 ### Changed
