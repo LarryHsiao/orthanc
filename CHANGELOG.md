@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-28
+
 ### Changed
 
 - In the Git pane, a click on a pull request's number on a worktree row opens
