@@ -13,9 +13,11 @@
     - Built artifacts at build\installer\orthanc-setup-*.exe and
       build\publish\orthanc-*-windows.zip
     - FVM on PATH (to reach the pinned Dart SDK for auto_updater:sign_update)
-    - bash on PATH and Vaultwarden reachable via
-      ~/.claude/hooks/secret.sh, item "orthanc-winsparkle-dsa" (password
-      field = base64 of dsa_priv.pem, the WinSparkle signing key)
+    - bash on PATH and Vaultwarden reachable via hooks/secret.sh, item
+      "orthanc-winsparkle-dsa" (password field = base64 of dsa_priv.pem, the
+      WinSparkle signing key). The helper is looked for under
+      $env:CLAUDE_CONFIG_DIR, then ~/.claude, ~/.claude-personal and
+      ~/.claude-work
 
   Argument:
     -Branch — TeamCity's %teamcity.build.branch% (e.g. refs/tags/v1.0.1)
@@ -28,6 +30,17 @@ if ($Branch -notmatch '^(refs/tags/)?v\d') {
   exit 0
 }
 $tag = $Branch -replace '^refs/tags/', ''
+
+# Looked up before anything is uploaded: a missing helper must not leave a
+# release whose assets never reach the update feed.
+$configRoots = @($env:CLAUDE_CONFIG_DIR) +
+  @('.claude', '.claude-personal', '.claude-work' | ForEach-Object { Join-Path $env:USERPROFILE $_ })
+$secretSh = $configRoots |
+  Where-Object { $_ } |
+  ForEach-Object { Join-Path $_ 'hooks\secret.sh' } |
+  Where-Object { Test-Path $_ -PathType Leaf } |
+  Select-Object -First 1
+if (-not $secretSh) { throw "hooks\secret.sh not found under any of: $(($configRoots | Where-Object { $_ }) -join ', ')" }
 
 $installer = Get-ChildItem 'build\installer\orthanc-setup-*.exe' -ErrorAction Stop | Select-Object -First 1
 $zip       = Get-ChildItem 'build\publish\orthanc-*-windows.zip' -ErrorAction Stop | Select-Object -First 1
@@ -47,7 +60,7 @@ if (-not $versionLine) { throw "could not read version from pubspec.yaml" }
 $fullVersion = $versionLine.Matches.Groups[1].Value
 
 Write-Host "==> Resolving WinSparkle signing key from Vaultwarden"
-$dsaKeyB64 = & bash "$env:USERPROFILE\.claude\hooks\secret.sh" orthanc-winsparkle-dsa password
+$dsaKeyB64 = & bash $secretSh orthanc-winsparkle-dsa password
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($dsaKeyB64)) {
   throw "could not resolve WinSparkle signing key from Vaultwarden (item: orthanc-winsparkle-dsa)"
 }
