@@ -24,16 +24,16 @@ class GitDetail extends StatelessWidget {
     required this.theme,
     required this.onOpen,
     this.prReport,
-    this.branch,
+    this.checkout,
   });
 
   final GitShown? shown;
   final TerminalTheme theme;
 
   /// What is known of the shown worktree's repository's pull requests, and
-  /// the branch checked out there.
+  /// what it has checked out.
   final PrReport? prReport;
-  final String? branch;
+  final GitTree? checkout;
 
   /// Asked for when a pull request's line is clicked.
   final void Function(Uri url) onOpen;
@@ -53,7 +53,7 @@ class GitDetail extends StatelessWidget {
       tree: tree,
       theme: theme,
       prReport: prReport,
-      branch: branch,
+      checkout: checkout,
       onOpen: onOpen,
     ),
   };
@@ -81,7 +81,7 @@ class GitTreeDetail extends StatefulWidget {
     required this.theme,
     required this.onOpen,
     this.prReport,
-    this.branch,
+    this.checkout,
   });
 
   static const cleanMessage = 'Working tree clean';
@@ -95,7 +95,7 @@ class GitTreeDetail extends StatefulWidget {
   final GitShownTree tree;
   final TerminalTheme theme;
   final PrReport? prReport;
-  final String? branch;
+  final GitTree? checkout;
   final void Function(Uri url) onOpen;
 
   @override
@@ -120,7 +120,7 @@ class _GitTreeDetailState extends State<GitTreeDetail> {
       SliverToBoxAdapter(
         child: GitPullRequestLine(
           report: widget.prReport,
-          branch: widget.branch,
+          checkout: widget.checkout,
           theme: theme,
           onOpen: widget.onOpen,
         ),

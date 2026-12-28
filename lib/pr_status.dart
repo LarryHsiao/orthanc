@@ -29,6 +29,8 @@ class PullRequest {
   const PullRequest({
     required this.number,
     required this.branch,
+    required this.headOid,
+    required this.isFork,
     required this.url,
     required this.isDraft,
     required this.review,
@@ -41,6 +43,12 @@ class PullRequest {
 
   /// The branch the request is opened from.
   final String branch;
+
+  /// The commit at the tip of that branch.
+  final String headOid;
+
+  /// Whether the branch lies in another repository than the one asked about.
+  final bool isFork;
   final String url;
   final bool isDraft;
   final PrReview review;
@@ -50,8 +58,8 @@ class PullRequest {
 }
 
 /// The pull requests in [json], the text of `gh pr list --json number,
-/// headRefName,url,isDraft,reviewDecision,statusCheckRollup`. Throws a
-/// [FormatException] when it is not that.
+/// headRefName,headRefOid,isCrossRepository,url,isDraft,reviewDecision,
+/// statusCheckRollup`. Throws a [FormatException] when it is not that.
 List<PullRequest> parsePullRequests(String json) {
   final decoded = jsonDecode(json);
   if (decoded is! List) throw const FormatException('not a list');
@@ -68,6 +76,8 @@ PullRequest _pullRequest(Map entry) {
   return PullRequest(
     number: entry['number'] as int,
     branch: entry['headRefName'] as String,
+    headOid: entry['headRefOid'] as String? ?? '',
+    isFork: entry['isCrossRepository'] as bool? ?? false,
     url: entry['url'] as String,
     isDraft: entry['isDraft'] as bool? ?? false,
     review: _review(entry['reviewDecision'] as String?),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
+import 'git_report.dart';
 import 'git_text.dart';
 import 'hyperlink.dart';
 import 'pr_status.dart';
@@ -16,6 +17,43 @@ import 'pr_watch.dart';
       PrChecks.none => (null, theme.foreground),
     };
 
+/// The glyph and colour that say what a reviewer decided, or null while
+/// nothing is decided.
+(String, Color)? prReviewMark(PrReview review, TerminalTheme theme) =>
+    switch (review) {
+      PrReview.approved => ('★', theme.green),
+      PrReview.changesRequested => ('✎', theme.red),
+      PrReview.required || PrReview.none => null,
+    };
+
+/// [child] made to open the request at [url] when clicked — left as it is
+/// when the address is not one to launch.
+class PullRequestLink extends StatelessWidget {
+  const PullRequestLink({
+    super.key,
+    required this.url,
+    required this.onOpen,
+    required this.child,
+  });
+
+  final String url;
+  final void Function(Uri url) onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isLaunchableHyperlink(url)) return child;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onOpen(Uri.parse(url)),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// The line over a worktree's changes naming its pull request — or, when
 /// pull requests could not be learned, why. Nothing for a branch with no
 /// request. A click opens the request.
@@ -23,7 +61,7 @@ class GitPullRequestLine extends StatelessWidget {
   const GitPullRequestLine({
     super.key,
     required this.report,
-    required this.branch,
+    required this.checkout,
     required this.theme,
     required this.onOpen,
   });
@@ -32,7 +70,7 @@ class GitPullRequestLine extends StatelessWidget {
   static const _markWidth = 16.0;
 
   final PrReport? report;
-  final String? branch;
+  final GitTree? checkout;
   final TerminalTheme theme;
   final void Function(Uri url) onOpen;
 
@@ -41,8 +79,8 @@ class GitPullRequestLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (report) {
     PrUnavailable(:final reason) => _line(null, reason, _text.dim),
-    PrFound() && final found when branch != null => _request(
-      found.forBranch(branch!),
+    PrFound() && final found when checkout != null => _request(
+      found.forTree(checkout!),
     ),
     _ => const SizedBox.shrink(),
   };
@@ -55,15 +93,7 @@ class GitPullRequestLine extends StatelessWidget {
       prTooltip(pr),
       _text.plain,
     );
-    if (!isLaunchableHyperlink(pr.url)) return line;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onOpen(Uri.parse(pr.url)),
-        child: line,
-      ),
-    );
+    return PullRequestLink(url: pr.url, onOpen: onOpen, child: line);
   }
 
   Widget _line(Widget? mark, String message, TextStyle style) => Padding(

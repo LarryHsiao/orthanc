@@ -41,6 +41,9 @@ class GitWatch extends ChangeNotifier {
   final _working = <String>[];
   final _expanded = <String>{};
   final _prReports = <String, PrReport>{};
+
+  /// Where each repository's remote branches stood when last looked at.
+  final _remoteRefs = <String, String>{};
   String? _focused;
   String? _worked;
   String? _pinned;
@@ -80,9 +83,9 @@ class GitWatch extends ChangeNotifier {
     return shown == null ? null : _prReports[shown.$1.mainPath];
   }
 
-  /// The branch checked out in the shown worktree, or null when there is
-  /// none or no worktree is shown.
-  String? get shownBranch => _shownTree?.$2.branch;
+  /// The shown worktree and what it has checked out, or null when no
+  /// worktree is shown.
+  GitTree? get shownCheckout => _shownTree?.$2;
 
   (GitRepository, GitTree)? get _shownTree {
     final path = treePath;
@@ -227,16 +230,28 @@ class GitWatch extends ChangeNotifier {
   }
 
   /// Asks for the pull requests of every repository in the view. They are
-  /// reused for a minute, so asking at every reading costs nothing.
+  /// reused for a minute, or until a remote branch moves, so asking at every
+  /// reading costs little.
   Future<void> _readPullRequests() async {
     final prs = this.prs;
     // The pane may have closed while the reading was on its way.
     if (prs == null || _watchers == 0) return;
     final repositories = _view.repositories;
+    await Future.wait(
+      repositories.map(
+        (repository) => _forgetIfMoved(prs, repository.mainPath),
+      ),
+    );
+    if (_disposed || _watchers == 0) return;
     final reports = await Future.wait(
       repositories.map((repository) => prs.report(repository.mainPath)),
     );
-    if (_disposed) return;
+    if (!_disposed) _keep(repositories, reports);
+  }
+
+  /// Remembers [reports], one for each of [repositories], and says so when
+  /// any of them is new.
+  void _keep(List<GitRepository> repositories, List<PrReport> reports) {
     var isChanged = false;
     for (final (index, repository) in repositories.indexed) {
       if (identical(_prReports[repository.mainPath], reports[index])) continue;
@@ -244,6 +259,20 @@ class GitWatch extends ChangeNotifier {
       isChanged = true;
     }
     if (isChanged) notifyListeners();
+  }
+
+  /// A push changes what GitHub would answer, so what [prs] remembers of
+  /// [folder] is dropped once its remote branches have moved.
+  Future<void> _forgetIfMoved(PrWatch prs, String folder) async {
+    final String refs;
+    try {
+      refs = await run(folder, gitRemoteRefArguments);
+    } on GitFailure {
+      return;
+    }
+    final before = _remoteRefs[folder];
+    _remoteRefs[folder] = refs;
+    if (before != null && before != refs) prs.forget(folder);
   }
 
   Future<GitView> _read() async {

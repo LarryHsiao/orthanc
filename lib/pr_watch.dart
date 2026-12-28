@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 
 import 'gh_command.dart';
+import 'git_report.dart';
 import 'pr_status.dart';
 
 const prGhMissingMessage = 'GitHub CLI (gh) is not installed';
@@ -18,7 +19,8 @@ const _openRequests = [
   'pr',
   'list',
   '--json',
-  'number,headRefName,url,isDraft,reviewDecision,statusCheckRollup',
+  'number,headRefName,headRefOid,isCrossRepository,url,isDraft,'
+      'reviewDecision,statusCheckRollup',
   '--limit',
   '100',
 ];
@@ -34,9 +36,13 @@ class PrFound extends PrReport {
 
   final List<PullRequest> pullRequests;
 
-  /// The request opened from [branch], or null when there is none.
-  PullRequest? forBranch(String branch) =>
-      pullRequests.where((pr) => pr.branch == branch).firstOrNull;
+  /// The request opened from the branch [tree] has checked out, or null when
+  /// there is none. A fork's branch may bear the same name, so its request
+  /// counts only where [tree] stands on the very commit it was opened at.
+  PullRequest? forTree(GitTree tree) => pullRequests
+      .where((pr) => pr.branch == tree.branch)
+      .where((pr) => !pr.isFork || pr.headOid == tree.head)
+      .firstOrNull;
 }
 
 /// The reason no pull requests could be learned.
@@ -66,6 +72,9 @@ class PrWatch {
     _cache[folder] = (at: now, report: report);
     return report;
   }
+
+  /// Drops what was learned of [folder], so the next look asks gh again.
+  void forget(String folder) => _cache.remove(folder);
 
   Future<PrReport> _load(String folder) async {
     try {

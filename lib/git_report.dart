@@ -274,6 +274,14 @@ const gitRefArguments = [
   'refs/heads',
 ];
 
+/// Arguments whose output changes when a push or a fetch moves a branch of
+/// a remote.
+const gitRemoteRefArguments = [
+  'for-each-ref',
+  '--format=%(objectname) %(refname)',
+  'refs/remotes',
+];
+
 /// The repository's main branch, or null when none can be told: the one
 /// `origin` points to — the local copy if there is one — else `main`, else
 /// `master`.

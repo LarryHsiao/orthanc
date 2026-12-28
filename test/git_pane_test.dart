@@ -29,6 +29,12 @@ class _Git {
       'bbbbbbbbb\x1f\x1f\x1fFirst\x00';
   var isMissing = false;
 
+  /// Where the remote's branches stand, as last fetched or pushed.
+  var remoteRefs = 'aaaaaaaaa refs/remotes/origin/main\n';
+
+  /// Whether git refuses to say where they stand.
+  var hidesRemoteRefs = false;
+
   /// Thrown in place of any answer.
   Object? fault;
   final asked = <String>[];
@@ -52,12 +58,19 @@ class _Git {
                   _worktree('/one-side', 'side') +
                   _worktree('/one-idle', 'idle'),
       'status' => (statuses[folder] ?? []).map((e) => '$e\x00').join(),
-      'for-each-ref' => 'refs/heads/main\x00\n',
+      'for-each-ref' =>
+        arguments.last == 'refs/remotes'
+            ? _remoteRefs()
+            : 'refs/heads/main\x00\n',
       'log' => commits,
       'diff' => '1204\t7\tlib/a.dart\x00',
       _ => '',
     };
   }
+
+  String _remoteRefs() => hidesRemoteRefs
+      ? throw const GitRefused('fatal: bad object')
+      : remoteRefs;
 
   static String _treeOf(String folder) => '/${folder.split('/')[1]}';
 
@@ -175,23 +188,24 @@ String _pullRequests(
   int number = 482,
   bool isDraft = false,
   String? url,
+  String review = '',
   List<Map<String, Object?>> checks = const [
     {'__typename': 'CheckRun', 'status': 'IN_PROGRESS'},
   ],
 }) => jsonEncode([
-      {
-        'number': number,
-        'headRefName': branch,
-        'url': url ?? 'https://github.com/o/r/pull/$number',
-        'isDraft': isDraft,
-        'reviewDecision': 'APPROVED',
-        'statusCheckRollup': checks,
-      },
-    ]);
+  {
+    'number': number,
+    'headRefName': branch,
+    'url': url ?? 'https://github.com/o/r/pull/$number',
+    'isDraft': isDraft,
+    'reviewDecision': review,
+    'statusCheckRollup': checks,
+  },
+]);
 
 void main() {
   group('the pull request line', () {
-    const line = 'PR #482 · 0/1 checks · approved';
+    const line = 'PR #482 · 0/1 checks';
 
     testWidgets('names the request of the worktree shown, over its changes', (
       tester,
@@ -287,6 +301,125 @@ void main() {
   });
 
   group('the pull request chip', () {
+    testWidgets('a click on the number opens the request, and pins nothing', (
+      tester,
+    ) async {
+      final expected = [Uri.parse('https://github.com/o/r/pull/482')];
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text('#482 …'));
+      await window.settle();
+
+      expect(window.opened, expected);
+      expect(window.watch.isPinned, isFalse);
+    });
+
+    testWidgets('a number whose address is not a web one opens nothing', (
+      tester,
+    ) async {
+      const expected = <Uri>[];
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch(
+        (folder, arguments) async =>
+            _pullRequests('main', url: 'file:///etc/passwd'),
+      );
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text('#482 …'));
+      await window.settle();
+
+      expect(window.opened, expected);
+    });
+
+    testWidgets('a click beside the number still pins the worktree', (
+      tester,
+    ) async {
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+
+      await tester.tap(find.text('⎇ main'));
+      await window.settle();
+
+      expect(window.watch.isPinned, isTrue);
+      expect(window.opened, isEmpty);
+    });
+
+    testWidgets('marks approval and a request for changes, and no other', (
+      tester,
+    ) async {
+      const expected = ['#482 … ★', '#482 … ✎', '#482 …'];
+      final seen = <String>[];
+      for (final review in [
+        'APPROVED',
+        'CHANGES_REQUESTED',
+        'REVIEW_REQUIRED',
+      ]) {
+        final a = _session('a', folder: '/one', state: 'done');
+        final prs = PrWatch(
+          (folder, arguments) async => _pullRequests('main', review: review),
+        );
+        final window = _Window(tester, [a], prs: prs);
+        await window.open();
+        await window.focus(a);
+        final chip = tester.widget<Text>(find.textContaining('#482 …').first);
+        seen.add(chip.textSpan!.toPlainText());
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      expect(seen, expected);
+    });
+
+    testWidgets('gh is asked again only once the remote branches move', (
+      tester,
+    ) async {
+      const expected = [1, 1, 2];
+      var questions = 0;
+      final seen = <int>[];
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async {
+        questions++;
+        return '[]';
+      });
+      final window = _Window(tester, [a], prs: prs);
+      await window.open();
+      await window.focus(a);
+      seen.add(questions);
+
+      await window.watch.refresh();
+      await window.settle();
+      seen.add(questions);
+      window.git.remoteRefs = 'ddddddddd refs/remotes/origin/main\n';
+      await window.watch.refresh();
+      await window.settle();
+      seen.add(questions);
+
+      expect(seen, expected);
+    });
+
+    testWidgets('requests still show when git will not name the remote refs', (
+      tester,
+    ) async {
+      const expected = '#482 …';
+      final a = _session('a', folder: '/one', state: 'done');
+      final prs = PrWatch((folder, arguments) async => _pullRequests('main'));
+      final git = _Git()..hidesRemoteRefs = true;
+      final window = _Window(tester, [a], git: git, prs: prs);
+      await window.open();
+
+      await window.focus(a);
+
+      expect(find.text(expected), findsOneWidget);
+    });
+
     testWidgets('a draft request has its number dimmed', (tester) async {
       final theme = terminalThemeFor(TerminalColorScheme.dracula);
       final expected = [theme.brightBlack, theme.foreground];

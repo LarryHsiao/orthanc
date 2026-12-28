@@ -26,6 +26,27 @@ void main() {
     expect(prMark(PrChecks.failing, theme), expected);
   });
 
+  test('approved is a green star', () {
+    final expected = ('★', theme.green);
+
+    expect(prReviewMark(PrReview.approved, theme), expected);
+  });
+
+  test('changes requested is a red pencil', () {
+    final expected = ('✎', theme.red);
+
+    expect(prReviewMark(PrReview.changesRequested, theme), expected);
+  });
+
+  test('a review still owed, or none asked for, is not marked', () {
+    final marks = [
+      prReviewMark(PrReview.required, theme),
+      prReviewMark(PrReview.none, theme),
+    ];
+
+    expect(marks, [null, null]);
+  });
+
   test('no checks has no glyph', () {
     final Color expected = theme.foreground;
 
