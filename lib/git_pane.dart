@@ -64,7 +64,8 @@ class GitPaneView extends StatelessWidget {
   /// Asked for when a listed session is double-clicked: focus its pane.
   final void Function(String sessionId) onSelect;
 
-  /// Asked for when a pull request's line is clicked: show it in a browser.
+  /// Asked for when a pull request's line or number is clicked: show it in a
+  /// browser.
   final void Function(Uri url) onOpen;
 
   static void _launch(Uri url) => launchUrl(url);
@@ -110,6 +111,7 @@ class GitPaneView extends StatelessWidget {
                 watch: controls.watch,
                 theme: slot.theme,
                 onSelect: onSelect,
+                onOpen: onOpen,
               ),
             ),
           Expanded(
@@ -117,7 +119,7 @@ class GitPaneView extends StatelessWidget {
               shown: _shown(view),
               theme: slot.theme,
               prReport: controls.watch.shownPrReport,
-              branch: controls.watch.shownBranch,
+              checkout: controls.watch.shownCheckout,
               onOpen: onOpen,
             ),
           ),

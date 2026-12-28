@@ -10,6 +10,19 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+### Changed
+
+- In the Git pane, a click on a pull request's number on a worktree row opens
+  the request. The row also shows `★` when the request is approved and `✎`
+  when changes are requested.
+- Pull requests are asked for again as soon as a push or a fetch moves a
+  remote branch, not only after a minute.
+
+### Fixed
+
+- A pull request from a fork no longer appears on your worktree merely because
+  the two branches share a name.
+
 ## [1.22.0] - 2026-12-28
 
 ### Added

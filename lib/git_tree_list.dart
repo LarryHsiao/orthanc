@@ -37,6 +37,7 @@ class GitTreeList extends StatelessWidget {
     required this.watch,
     required this.theme,
     required this.onSelect,
+    required this.onOpen,
   });
 
   static const strayHeading = 'Not in a git repository';
@@ -57,6 +58,9 @@ class GitTreeList extends StatelessWidget {
   final GitWatch watch;
   final TerminalTheme theme;
   final void Function(String sessionId) onSelect;
+
+  /// Asked for when a request's number is clicked: show it in a browser.
+  final void Function(Uri url) onOpen;
 
   GitText get _text => GitText(theme);
 
@@ -130,10 +134,7 @@ class GitTreeList extends StatelessWidget {
 
   Widget _tree(GitTree tree, PrReport? report) {
     final isShown = tree.path == watch.treePath;
-    final branch = tree.branch;
-    final pr = report is PrFound && branch != null
-        ? report.forBranch(branch)
-        : null;
+    final pr = report is PrFound ? report.forTree(tree) : null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => watch.pin(tree.path),
@@ -197,12 +198,15 @@ class GitTreeList extends StatelessWidget {
     nameStyle: _text.code(theme.brightBlack),
   );
 
-  /// `#482 ✓`: the request opened from the branch, and where its checks
-  /// stand. A draft's number is dimmed; no checks leave the number alone.
+  /// `#482 ✓ ★`: the request opened from the branch, where its checks stand
+  /// and what a reviewer decided. A draft's number is dimmed; no checks and
+  /// no decision leave the number alone. A click opens the request, and does
+  /// not reach the row under it.
   Widget _pullRequest(PullRequest pr) {
     final (glyph, color) = prMark(pr.checks, theme);
     final number = pr.isDraft ? theme.brightBlack : theme.foreground;
-    return Tooltip(
+    final review = prReviewMark(pr.review, theme);
+    final chip = Tooltip(
       message: prTooltip(pr),
       child: Text.rich(
         TextSpan(
@@ -210,10 +214,13 @@ class GitTreeList extends StatelessWidget {
             TextSpan(text: '#${pr.number}', style: _text.code(number)),
             if (glyph != null)
               TextSpan(text: ' $glyph', style: _text.code(color)),
+            if (review != null)
+              TextSpan(text: ' ${review.$1}', style: _text.code(review.$2)),
           ],
         ),
       ),
     );
+    return PullRequestLink(url: pr.url, onOpen: onOpen, child: chip);
   }
 
   /// `↑1 ↓2 ●3`: commits ahead and behind, and files changed. Nothing at all

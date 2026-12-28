@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/gh_command.dart';
+import 'package:orthanc/git_report.dart';
 import 'package:orthanc/pr_watch.dart';
 
 final _json = jsonEncode([
@@ -16,6 +17,19 @@ final _json = jsonEncode([
     'statusCheckRollup': <Object>[],
   },
 ]);
+
+String _fork({required String headOid}) => jsonEncode([
+  {
+    'number': 9,
+    'headRefName': 'master',
+    'headRefOid': headOid,
+    'isCrossRepository': true,
+    'url': 'https://github.com/o/r/pull/9',
+  },
+]);
+
+GitTree _tree(String? branch, {String head = 'abc'}) =>
+    GitTree(path: 'C:/repo', branch: branch, head: head);
 
 /// A [GhRun] that answers [answer] and remembers what it was asked.
 class _FakeGh {
@@ -46,7 +60,8 @@ void main() {
           'pr',
           'list',
           '--json',
-          'number,headRefName,url,isDraft,reviewDecision,statusCheckRollup',
+          'number,headRefName,headRefOid,isCrossRepository,url,isDraft,'
+              'reviewDecision,statusCheckRollup',
           '--limit',
           '100',
         ],
@@ -64,23 +79,52 @@ void main() {
 
       final report = await at(PrWatch(gh.call), start, 'C:/repo');
 
-      expect([for (final pr in (report as PrFound).pullRequests) pr.number], expected);
+      expect([
+        for (final pr in (report as PrFound).pullRequests) pr.number,
+      ], expected);
     });
 
-    test('finds the request opened from a branch', () async {
+    test('finds the request opened from the branch checked out', () async {
       final gh = _FakeGh(() async => _json);
 
       final report = await at(PrWatch(gh.call), start, 'C:/repo') as PrFound;
 
-      expect(report.forBranch('feat/x')?.number, 7);
+      expect(report.forTree(_tree('feat/x'))?.number, 7);
     });
 
     test('a branch with no request finds none', () async {
+      const Object? expected = null;
       final gh = _FakeGh(() async => _json);
 
       final report = await at(PrWatch(gh.call), start, 'C:/repo') as PrFound;
 
-      expect(report.forBranch('other'), isNull);
+      expect(report.forTree(_tree('other')), expected);
+    });
+
+    test('a checkout on no branch finds none', () async {
+      const Object? expected = null;
+      final gh = _FakeGh(() async => _json);
+
+      final report = await at(PrWatch(gh.call), start, 'C:/repo') as PrFound;
+
+      expect(report.forTree(_tree(null)), expected);
+    });
+
+    test('a fork branch of the same name is not this one', () async {
+      const Object? expected = null;
+      final gh = _FakeGh(() async => _fork(headOid: 'theirs'));
+
+      final report = await at(PrWatch(gh.call), start, 'C:/repo') as PrFound;
+
+      expect(report.forTree(_tree('master', head: 'mine')), expected);
+    });
+
+    test('a fork request checked out at its own commit is found', () async {
+      final gh = _FakeGh(() async => _fork(headOid: 'theirs'));
+
+      final report = await at(PrWatch(gh.call), start, 'C:/repo') as PrFound;
+
+      expect(report.forTree(_tree('master', head: 'theirs'))?.number, 9);
     });
 
     test('a repository with no open requests is found, and empty', () async {
@@ -111,6 +155,18 @@ void main() {
 
       await at(watch, start, 'C:/repo');
       await at(watch, start.add(const Duration(seconds: 60)), 'C:/repo');
+
+      expect(gh.asked.length, expected);
+    });
+
+    test('a forgotten folder is asked about again at once', () async {
+      const expected = 2;
+      final gh = _FakeGh(() async => _json);
+      final watch = PrWatch(gh.call);
+
+      await at(watch, start, 'C:/repo');
+      watch.forget('C:/repo');
+      await at(watch, start, 'C:/repo');
 
       expect(gh.asked.length, expected);
     });
@@ -188,13 +244,16 @@ void main() {
       expect(_unavailable(report).reason, prUnreachableMessage);
     });
 
-    test('an error of any other kind says the same, and does not escape', () async {
-      final gh = _FakeGh(() async => throw const FileSystemException('gone'));
+    test(
+      'an error of any other kind says the same, and does not escape',
+      () async {
+        final gh = _FakeGh(() async => throw const FileSystemException('gone'));
 
-      final report = await at(PrWatch(gh.call), start, 'C:/repo');
+        final report = await at(PrWatch(gh.call), start, 'C:/repo');
 
-      expect(_unavailable(report).reason, prUnreachableMessage);
-    });
+        expect(_unavailable(report).reason, prUnreachableMessage);
+      },
+    );
 
     test('text gh printed that is not JSON says the same', () async {
       final gh = _FakeGh(() async => 'surprise');
