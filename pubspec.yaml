@@ -138,6 +138,12 @@ flutter:
 #    Fork branch: orthanc-integration
 #    Upstream PR: not filed
 #
+# 5. A scroll on the alternate screen reported the pointer's window position as
+#    a cell of the view, and a trackpad swipe set none, so Codex did not scroll
+#    its history. The wheel was also sent as Shift+wheel (68, not 64).
+#    Fork branch: orthanc-integration
+#    Upstream PR: not filed
+#
 # Override until a real release includes all of these.
 #
 # flutter_pty 0.4.2's Windows backend (build_command(), flutter_pty_win.c)
@@ -168,7 +174,7 @@ dependency_overrides:
   xterm:
     git:
       url: https://github.com/LarryHsiao/xterm.dart.git
-      ref: 030214d
+      ref: b428560
   flutter_pty:
     git:
       url: https://github.com/LarryHsiao/flutter_pty.git
