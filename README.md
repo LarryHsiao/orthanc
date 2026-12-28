@@ -223,8 +223,16 @@ macOS, Windows Terminal on Windows.
 | Toggle quake window | `` Cmd+` ``         | `` Ctrl+` ``   |
 | Copy                | `Cmd+C`             | `Ctrl+Shift+C` |
 | Paste               | `Cmd+V`             | `Ctrl+V`       |
+| Enlarge text         | `Cmd+=` or `Cmd++`  | `Ctrl+=`       |
+| Shrink text        | `Cmd+-`             | `Ctrl+-`       |
+| Reset text size     | `Cmd+0`             | `Ctrl+0`       |
 
-Every binding demands exactly its own modifiers and no others; anything not
+The three text size chords change the font size held in Settings, so every pane
+and window follows and it survives a restart; holding one repeats it. The number
+pad's keys work too.
+
+Every binding demands exactly its own modifiers and no others, save that
+enlarging also accepts `Shift`, for the `+` sign; anything not
 listed reaches the terminal untouched. `Ctrl+D` is bound on neither platform: it
 is EOF, and would kill a session rather than split one. The quake toggle is the
 one row here that is not scoped to Orthanc: it is a system-wide hotkey,
@@ -314,12 +322,13 @@ Around those two:
 - `lib/launch_at_login.dart` — registers and removes quake mode as a login
   item on each platform.
 
-Twenty-four files hold pure decisions with no I/O, which is why they carry the
+Twenty-five files hold pure decisions with no I/O, which is why they carry the
 bulk of the tests:
 
 - `lib/program_status.dart` — reads an OSC 7501 status report, and words it
   for the pane bar.
 
+- `lib/font_zoom.dart` — what a text size chord does to the saved font size.
 - `lib/shell_command.dart` — resolves the shell's absolute path per platform,
   since a GUI app launched outside a shell does not inherit an interactive
   shell's `PATH`.

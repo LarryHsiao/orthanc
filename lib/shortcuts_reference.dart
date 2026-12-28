@@ -30,6 +30,9 @@ List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
       ShortcutEntry('Open git pane', 'Ctrl+Shift+G'),
       ShortcutEntry('Copy', 'Ctrl+Shift+C'),
       ShortcutEntry('Paste', 'Ctrl+V'),
+      ShortcutEntry('Enlarge text', 'Ctrl+='),
+      ShortcutEntry('Shrink text', 'Ctrl+-'),
+      ShortcutEntry('Reset text size', 'Ctrl+0'),
     ];
   }
   const quakeToggle = ShortcutEntry('Toggle quake window', '⌘`');
@@ -48,5 +51,8 @@ List<ShortcutEntry> paneShortcuts({required bool isWindows}) {
     ShortcutEntry('Open git pane', '⌘⇧G'),
     ShortcutEntry('Copy', '⌘C'),
     ShortcutEntry('Paste', '⌘V'),
+    ShortcutEntry('Enlarge text', '⌘+'),
+    ShortcutEntry('Shrink text', '⌘-'),
+    ShortcutEntry('Reset text size', '⌘0'),
   ];
 }

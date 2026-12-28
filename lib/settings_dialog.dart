@@ -88,7 +88,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   late var _linkPreviewEnabled = widget.settings.value.linkPreviewEnabled;
   late var _colorScheme = widget.settings.value.colorScheme;
   late var _fontFamily = widget.settings.value.fontFamily;
-  late var _fontSize = widget.settings.value.fontSize;
+  late final _openedFontSize = widget.settings.value.fontSize;
+  late var _fontSize = _openedFontSize;
   late var _startQuakeAtLogin = widget.settings.value.startQuakeAtLogin;
   late final _jira = JiraDraft(
     site: widget.settings.value.jiraSite,
@@ -457,7 +458,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       executablePath: normalizeExecutablePath(_controller.text),
       colorScheme: _colorScheme,
       fontFamily: _fontFamily,
-      fontSize: _fontSize,
+      // Another window may have zoomed while this dialog was open: a size
+      // left alone here keeps theirs.
+      fontSize: _fontSize == _openedFontSize
+          ? widget.settings.value.fontSize
+          : _fontSize,
       startQuakeAtLogin: _startQuakeAtLogin,
       historyLines: _historyLines!,
       linkPreviewEnabled: _linkPreviewEnabled,

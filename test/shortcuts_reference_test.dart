@@ -91,4 +91,16 @@ void main() {
       const ShortcutEntry('Open git pane', '⌘⇧G'),
     );
   });
+
+  test('both platforms list the font size chords', () {
+    final windows = paneShortcuts(isWindows: true);
+    final mac = paneShortcuts(isWindows: false);
+
+    expectContains(windows, const ShortcutEntry('Enlarge text', 'Ctrl+='));
+    expectContains(windows, const ShortcutEntry('Shrink text', 'Ctrl+-'));
+    expectContains(windows, const ShortcutEntry('Reset text size', 'Ctrl+0'));
+    expectContains(mac, const ShortcutEntry('Enlarge text', '⌘+'));
+    expectContains(mac, const ShortcutEntry('Shrink text', '⌘-'));
+    expectContains(mac, const ShortcutEntry('Reset text size', '⌘0'));
+  });
 }

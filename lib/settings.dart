@@ -131,6 +131,10 @@ class Settings {
   /// As [linkOpenIn], for the Git pane.
   bool gitOpenIn({required bool quake}) => quake ? quakeGitOpen : gitOpen;
 
+  /// These settings with the terminal font [size] replaced — null for the
+  /// default — and everything else kept.
+  Settings withFontSize(double? size) => _with(fontSize: () => size);
+
   /// These settings with the Link pane's open state changed for the quake
   /// window when [quake], else for ordinary ones.
   Settings withLinkOpen(bool open, {required bool quake}) =>
@@ -150,6 +154,8 @@ class Settings {
   Settings withGit({DockEdge? edge}) => _with(gitEdge: edge);
 
   Settings _with({
+    // A closure, since null is a value here: the default size.
+    double? Function()? fontSize,
     DockEdge? linkEdge,
     LinkTheme? linkTheme,
     bool? linkOpen,
@@ -161,7 +167,7 @@ class Settings {
     executablePath: executablePath,
     colorScheme: colorScheme,
     fontFamily: fontFamily,
-    fontSize: fontSize,
+    fontSize: fontSize == null ? this.fontSize : fontSize(),
     startQuakeAtLogin: startQuakeAtLogin,
     historyLines: historyLines,
     linkPreviewEnabled: linkPreviewEnabled,

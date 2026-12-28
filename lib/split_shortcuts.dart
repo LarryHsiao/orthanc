@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'font_zoom.dart';
 import 'layout_node.dart';
 
 /// Something a key press asks of the app, rather than of the terminal — of
@@ -31,6 +32,13 @@ class ToggleCollapse extends PaneAction {
 
 class NewWindow extends PaneAction {
   const NewWindow();
+}
+
+/// Changes the text size of every pane, as the Settings stepper does.
+class ZoomFont extends PaneAction {
+  const ZoomFont(this.zoom);
+
+  final FontZoom zoom;
 }
 
 /// Windows only as a chord — macOS reaches the same action through its app
@@ -91,7 +99,8 @@ PaneAction? paneAction({
 /// Every binding below demands exactly its own modifiers and no others: once
 /// interception happens ahead of the terminal (see WorkspaceView._onKey),
 /// loose matching would start stealing real terminal keys — Ctrl+Alt+Left is
-/// a shell binding on Windows, not a request to move focus.
+/// a shell binding on Windows, not a request to move focus. The one exception
+/// is larger text, which accepts Shift — see [_zoom].
 PaneAction? _windowsAction(
   LogicalKeyboardKey key,
   bool isControlPressed,
@@ -100,6 +109,11 @@ PaneAction? _windowsAction(
   bool isMetaPressed,
 ) {
   if (isMetaPressed) return null;
+
+  if (isControlPressed && !isAltPressed) {
+    final zoom = _zoom(key, isShiftPressed);
+    if (zoom != null) return ZoomFont(zoom);
+  }
 
   if (!isControlPressed && isShiftPressed && isAltPressed) {
     if (key == LogicalKeyboardKey.equal) return const SplitPane(SplitAxis.row);
@@ -157,6 +171,11 @@ PaneAction? _macAction(
 ) {
   if (isControlPressed) return null;
 
+  if (isMetaPressed && !isAltPressed) {
+    final zoom = _zoom(key, isShiftPressed);
+    if (zoom != null) return ZoomFont(zoom);
+  }
+
   if (isMetaPressed && !isAltPressed && key == LogicalKeyboardKey.keyD) {
     return SplitPane(isShiftPressed ? SplitAxis.column : SplitAxis.row);
   }
@@ -177,6 +196,22 @@ PaneAction? _macAction(
     return const ToggleCollapse();
   }
   return null;
+}
+
+/// Shift is allowed only for larger text: `+` is Shift+`=` on many layouts.
+FontZoom? _zoom(LogicalKeyboardKey key, bool isShiftPressed) {
+  final larger =
+      key == LogicalKeyboardKey.equal ||
+      key == LogicalKeyboardKey.add ||
+      key == LogicalKeyboardKey.numpadAdd;
+  if (larger) return FontZoom.larger;
+  if (isShiftPressed) return null;
+  return switch (key) {
+    LogicalKeyboardKey.minus ||
+    LogicalKeyboardKey.numpadSubtract => FontZoom.smaller,
+    LogicalKeyboardKey.digit0 || LogicalKeyboardKey.numpad0 => FontZoom.reset,
+    _ => null,
+  };
 }
 
 Direction? _arrow(LogicalKeyboardKey key) => switch (key) {
