@@ -11,6 +11,8 @@ To be exact about what it does on launch: **each pane starts a shell**, not
 The shell is chosen per platform by default and can be changed in Settings.
 Linux is not supported.
 
+![Orthanc with sample data: panes split by hotkey, a finished pane turning yellow, a block copied with one click, panes rearranged by dragging, then the Link and Git panes](docs/images/orthanc-highlights.gif)
+
 ## Status: shipping
 
 Fifty-one tagged releases stand, `v1.0.0` through `v1.23.1`, for
