@@ -103,112 +103,231 @@ let auto=true,H=200,W=800,clock=0,hover=null,coat='orange',big=3,minutes=0,longN
 let sessions=[],things=[],puffs=[],dust=[],dropped=0;
 
 // ---------- pixel cat: drawn on a small grid, then enlarged ----------
-const GW=34,GH=25,FEET=23;
-// o outline, b fur, s stripe, c patch, w white, p pink, e eye, m mouth
+const GW=34,GH=25,FEET=23,FRAMES=8;
+// Fur comes lit, plain, shaded and in full shade: h b d D, orange patches H c C, dark ones K k J.
+// O outline, s stripe, w v white and its shade, p pink, e E g eye, pupil and glint,
+// n nose line, m mouth.
 const COATS={
-  orange:{o:'#5a2f14',b:'#ee9a45',s:'#c76f25',c:'#ee9a45',w:'#fff0dc',p:'#f2a0a0',e:'#2a1a10',m:'#8c2f39'},
-  black:{o:'#737b8e',b:'#2a2d38',s:'#21242d',c:'#2a2d38',w:'#3a3e4c',p:'#c98a94',e:'#f4d35e',m:'#c4505c'},
-  calico:{o:'#4a3a34',b:'#f6efe4',s:'#4b4348',c:'#e8923f',w:'#ffffff',p:'#f2a0a0',e:'#2a1a10',m:'#8c2f39'},
-  grey:{o:'#343a46',b:'#98a2b3',s:'#697386',c:'#98a2b3',w:'#eef1f6',p:'#e8a3ab',e:'#1c222c',m:'#8c2f39'}
+  orange:{O:'#5a2f14',h:'#fbbb6b',b:'#ee9643',d:'#cb722c',D:'#a65a22',s:'#b9611f',w:'#fff4e2',v:'#edcfa9',p:'#f0959a',e:'#2a1a10',E:'#2a1a10',g:'#ffffff',n:'#8f4d29',m:'#8c2f39'},
+  black:{O:'#6f788d',h:'#4b5164',b:'#313543',d:'#232631',D:'#1a1c25',s:'#272a36',w:'#565c70',v:'#3d4252',p:'#c98a94',e:'#f4d35e',E:'#17181d',g:'#fff6c9',n:'#14151a',m:'#c4505c'},
+  calico:{O:'#4a3a34',h:'#fffaf1',b:'#f4eadc',d:'#d5c3b1',D:'#b3a08f',H:'#f8b45e',c:'#e78f3c',C:'#c26d27',K:'#6d6168',k:'#4f464c',J:'#3c3439',s:'#4f464c',w:'#ffffff',v:'#e2d4c5',p:'#f2a0a0',e:'#2a1a10',E:'#2a1a10',g:'#ffffff',n:'#8a6a60',m:'#8c2f39',patched:true},
+  grey:{O:'#343a46',h:'#bac3d1',b:'#97a2b5',d:'#717d93',D:'#59647a',s:'#5f6a7f',w:'#f3f6fa',v:'#ccd4e0',p:'#e8a3ab',e:'#1c222c',E:'#1c222c',g:'#ffffff',n:'#4c5566',m:'#8c2f39'}
 };
-const HEAD=[
+const PATCH={c:{h:'H',b:'c',d:'C'},k:{h:'K',b:'k',d:'J'}};
+const FACE=[
   '.b.......b.',
-  'bbb.....bbb',
-  'cpbbsbsbbpb',
-  'cccbsbsbbbb',
-  'ccccbbbbbbb',
-  'bccebbbbebb',
-  'bbbewwwwebb',
-  'bbwwwppwwwb',
-  '.bwwwwwwwb.'
+  'hpb.....bph',
+  'hpbhshshbph',
+  'hhhhshshhhh',
+  'bhgehhhgehb',
+  'bbeEbbbeEbb',
+  'sbeEbwbeEbs',
+  'bbwwwpwwwbb',
+  'dbwwwnwwwbd',
+  '..dvvvvvd..'
 ];
-const HEAD_BACK=[
+const NAPE=[
   '.b.......b.',
-  'bbb.....bbb',
-  'cbbbsbsbbbb',
-  'cccbsbsbbbb',
-  'ccccbsbbbbb',
-  'cccbbsbbbbb',
-  'bbbbbbbbbbb',
-  'bbbbbbbbbbb',
-  '.bbbbbbbbb.'
+  'hhb.....bhh',
+  'hhbhshshbhh',
+  'hhhhshshhhh',
+  'hhhhshshhhh',
+  'bhhhhshhhhb',
+  'bbbbbsbbbbb',
+  'bbbbbsbbbbb',
+  'dbbbbbbbbbd',
+  '..ddddddd..'
 ];
-const EYES=[[3,5],[8,5]],MUZZLE=[5,8];
+// The rows of the face that change when the eyes close.
+const SHUT={4:'bhhhhhhhhhb',5:'bbbbbbbbbbb',6:'sbnnbwbnnbs'};
+// Where a calico's head is orange and where it is dark.
+const HEAD_PATCH=['ccccc...kkk','ccccc...kkk','cccccc..kkk','ccccc....kk','cccc.......','ccc........'];
+const EYES=[2,7],EYE_ROW=5,MOUTH=[4,8];
 
 function grid(){
   const g=Array.from({length:GH},()=>Array(GW).fill('.'));
   const r=(x,y,w,h,k)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(g[j]&&i>=0&&i<GW)g[j][i]=k};
-  return{g,r};
+  return{g,r,patched:COATS[coat].patched};
 }
-function head({r,back},hx,hy,{eyes='open',mouth=false}={}){
-  if(back){HEAD_BACK.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')r(hx+i,hy+j,1,1,k)}));return}
-  HEAD.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')r(hx+i,hy+j,1,1,k)}));
-  for(const[x,y]of EYES){
-    if(eyes==='shut'){r(hx+x,hy+y,1,1,y===5&&x===3?'c':'b');r(hx+x-1,hy+y+1,2,1,'o')}
-    if(eyes==='wide')r(hx+x-1,hy+y,2,2,'e');
+// Recolours the fur under the blobs, keeping its light and shade.
+function patch({g,patched},k,...blobs){
+  if(!patched)return;
+  for(const blob of blobs)inBall(blob,(i,j)=>{if(g[j]?.[i])g[j][i]=PATCH[k][g[j][i]]??g[j][i]});
+}
+function inBall([cx,cy,rx,ry],each){
+  for(let j=Math.floor(cy-ry);j<=cy+ry;j++)for(let i=Math.floor(cx-rx);i<=cx+rx;i++)
+    if(((i+.5-cx)/rx)**2+((j+.5-cy)/ry)**2<=1)each(i,j);
+}
+// Joins the balls [x,y,rx,ry] into one body, lit along its back and shaded below.
+function body({r},balls){
+  const top=[],bottom=[];
+  for(const ball of balls)inBall(ball,(i,j)=>{top[i]=Math.min(top[i]??GH,j);bottom[i]=Math.max(bottom[i]??0,j)});
+  top.forEach((y,x)=>{
+    const h=bottom[x]-y+1,lit=Math.max(1,Math.round(h*.25)),dark=Math.round(h*.25);
+    r(x,y,1,h,'b');r(x,y,1,lit,'h');r(x,y+h-dark,1,dark,'d');
+  });
+  return top;
+}
+// Stripes run down from the back, leaning with the curve of the ribs.
+const STRIPE=4;
+function tabby({g,r,patched},top,xs){
+  if(patched)return;
+  for(const x of xs)for(let k=0;k<STRIPE;k++){const i=x-(k>>1),j=top[x]+k;if(g[j]?.[i]&&g[j][i]!=='.')r(i,j,1,1,'s')}
+}
+// The edge of the near thigh, seen against the belly.
+function thigh({r},[cx,cy,rx,ry]){
+  for(let j=Math.round(cy-ry*.3);j<cy+ry*.8;j++)r(Math.floor(cx+rx*Math.sqrt(1-((j+.5-cy)/ry)**2)),j,1,1,'d');
+}
+// A leg from the hip to a foot standing on row y; far legs are in shade.
+function leg({r},hx,hy,x,y,far){
+  for(let j=hy;j<=y;j++){
+    const i=Math.round(hx+(x-hx)*(j-hy)/Math.max(1,y-hy));
+    r(i-1,j,3,1,far?'D':'b');if(!far)r(i-1,j,1,1,'d');
   }
-  if(mouth)r(hx+MUZZLE[0],hy+MUZZLE[1],2,1,'m');
+  r(x-1,y,far?3:4,1,far?'v':'w');
 }
-function stripes({r},xs,y,h){for(const x of xs)r(x,y,1,h,'s')}
-function legs({r},feet){for(const[x,lift]of feet)r(x,16,3,FEET-16-lift,'b'),r(x,FEET-1-lift,3,1,'w')}
-function torso(p){p.r(7,11,15,7,'b');p.r(8,10,13,1,'b');p.r(9,17,11,1,'w');p.r(8,10,5,4,'c');stripes(p,[13,16,19],10,3)}
-function sitting(p,tailUp){
-  p.r(9,12,9,11,'b');p.r(8,15,11,8,'b');p.r(8,14,3,6,'c');stripes(p,[9,11],14,2);
-  p.r(14,12,3,9,'w');p.r(13,20,6,3,'b');p.r(13,22,6,1,'w');
-  p.r(4,21,5,2,'b');p.r(3,tailUp?17:19,2,tailUp?5:3,'s');
+// A tail bending from a towards b and ending at c, its tip dark.
+function tail(p,a,b,c,{thick=2,rings=true}={}){
+  const steps=24;
+  for(let n=0;n<=steps;n++){
+    const t=n/steps,at=k=>(1-t)**2*a[k]+2*t*(1-t)*b[k]+t*t*c[k];
+    const dark=p.patched||t>.78||(rings&&(n%8===5||n%8===6));
+    p.r(Math.round(at(0)),Math.round(at(1)),thick,thick,dark?'s':t<.2?'d':'b');
+  }
 }
+function head(p,hx,hy,{eyes='open',mouth=false}={}){
+  const{r}=p,away=p.view==='back',draw=(i,j,k)=>r(hx+i,hy+j,1,1,k);
+  (away?NAPE:FACE).forEach((row,j)=>[...(eyes==='shut'&&!away&&SHUT[j]||row)].forEach((k,i)=>{
+    const fur=p.patched&&k==='s'?'b':k;
+    if(k!=='.')draw(i,j,p.patched&&PATCH[HEAD_PATCH[j]?.[i]]?.[fur]||fur);
+  }));
+  if(away)return;
+  if(eyes==='wide')for(const x of EYES)r(hx+x+(x<5?-1:2),hy+EYE_ROW-1,1,3,'e');
+  if(mouth){r(hx+MOUTH[0],hy+MOUTH[1],3,2,'m');r(hx+MOUTH[0]+1,hy+MOUTH[1]+1,1,1,'p')}
+}
+// How the body lies when it heads across, down or up the floor. Heading down or
+// up it is seen nearly end on, so it is shorter and one pair of feet is farther off.
+const BUILD={
+  side:{hip:[9.5,14.2,4.6,4.7],mid:[14.5,14,5,3.8],chest:[19.5,14,4.4,4.6],neck:[22,11.5,3.4,3.4],head:[20,2],tail:[[6,12],[1,11],[3,3]],hind:[8,22],fore:[19,22],apart:3,rise:0},
+  front:{hip:[11,12.3,4.4,4.6],mid:[14,13.6,4.4,4.4],chest:[17.5,15,4.8,5],neck:[19,12,3.6,3.6],head:[15,4],tail:[[8,9],[3,9],[5,2]],hind:[9,19],fore:[16,21],apart:4,rise:.5},
+  back:{hip:[12.5,15.2,5.2,5.3],mid:[15,13.6,4.6,4.6],chest:[18.5,12,4.6,4.8],neck:[20,9.5,3.6,3.4],head:[16,1],tail:[[10,11],[4,11],[6,3]],hind:[10,21],fore:[17,19],apart:4,rise:-.5}
+};
+// Where a foot is, ahead of its hip and off the floor, on each of the eight beats.
+// While it is down it slides back as far as the cat goes forward: a cell a beat
+// walking and three running (see CELLS_A_BEAT).
+const STRIDE=[[2,0],[1,0],[0,0],[-1,0],[-2,0],[-2,1],[0,2],[2,1]];
+const BOUND=[[4,0],[1,0],[-2,0],[-5,1],[-5,3],[-2,4],[2,4],[4,2]];
+function moving(p,f,gait,beats,{dip=0,stretch=0,sway=0}={}){
+  const b=BUILD[p.view],shift=([x,y,...rest],dx,dy)=>[x+dx,y+dy,...rest];
+  const foot=([x,y],beat,near)=>{
+    const[reach,lift]=gait[(f+beat)%FRAMES],out=near?0:b.apart;
+    return[x+out,x+out+reach,Math.min(FEET-1,y+Math.round(reach*b.rise))-lift-(near||b.rise?0:1)];
+  };
+  const pair=(at,beat,near)=>{const[hx,x,y]=foot(at,beat,near);leg(p,hx,Math.min(b.rise<0?13:16,y-3),x,y,!near)};
+  const hip=shift(b.hip,-stretch,dip),chest=shift(b.chest,stretch,dip);
+  const paintTail=()=>tail(p,shift(b.tail[0],-stretch,dip),shift(b.tail[1],-stretch,dip),shift(b.tail[2],sway,dip+Math.abs(sway)/2));
+  if(p.view!=='back')paintTail();
+  pair(b.hind,beats[1],false);pair(b.fore,beats[3],false);
+  const top=body(p,[hip,shift(b.mid,0,dip),chest,shift(b.neck,stretch,dip)]);
+  coatOver(p,top,hip,chest);thigh(p,hip);
+  pair(b.hind,beats[0],true);pair(b.fore,beats[2],true);
+  if(p.view==='back')paintTail();
+  return{x:b.head[0]+stretch,y:b.head[1]+dip};
+}
+function coatOver(p,top,hip,chest){
+  const first=Math.round(hip[0]-1),last=Math.round(chest[0]);
+  const xs=[];for(let x=first;x<=last;x+=4)xs.push(x);
+  tabby(p,top,xs);
+  const[x,y]=hip,[cx,cy]=chest,mx=(x+cx)/2;
+  patch(p,'c',[x-2,y-2,3,3.4],[x+1.5,y-3,2.6,2.4],[x-2.5,y+1.5,1.8,2]);
+  patch(p,'k',[mx+1,y-3.6,2.4,2.4],[mx+2.5,y-1.8,1.8,2.2]);patch(p,'c',[cx+2,cy+1,2.2,2.6]);
+}
+const BREATH=[0,0,.4,.8,1,1,.7,.3];
+function sitting(p,flick){
+  tail(p,[8,20],[1,24],[2,flick?15:17]);
+  const hip=[11,18,5.2,5.2],top=body(p,[hip,[13,14.5,4.6,5],[14.5,17,4.2,6]]);
+  tabby(p,top,[7,10]);patch(p,'c',[8.5,16,2.6,3],[11,14.5,2.2,2.4],[7.5,19,1.6,2]);patch(p,'k',[8,21.5,2.4,1.6]);
+  thigh(p,[10.5,19,4,4]);
+  p.r(14,12,4,6,'w');p.r(15,18,2,1,'v');p.r(17,13,1,5,'v');
+  p.r(13,18,3,4,'b');p.r(13,18,1,4,'d');p.r(16,18,1,4,'d');p.r(17,17,2,5,'b');p.r(13,22,3,1,'w');p.r(17,22,3,1,'w');p.r(8,22,4,1,'w');
+}
+const LEAP_HEAD=5;      // low enough that a leap never lifts the ears into the bar
 const POSES={
   walk(p,f){
-    const wag=[0,1,2,1][f];
-    p.r(5,12,3,2,'b');p.r(3+(wag>0),6,2,7,'b');p.r(3+wag,4,2,3,'s');
-    legs(p,[[[7,0],[11,1],[16,0],[19,1]],[[8,1],[10,0],[17,1],[18,0]],[[9,0],[9,0],[16,1],[19,0]],[[8,0],[11,0],[15,0],[20,1]]][f]);
-    torso(p);head(p,19,3+(f%2));
+    const h=moving(p,f,STRIDE,[0,4,6,2],{sway:[0,1,1,1,0,-1,-1,-1][f]});
+    head(p,h.x,h.y+(f%4>1));
   },
   run(p,f){
-    p.r(0,10+(f%2),8,2,'b');p.r(0,10+(f%2),2,2,'s');
-    if(f%2){p.r(9,17,3,4,'b');p.r(11,20,3,2,'w');p.r(17,17,3,4,'b');p.r(15,20,3,2,'w')}
-    else{p.r(3,17,6,2,'b');p.r(2,18,2,2,'w');p.r(20,17,6,2,'b');p.r(25,18,2,2,'w')}
-    torso(p);head(p,20,4+(f%2));
+    const h=moving(p,f,BOUND,[0,1,4,5],{stretch:[0,1,1,1,0,-1,-1,0][f],dip:[0,0,1,1,1,0,0,0][f]});
+    head(p,h.x,h.y+1);
   },
   eat(p,f){
-    const wag=f<2?0:1;
-    p.r(5,12,3,2,'b');p.r(3+wag,6,2,7,'b');p.r(3+wag,4,2,3,'s');
-    legs(p,[[7,0],[10,0],[16,0],[19,0]]);torso(p);head(p,20,11+(f%2),{eyes:'shut'});
+    const h=[9.5,14.2,4.6,4.7],c=[19,15,4.4,4.6];
+    tail(p,[6,12],[1,11],[f<4?3:4,4]);
+    leg(p,11,16,11,21,true);leg(p,22,16,22,21,true);
+    coatOver(p,body(p,[h,[14.5,14.4,5,3.8],c,[22,16.5,3.4,3.4]]),h,c);thigh(p,h);
+    leg(p,8,16,8,22);leg(p,18,16,18,22);
+    head(p,20,12+(f%4>1),{eyes:'shut'});
   },
-  sit(p,f){sitting(p,f>1);head(p,10,4,{eyes:f===3?'shut':'open'})},
-  meow(p,f){sitting(p,f%2===1);head(p,10,4-(f%2),{mouth:f%2===1})},
+  sit(p,f){sitting(p,f>2&&f<6);head(p,10,2,{eyes:f===7?'shut':'open'})},
+  meow(p,f){const cry=f<4;sitting(p,cry);head(p,10,cry?1:2,{mouth:cry})},
   bat(p,f){
-    sitting(p,true);head(p,10,4,{eyes:'wide'});
-    if(f%2){p.r(18,16,5,3,'b');p.r(22,16,2,3,'w')}else{p.r(18,12,4,3,'b');p.r(21,11,2,3,'w')}
+    sitting(p,f<4);head(p,10,2,{eyes:'wide'});
+    const[x,y]=[[21,12],[23,13],[23,17],[21,16]][f%4];
+    limb(p,[17,15],[x,y]);
   },
   sleep(p,f){
-    const up=f>1?1:0;
-    p.r(7,15-up,15,8+up,'b');p.r(9,14-up,11,1,'b');p.r(5,17,19,6,'b');p.r(8,15-up,5,4,'c');stripes(p,[13,16],14-up,3);
-    head(p,17,14,{eyes:'shut'});p.r(5,21,14,2,'s');p.r(17,21,3,2,'w');
+    const up=BREATH[f],back=[13,18.4-up/2,8.8,4.8+up/2],top=body(p,[back,[10,18-up/2,6,5.2+up/2]]);
+    tabby(p,top,[7,10,13,16]);patch(p,'c',[7,16,3.4,2.6],[10.5,14.8,2.2,2],[6,18.5,2,1.6]);patch(p,'k',[14,14.5,2.4,2.4],[15.5,16.5,1.8,2]);
+    thigh(p,[9.5,19.5,4.6,3.6]);
+    head(p,17,13,{eyes:'shut'});tail(p,[5,20],[9,22],[17,21],{rings:false});
   },
   crouch(p,f){
-    const wag=f%2;
-    p.r(1,14+wag,6,2,'b');p.r(0,12+wag,2,4,'s');
-    p.r(6,14-wag,8,9,'b');p.r(9,16,13,7,'b');p.r(7,14-wag,5,4,'c');stripes(p,[11,14],16-wag,3);
-    p.r(20,21,7,2,'w');head(p,19,11,{eyes:'wide'});
+    const wag=f%2,hip=[9+wag*.6,15.4-wag*.6,4.8,5],chest=[18.5,18.2,4.6,4.2];
+    tail(p,[5,15],[1,17],[1+wag,11-wag]);
+    p.r(11,21,5,2,'d');p.r(22,21,6,1,'d');p.r(26,21,2,1,'v');
+    coatOver(p,body(p,[hip,[13.5,17,5,4],chest]),hip,chest);thigh(p,hip);
+    p.r(6,21,5,2,'b');p.r(8,22,4,1,'w');p.r(19,21,5,2,'b');p.r(23,22,4,1,'w');p.r(23,21,3,1,'w');
+    head(p,19,11,{eyes:'wide'});
   },
   leap(p){
-    p.r(0,12,8,2,'b');p.r(0,12,2,2,'s');p.r(2,18,7,3,'b');p.r(1,19,2,2,'w');
-    torso(p);p.r(20,17,9,3,'b');p.r(28,17,3,3,'w');head(p,20,6,{eyes:'wide'});
+    const b=BUILD[p.view],lean=b.rise*4,hip=[b.hip[0]-1,b.hip[1]+1-lean/4,...b.hip.slice(2)],chest=[b.chest[0]+1,b.chest[1]-1,...b.chest.slice(2)];
+    const x=b.head[0],reach=b.rise?.6:1;
+    const hind=(dx,dy,far)=>limb(p,[hip[0]-1,hip[1]+2],[hip[0]-7*reach+dx,Math.min(20,hip[1]+5-lean)+dy],far);
+    const fore=(dx,dy,far)=>limb(p,[chest[0]+1,chest[1]+2],[chest[0]+9+dx,chest[1]+4+Math.abs(lean)+dy],far);
+    tail(p,[hip[0]-4,hip[1]-2],[hip[0]-9,hip[1]-1],[Math.max(1,hip[0]-9),hip[1]-6]);
+    hind(2,1,true);fore(-1,2,true);
+    coatOver(p,body(p,[hip,b.mid,chest,[b.neck[0]+1,Math.max(b.neck[1],11.5),3.4,3.4]]),hip,chest);thigh(p,hip);
+    hind(0,0);fore(0,0);
+    head(p,x+1,LEAP_HEAD,{eyes:'wide'});
   },
   scared(p,f){
-    const shake=f%2;
-    p.r(2+shake,3,4,8,'s');p.r(1+shake,4,1,2,'s');p.r(6+shake,6,1,2,'s');p.r(3,10,5,3,'b');
-    for(const x of[8,11,14,17])p.r(x,5+(x+f)%2,1,3,'s');
-    p.r(8,7,11,6,'b');p.r(7,9,14,6,'b');
-    for(const x of[7,10,16,19])p.r(x,14,2,9,'b');
-    head(p,20,7,{eyes:'wide',mouth:true});
+    const shake=f%2,hip=[9.5,12.4,4,4.4],chest=[19.5,12.4,4,4.4];
+    tail(p,[5,10],[1+shake,9],[2+shake,1],{thick:4,rings:false});
+    leg(p,11,13,12,21,true);leg(p,21,13,20,21,true);
+    const top=body(p,[hip,[14.5,9.6,5,3.8],chest]);
+    coatOver(p,top,hip,chest);thigh(p,hip);
+    for(let x=7+shake;x<21;x+=2)p.r(x,top[x]-1,1,1,'s');
+    for(let y=3+shake;y<10;y+=2)p.r(1+shake,y,6,1,'s');
+    leg(p,8,13,7,22);leg(p,18,13,17,22);
+    head(p,20,6,{eyes:'wide',mouth:true});
   }
 };
+// An outstretched leg from a to b, its paw at the far end.
+function limb({r},a,b,far){
+  const steps=12;
+  for(let n=0;n<=steps;n++){
+    const t=n/steps,x=Math.round(a[0]+(b[0]-a[0])*t),y=Math.round(a[1]+(b[1]-a[1])*t),paw=t>.75;
+    r(x-1,y-1,3,2,far?paw?'v':'D':paw?'w':'b');if(!far)r(x-1,y+1,3,1,paw?'v':'d');
+  }
+}
 function outline(g){
-  const solid=(x,y)=>g[y]?.[x]&&g[y][x]!=='.'&&g[y][x]!=='O';
+  const solid=(x,y)=>'.O'.includes(g[y]?.[x]??'.')?0:1;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
-    if(g[y][x]==='.'&&(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1)))g[y][x]='O';
+    if(g[y][x]==='.'){
+      const sides=solid(x-1,y)+solid(x+1,y)+solid(x,y-1)+solid(x,y+1);
+      if(sides)g[y][x]=sides<4?'O':'d';   // a pinhole between two legs is closed
+    }
 }
 // ---------- sprites: one canvas pixel per cell, enlarged when drawn ----------
 const sprites=new Map();
@@ -218,18 +337,11 @@ function sheet(key,rows,colors){
   rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k]){x.fillStyle=colors[k];x.fillRect(i,j,1,1)}}));
   sprites.set(key,c);return c;
 }
-// Seen from above at a slant, a cat walking towards you has its head lower than
-// its tail, and one walking away has it higher and shows no face.
-const TILT={side:()=>0,front:x=>-Math.round(clamp(26-x,0,18)/9),back:x=>-Math.round(clamp(x-8,0,18)/9)};
-function slant(g,view){
-  return g.map((row,j)=>row.map((_,i)=>g[j-TILT[view](i)]?.[i]??'.'));
-}
 const TURNS=['walk','run','leap'];
 function catSprite(pose,f,view){
   const key=coat+pose+f+view;if(sprites.has(key))return sprites.get(key);
-  const p=grid();p.back=view==='back';POSES[pose](p,f);
-  const g=slant(p.g,view);outline(g);
-  return sheet(key,g,{...COATS[coat],O:COATS[coat].o});
+  const p=grid();p.view=view;POSES[pose](p,f);outline(p.g);
+  return sheet(key,p.g,COATS[coat]);
 }
 // Stands a sprite on (x,y), its feet at the middle of its lowest row.
 function stand(img,x,y,s,dir=1,spin=0){
@@ -319,7 +431,7 @@ const FLEE=4,PLAY=3,CALL=2,ROAM=1,REST=0;
 const HITS_PER_YARN=3;
 const EAT_SECONDS={kibble:2.2,fish:3.6};
 const RUG={u:.7,v:.5};
-const cat={u:.3,v:.5,dir:1,view:'side',pose:'sit',lift:0,task:null};
+const cat={u:.3,v:.5,dir:1,view:'side',gone:0,pose:'sit',lift:0,task:null};
 const inState=st=>sessions.filter(s=>s.state===st);
 function wanted(){
   if(cat.task?.want===FLEE)return FLEE;
@@ -389,7 +501,9 @@ function step(p,pace,dt,pose){
 function stride(p,c,go,pose){
   const far=Math.max(go,apart(p,c));
   if(Math.abs(p.x-c.x)>1)cat.dir=p.x<c.x?-1:1;
-  turn(p.x-c.x,p.y-c.y);cat.pose=pose;put(cat,c.x+(p.x-c.x)*go/far,c.y+(p.y-c.y)*go/far);return false;
+  turn(p.x-c.x,p.y-c.y);cat.pose=pose;
+  cat.gone+=Math.max(Math.abs(p.x-c.x),Math.abs(p.y-c.y)/LEAN)*go/far/scale();
+  put(cat,c.x+(p.x-c.x)*go/far,c.y+(p.y-c.y)*go/far);return false;
 }
 function finish(t){
   if(t.pose==='eat')remove(t.thing);
@@ -592,16 +706,23 @@ function paintStars(x,y){
     ctx.fillStyle='#ffe27a';ctx.fillRect(sx-3,sy-1,6,2);ctx.fillRect(sx-1,sy-3,2,6);
   }
 }
-const RATE={walk:7,run:11,eat:5,sit:.8,meow:1.6,bat:4,sleep:.9,scared:12,crouch:6,leap:1};
+// Walking and running keep time with the floor covered, so a planted foot stays put;
+// every other pose has its beats a second.
+const CELLS_A_BEAT={walk:1,run:3};
+const RATE={eat:10,sit:3,meow:6.4,bat:8,sleep:3,scared:12,crouch:10,leap:1};
+function beat(){
+  const cells=CELLS_A_BEAT[cat.pose];
+  return Math.floor(cells?cat.gone/cells:clock*RATE[cat.pose])%FRAMES;
+}
 function paintCat(){
-  const{x,y}=at(cat),s=scale(),f=Math.floor(clock*RATE[cat.pose])%4,top=y-GH*s;
-  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,(cat.pose==='run'&&f%2?9:11)*s*(1-cat.lift*.07));stand(catSprite(cat.pose,f,TURNS.includes(cat.pose)?cat.view:'side'),x,y+s-cat.lift*s,s,cat.dir);
+  const{x,y}=at(cat),s=scale(),f=beat(),top=y-GH*s;
+  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,(cat.pose==='run'&&f>4?9:11)*s*(1-cat.lift*.07));stand(catSprite(cat.pose,f,TURNS.includes(cat.pose)?cat.view:'side'),x,y+s-cat.lift*s,s,cat.dir);
   ctx.font='600 13px "JetBrains Mono",monospace';ctx.textAlign='center';
   if(cat.pose==='sleep'){
     const t=clock*.4%1;ctx.fillStyle=alpha(P.fg,.8*(1-t));
     ctx.fillText(t<.5?'z':'zZ',x+cat.dir*(8*s+t*8),top+11*s-t*14);
   }
-  if(cat.pose==='meow'&&(f%2||reduce)){ctx.fillStyle=P.blocked;ctx.fillText('喵！',x-cat.dir*(9*s+12),top+7*s)}
+  if(cat.pose==='meow'&&f<4){ctx.fillStyle=P.blocked;ctx.fillText('喵！',x-cat.dir*(9*s+12),top+7*s)}
 }
 function paint(){
   ctx.imageSmoothingEnabled=false;floor();sessions.forEach(paintLine);
