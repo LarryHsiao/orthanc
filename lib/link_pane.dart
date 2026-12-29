@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'layout_node.dart';
+import 'link_cat.dart';
+import 'link_cat_coat.dart';
 import 'link_display.dart';
 import 'link_heartbeat.dart';
 import 'link_neural.dart';
@@ -42,13 +44,13 @@ Settings? linkOpenChange(
 /// Seeds are drawn from below this.
 const seedRange = 1 << 31;
 
-/// The seed this run of the app rolls its village and its convoy from: a
-/// new one at every launch, and the same however often the pane is closed
-/// and opened.
+/// The seed this run of the app rolls its village, its convoy and its cat
+/// from: a new one at every launch, and the same however often the pane is
+/// closed and opened.
 final seedOfThisRun = Random().nextInt(seedRange);
 
-/// How the Link pane makes the picture for [theme]; the Village and the
-/// Night Road's vehicles are rolled from [seed].
+/// How the Link pane makes the picture for [theme]; the Village, the Night
+/// Road's vehicles and the cat's coat are rolled from [seed].
 LinkDisplay Function() linkDisplayFor(LinkTheme theme, {required int seed}) =>
     switch (theme) {
       LinkTheme.heartbeat => Heartbeat.new,
@@ -61,6 +63,7 @@ LinkDisplay Function() linkDisplayFor(LinkTheme theme, {required int seed}) =>
       LinkTheme.powerGrid => PowerGrid.new,
       LinkTheme.nightTrain => NightTrain.new,
       LinkTheme.nightRoad => () => NightRoad(seed: seed),
+      LinkTheme.cat => () => CatHome(coat: CatCoat.adopted(Random(seed))),
     };
 
 /// What the window hands its Link pane: its focus, what it shows, where it
@@ -90,8 +93,8 @@ class LinkPaneControls {
   final void Function(DockEdge edge) onMove;
   final VoidCallback onClose;
 
-  /// The seed the Village theme's village and the Night Road's vehicles
-  /// are rolled from.
+  /// The seed the Village theme's village, the Night Road's vehicles and
+  /// the coat of the Cat theme's cat are rolled from.
   final int seed;
 }
 

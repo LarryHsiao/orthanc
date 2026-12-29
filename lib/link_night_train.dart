@@ -282,7 +282,7 @@ class NightTrain implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     final car = _cars[id];
     if (car == null || car.member.state == ProgramState.error) return;
     car

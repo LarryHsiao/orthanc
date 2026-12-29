@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ Session _reporting(String id, String state) {
 class _Recording implements LinkDisplay {
   List<LinkMember> members = const [];
   final answers = <String>[];
+  final times = <Duration>[];
   final hovers = <String?>[];
   var advanced = Duration.zero;
 
@@ -32,7 +34,10 @@ class _Recording implements LinkDisplay {
   void sync(List<LinkMember> members) => this.members = members;
 
   @override
-  void answer(String id) => answers.add(id);
+  void answer(String id, {Duration took = Duration.zero}) {
+    answers.add(id);
+    times.add(took);
+  }
 
   @override
   void hover(String? id) => hovers.add(id);
@@ -105,6 +110,22 @@ void main() {
     session.terminal.write(_osc('state=done'));
 
     expect(display.answers, expected);
+  });
+
+  testWidgets('tells the display how long an answer took', (tester) async {
+    const expected = [Duration(minutes: 12)];
+    var now = DateTime(2026);
+    final display = _Recording();
+    final session = withClock(
+      Clock(() => now),
+      () => _reporting('a', 'working'),
+    );
+    await _pump(tester, [session], createDisplay: () => display);
+
+    now = now.add(expected.single);
+    session.terminal.write(_osc('state=done'));
+
+    expect(display.times, expected);
   });
 
   testWidgets('moves the display on as frames pass', (tester) async {

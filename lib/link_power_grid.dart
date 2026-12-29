@@ -218,7 +218,7 @@ class PowerGrid implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     final district = _districts[id];
     if (district == null || district.member.state == ProgramState.error) {
       return;

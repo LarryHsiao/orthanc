@@ -16,6 +16,12 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
   the terminal text in every pane.
 - The status bar shows a quote where it has room, from `quote.json` in the
   status folder; hover to read all of it. A Settings checkbox turns it off.
+- A Cat theme for the Link pane: a pixel cat lives on a wooden floor under
+  the sessions' names. Each finished answer drops it a helping of kibble; one
+  that took two minutes of work or more a fish or a ball of yarn, and one that
+  took ten a mouse to hunt. It calls under the name of a session that waits
+  for you, and takes fright when one fails. Each launch brings a cat of a
+  coat drawn at random.
 
 ### Fixed
 

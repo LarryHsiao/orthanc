@@ -151,7 +151,8 @@ class StepSequence implements LinkDisplay {
 
   /// Writes a note at the playhead — or strikes the one there again, new.
   @override
-  void answer(String id) => _tracks[id]?.notes[step] = _Note();
+  void answer(String id, {Duration took = Duration.zero}) =>
+      _tracks[id]?.notes[step] = _Note();
 
   @override
   void advance(Duration elapsed) {

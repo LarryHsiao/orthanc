@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/link_pane.dart';
+import 'package:orthanc/link_cat.dart';
 import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
@@ -460,7 +461,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.nightRoad];
+      const expected = [LinkTheme.cat];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -485,6 +486,7 @@ void main() {
       PowerGrid,
       NightTrain,
       NightRoad,
+      CatHome,
     ];
 
     final made = [

@@ -91,9 +91,9 @@ Everything since Milestone 1 has been ordinary feature work.
 - **A Link pane that pictures every session at once.** `Cmd+Shift+L`
   (`Ctrl+Shift+L` on Windows) docks it full width along the top or bottom
   edge, drawing each session's status as one figure in a scene; clicking a
-  figure focuses its pane. Ten themes — Heartbeat, Sequencer, Neural Link,
-  City at Night, Night Sky, Village, Warp Drive, Power Grid, Night Train and
-  Night Road — are switched from its bar menu or with `[` and `]` while it
+  figure focuses its pane. Eleven themes — Heartbeat, Sequencer, Neural Link,
+  City at Night, Night Sky, Village, Warp Drive, Power Grid, Night Train,
+  Night Road and Cat — are switched from its bar menu or with `[` and `]` while it
   holds focus.
 - **A Git pane that shows where each agent is working.** `Cmd+Shift+G`
   (`Ctrl+Shift+G` on Windows) docks it along the right edge; its bar menu

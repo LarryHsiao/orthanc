@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat 像素貓示意</title>
+<meta name="claude:search" content="Link pane 的 Cat 主題示意：斜 45 度俯視的木地板上養一隻像素貓，每個 session 是上方橫列的一個名字和一條狀態線；答完一題依時間掉出飼料、魚、毛線球或老鼠，貓跑過去吃、玩或追捕，卡住時坐在那條線下面叫。可調花色、貓的大小、pane 高度和 session 數。月光與暖燈、終端機面板風格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181c23;--line:#2a303a;--ink:#e6e9ef;--dim:#9aa3b2;--cyan:#5fd3e6;--yellow:#f2c94c;--green:#7ad37a;--red:#ef6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800}
+.lede{color:var(--dim);margin:0 0 22px;max-width:62ch}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c0e12}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
+.bar span:last-child{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+canvas{display:block;width:100%;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.row label{color:var(--dim);font-size:14px;min-width:6.5em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3140;color:var(--ink)}
+.seg button[data-s=working][aria-pressed=true]{color:var(--cyan)}
+.seg button[data-s=blocked][aria-pressed=true]{color:var(--yellow)}
+.seg button[data-s=done][aria-pressed=true]{color:var(--green)}
+.seg button[data-s=error][aria-pressed=true]{color:var(--red)}
+button{font-family:inherit}
+.act{border:1px solid var(--line);background:#222834;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.act:hover{border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.n{font:13px "JetBrains Mono",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr) auto}.who .seg{grid-column:1/-1;order:3}}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.note{border-left:3px solid var(--c,var(--dim));padding:4px 0 4px 12px}
+.note b{display:block;color:var(--c,var(--ink))}
+.note p{margin:2px 0 0;color:var(--dim);font-size:14px}
+small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Cat：養一隻貓陪你跑 Claude</h1>
+<p class="lede">整個視窗只養一隻貓，每個 session 是上方的一個名字和一條線。Claude 答完一題，線上就掉東西到地上：短的掉飼料，久一點掉魚或毛線球，更久就跑出一隻老鼠讓牠抓。有人卡住時，貓會坐到那條線下面叫你。</p>
+
+<div class="pane">
+  <div class="bar"><span>◉</span><b>Cat</b><span id="hint">滑鼠移到名字上會顯示全名</span></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="ctl">
+  <div class="box">
+    <h2>整體</h2>
+    <div class="row"><label>花色</label><div class="seg" id="coat"><button data-c="orange" aria-pressed="true">橘貓</button><button data-c="black" aria-pressed="false">黑貓</button><button data-c="calico" aria-pressed="false">三花</button><button data-c="grey" aria-pressed="false">灰虎斑</button></div></div>
+    <div class="row"><label>貓的大小</label><div class="seg" id="big"><button data-b="2" aria-pressed="false">小</button><button data-b="3" aria-pressed="true">中</button><button data-b="4" aria-pressed="false">大</button></div></div>
+    <div class="row"><label>這題做了多久</label><div class="seg" id="long"><button data-m="0" aria-pressed="true">隨機</button><button data-m="0.5" aria-pressed="false">30 秒</button><button data-m="5" aria-pressed="false">5 分</button><button data-m="15" aria-pressed="false">15 分</button></div></div>
+    <div class="row"><label>自動示範</label><div class="seg" id="auto"><button data-a="1" aria-pressed="true">開</button><button data-a="0" aria-pressed="false">關</button></div></div>
+    <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
+    <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="0" max="12" value="10"><span id="cv2">10</span></div>
+    <div class="row"><label>名字長度</label><div class="seg" id="names"><button data-l="0" aria-pressed="true">一般</button><button data-l="1" aria-pressed="false">很長</button></div></div>
+    <div class="row"><button class="act" id="many">每個都答一題</button></div>
+    <small class="m">名字是假資料。pane 太矮時貓會自動縮小，才看得到整隻。示範裡點名字＝答完一題；放進 app 後，點名字是跳到那個 session。</small>
+  </div>
+  <div class="box">
+    <h2>每個 session</h2>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：亮光來回跑</b><p>貓沒別的事時，會在地板上閒晃。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：粗線一明一暗</b><p>貓坐到那條線下面叫。好幾個都卡住時，輪流去叫。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：一條實線</b><p>東西從線上掉到地上，貓衝過去。先掉的先處理。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：細而暗的線</b><p>大家都沒事時，貓回地毯上睡覺。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：線斷成兩截</b><p>貓炸毛，往旁邊逃開。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>掉什麼：看這題做了多久</b><p>不到 2 分鐘是飼料，2 分鐘起是魚或毛線球，10 分鐘起是老鼠。老鼠會越跑越累，約 10 秒內一定抓到。</p></div>
+</div>
+</main>
+
+<script>
+{
+const P={fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
+const LONG_TAIL='-refactor-session-token-storage';
+const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
+const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
+const EMPTY_MESSAGE='No session linked yet. A pane links in once its program reports a status — Claude Code does on start.';
+const FISH_MINUTES=2,MOUSE_MINUTES=10;
+const MINUTES=[.5,5,15];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let auto=true,H=200,W=800,clock=0,hover=null,coat='orange',big=3,minutes=0,longNames=false;
+let sessions=[],things=[],puffs=[],dust=[],dropped=0;
+
+// ---------- pixel cat: drawn on a small grid, then enlarged ----------
+const GW=34,GH=25,FEET=23,FRAMES=8;
+// Fur comes lit, plain, shaded and in full shade: h b d D, orange patches H c C, dark ones K k J.
+// O outline, s stripe, w v white and its shade, p pink, e E g eye, pupil and glint,
+// n nose line, m mouth.
+const COATS={
+  orange:{O:'#5a2f14',h:'#fbbb6b',b:'#ee9643',d:'#cb722c',D:'#a65a22',s:'#b9611f',w:'#fff4e2',v:'#edcfa9',p:'#f0959a',e:'#2a1a10',E:'#2a1a10',g:'#ffffff',n:'#8f4d29',m:'#8c2f39'},
+  black:{O:'#6f788d',h:'#4b5164',b:'#313543',d:'#232631',D:'#1a1c25',s:'#272a36',w:'#565c70',v:'#3d4252',p:'#c98a94',e:'#f4d35e',E:'#17181d',g:'#fff6c9',n:'#14151a',m:'#c4505c'},
+  calico:{O:'#4a3a34',h:'#fffaf1',b:'#f4eadc',d:'#d5c3b1',D:'#b3a08f',H:'#f8b45e',c:'#e78f3c',C:'#c26d27',K:'#6d6168',k:'#4f464c',J:'#3c3439',s:'#4f464c',w:'#ffffff',v:'#e2d4c5',p:'#f2a0a0',e:'#2a1a10',E:'#2a1a10',g:'#ffffff',n:'#8a6a60',m:'#8c2f39',patched:true},
+  grey:{O:'#343a46',h:'#bac3d1',b:'#97a2b5',d:'#717d93',D:'#59647a',s:'#5f6a7f',w:'#f3f6fa',v:'#ccd4e0',p:'#e8a3ab',e:'#1c222c',E:'#1c222c',g:'#ffffff',n:'#4c5566',m:'#8c2f39'}
+};
+const PATCH={c:{h:'H',b:'c',d:'C'},k:{h:'K',b:'k',d:'J'}};
+const FACE=[
+  '.b.......b.',
+  'hpb.....bph',
+  'hpbhshshbph',
+  'hhhhshshhhh',
+  'bhgehhhgehb',
+  'bbeEbbbeEbb',
+  'sbeEbwbeEbs',
+  'bbwwwpwwwbb',
+  'dbwwwnwwwbd',
+  '..dvvvvvd..'
+];
+const NAPE=[
+  '.b.......b.',
+  'hhb.....bhh',
+  'hhbhshshbhh',
+  'hhhhshshhhh',
+  'hhhhshshhhh',
+  'bhhhhshhhhb',
+  'bbbbbsbbbbb',
+  'bbbbbsbbbbb',
+  'dbbbbbbbbbd',
+  '..ddddddd..'
+];
+// The rows of the face that change when the eyes close.
+const SHUT={4:'bhhhhhhhhhb',5:'bbbbbbbbbbb',6:'sbnnbwbnnbs'};
+// Where a calico's head is orange and where it is dark.
+const HEAD_PATCH=['ccccc...kkk','ccccc...kkk','cccccc..kkk','ccccc....kk','cccc.......','ccc........'];
+const EYES=[2,7],EYE_ROW=5,MOUTH=[4,8];
+
+function grid(){
+  const g=Array.from({length:GH},()=>Array(GW).fill('.'));
+  const r=(x,y,w,h,k)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(g[j]&&i>=0&&i<GW)g[j][i]=k};
+  return{g,r,patched:COATS[coat].patched};
+}
+// Recolours the fur under the blobs, keeping its light and shade.
+function patch({g,patched},k,...blobs){
+  if(!patched)return;
+  for(const blob of blobs)inBall(blob,(i,j)=>{if(g[j]?.[i])g[j][i]=PATCH[k][g[j][i]]??g[j][i]});
+}
+function inBall([cx,cy,rx,ry],each){
+  for(let j=Math.floor(cy-ry);j<=cy+ry;j++)for(let i=Math.floor(cx-rx);i<=cx+rx;i++)
+    if(((i+.5-cx)/rx)**2+((j+.5-cy)/ry)**2<=1)each(i,j);
+}
+// Joins the balls [x,y,rx,ry] into one body, lit along its back and shaded below.
+function body({r},balls){
+  const top=[],bottom=[];
+  for(const ball of balls)inBall(ball,(i,j)=>{top[i]=Math.min(top[i]??GH,j);bottom[i]=Math.max(bottom[i]??0,j)});
+  top.forEach((y,x)=>{
+    const h=bottom[x]-y+1,lit=Math.max(1,Math.round(h*.25)),dark=Math.round(h*.25);
+    r(x,y,1,h,'b');r(x,y,1,lit,'h');r(x,y+h-dark,1,dark,'d');
+  });
+  return top;
+}
+// Stripes run down from the back, leaning with the curve of the ribs.
+const STRIPE=4;
+function tabby({g,r,patched},top,xs){
+  if(patched)return;
+  for(const x of xs)for(let k=0;k<STRIPE;k++){const i=x-(k>>1),j=top[x]+k;if(g[j]?.[i]&&g[j][i]!=='.')r(i,j,1,1,'s')}
+}
+// The edge of the near thigh, seen against the belly.
+function thigh({r},[cx,cy,rx,ry]){
+  for(let j=Math.round(cy-ry*.3);j<cy+ry*.8;j++)r(Math.floor(cx+rx*Math.sqrt(1-((j+.5-cy)/ry)**2)),j,1,1,'d');
+}
+// A leg from the hip to a foot standing on row y; far legs are in shade.
+function leg({r},hx,hy,x,y,far){
+  for(let j=hy;j<=y;j++){
+    const i=Math.round(hx+(x-hx)*(j-hy)/Math.max(1,y-hy));
+    r(i-1,j,3,1,far?'D':'b');if(!far)r(i-1,j,1,1,'d');
+  }
+  r(x-1,y,far?3:4,1,far?'v':'w');
+}
+// A tail bending from a towards b and ending at c, its tip dark.
+function tail(p,a,b,c,{thick=2,rings=true}={}){
+  const steps=24;
+  for(let n=0;n<=steps;n++){
+    const t=n/steps,at=k=>(1-t)**2*a[k]+2*t*(1-t)*b[k]+t*t*c[k];
+    const dark=p.patched||t>.78||(rings&&(n%8===5||n%8===6));
+    p.r(Math.round(at(0)),Math.round(at(1)),thick,thick,dark?'s':t<.2?'d':'b');
+  }
+}
+function head(p,hx,hy,{eyes='open',mouth=false}={}){
+  const{r}=p,away=p.view==='back',draw=(i,j,k)=>r(hx+i,hy+j,1,1,k);
+  (away?NAPE:FACE).forEach((row,j)=>[...(eyes==='shut'&&!away&&SHUT[j]||row)].forEach((k,i)=>{
+    const fur=p.patched&&k==='s'?'b':k;
+    if(k!=='.')draw(i,j,p.patched&&PATCH[HEAD_PATCH[j]?.[i]]?.[fur]||fur);
+  }));
+  if(away)return;
+  if(eyes==='wide')for(const x of EYES)r(hx+x+(x<5?-1:2),hy+EYE_ROW-1,1,3,'e');
+  if(mouth){r(hx+MOUTH[0],hy+MOUTH[1],3,2,'m');r(hx+MOUTH[0]+1,hy+MOUTH[1]+1,1,1,'p')}
+}
+// How the body lies when it heads across, down or up the floor. Heading down or
+// up it is seen nearly end on, so it is shorter and one pair of feet is farther off.
+const BUILD={
+  side:{hip:[9.5,14.2,4.6,4.7],mid:[14.5,14,5,3.8],chest:[19.5,14,4.4,4.6],neck:[22,11.5,3.4,3.4],head:[20,2],tail:[[6,12],[1,11],[3,3]],hind:[8,22],fore:[19,22],apart:3,rise:0},
+  front:{hip:[11,12.3,4.4,4.6],mid:[14,13.6,4.4,4.4],chest:[17.5,15,4.8,5],neck:[19,12,3.6,3.6],head:[15,4],tail:[[8,9],[3,9],[5,2]],hind:[9,19],fore:[16,21],apart:4,rise:.5},
+  back:{hip:[12.5,15.2,5.2,5.3],mid:[15,13.6,4.6,4.6],chest:[18.5,12,4.6,4.8],neck:[20,9.5,3.6,3.4],head:[16,1],tail:[[10,11],[4,11],[6,3]],hind:[10,21],fore:[17,19],apart:4,rise:-.5}
+};
+// Where a foot is, ahead of its hip and off the floor, on each of the eight beats.
+// While it is down it slides back as far as the cat goes forward: a cell a beat
+// walking and three running (see CELLS_A_BEAT).
+const STRIDE=[[2,0],[1,0],[0,0],[-1,0],[-2,0],[-2,1],[0,2],[2,1]];
+const BOUND=[[4,0],[1,0],[-2,0],[-4,2],[-3,4],[0,5],[2,4],[3,2]];
+function moving(p,f,gait,beats,{dip=0,stretch=0,sway=0}={}){
+  const b=BUILD[p.view],shift=([x,y,...rest],dx,dy)=>[x+dx,y+dy,...rest];
+  const foot=([x,y],beat,near)=>{
+    const[reach,lift]=gait[(f+beat)%FRAMES],out=near?0:b.apart;
+    return[x+out,x+out+reach,Math.min(FEET-1,y+Math.round(reach*b.rise))-lift-(near||b.rise?0:1)];
+  };
+  const pair=(at,beat,near)=>{const[hx,x,y]=foot(at,beat,near);leg(p,hx,Math.min(b.rise<0?13:16,y-3),x,y,!near)};
+  const hip=shift(b.hip,-stretch,dip),chest=shift(b.chest,stretch,dip);
+  const paintTail=()=>tail(p,shift(b.tail[0],-stretch,dip),shift(b.tail[1],-stretch,dip),shift(b.tail[2],sway,dip+Math.abs(sway)/2));
+  if(p.view!=='back')paintTail();
+  pair(b.hind,beats[1],false);pair(b.fore,beats[3],false);
+  const top=body(p,[hip,shift(b.mid,0,dip),chest,shift(b.neck,stretch,dip)]);
+  coatOver(p,top,hip,chest);thigh(p,hip);
+  pair(b.hind,beats[0],true);pair(b.fore,beats[2],true);
+  if(p.view==='back')paintTail();
+  return{x:b.head[0]+stretch,y:b.head[1]+dip};
+}
+function coatOver(p,top,hip,chest){
+  const first=Math.round(hip[0]-1),last=Math.round(chest[0]);
+  const xs=[];for(let x=first;x<=last;x+=4)xs.push(x);
+  tabby(p,top,xs);
+  const[x,y]=hip,[cx,cy]=chest,mx=(x+cx)/2;
+  patch(p,'c',[x-2,y-2,3,3.4],[x+1.5,y-3,2.6,2.4],[x-2.5,y+1.5,1.8,2]);
+  patch(p,'k',[mx+1,y-3.6,2.4,2.4],[mx+2.5,y-1.8,1.8,2.2]);patch(p,'c',[cx+2,cy+1,2.2,2.6]);
+}
+const BREATH=[0,0,.4,.8,1,1,.7,.3];
+function sitting(p,flick){
+  tail(p,[8,20],[1,24],[2,flick?15:17]);
+  const hip=[11,18,5.2,5.2],top=body(p,[hip,[13,14.5,4.6,5],[14.5,17,4.2,6]]);
+  tabby(p,top,[7,10]);patch(p,'c',[8.5,16,2.6,3],[11,14.5,2.2,2.4],[7.5,19,1.6,2]);patch(p,'k',[8,21.5,2.4,1.6]);
+  thigh(p,[10.5,19,4,4]);
+  p.r(14,12,4,6,'w');p.r(15,18,2,1,'v');p.r(17,13,1,5,'v');
+  p.r(13,18,3,4,'b');p.r(13,18,1,4,'d');p.r(16,18,1,4,'d');p.r(17,17,2,5,'b');p.r(13,22,3,1,'w');p.r(17,22,3,1,'w');p.r(8,22,4,1,'w');
+}
+const LEAP_HEAD=5;      // low enough that a leap never lifts the ears into the bar
+const POSES={
+  walk(p,f){
+    const h=moving(p,f,STRIDE,[0,4,6,2],{sway:[0,1,1,1,0,-1,-1,-1][f]});
+    head(p,h.x,h.y+(f%4>1));
+  },
+  run(p,f){
+    const h=moving(p,f,BOUND,[0,1,5,6],{stretch:[0,1,1,1,0,-1,-1,0][f],dip:[-1,0,1,1,1,0,-1,-1][f]});
+    head(p,h.x,h.y+1);
+  },
+  eat(p,f){
+    const h=[9.5,14.2,4.6,4.7],c=[19,15,4.4,4.6];
+    tail(p,[6,12],[1,11],[f<4?3:4,4]);
+    leg(p,11,16,11,21,true);leg(p,22,16,22,21,true);
+    coatOver(p,body(p,[h,[14.5,14.4,5,3.8],c,[22,16.5,3.4,3.4]]),h,c);thigh(p,h);
+    leg(p,8,16,8,22);leg(p,18,16,18,22);
+    head(p,20,12+(f%4>1),{eyes:'shut'});
+  },
+  sit(p,f){sitting(p,f>2&&f<6);head(p,10,2,{eyes:f===7?'shut':'open'})},
+  meow(p,f){const cry=f<4;sitting(p,cry);head(p,10,cry?1:2,{mouth:cry})},
+  bat(p,f){
+    sitting(p,f<4);head(p,10,2,{eyes:'wide'});
+    const[x,y]=[[21,12],[23,13],[23,17],[21,16]][f%4];
+    limb(p,[17,15],[x,y]);
+  },
+  sleep(p,f){
+    const up=BREATH[f],back=[13,18.4-up/2,8.8,4.8+up/2],top=body(p,[back,[10,18-up/2,6,5.2+up/2]]);
+    tabby(p,top,[7,10,13,16]);patch(p,'c',[7,16,3.4,2.6],[10.5,14.8,2.2,2],[6,18.5,2,1.6]);patch(p,'k',[14,14.5,2.4,2.4],[15.5,16.5,1.8,2]);
+    thigh(p,[9.5,19.5,4.6,3.6]);
+    head(p,17,13,{eyes:'shut'});tail(p,[5,20],[9,22],[17,21],{rings:false});
+  },
+  crouch(p,f){
+    const wag=f%2,hip=[9+wag*.6,15.4-wag*.6,4.8,5],chest=[18.5,18.2,4.6,4.2];
+    tail(p,[5,15],[1,17],[1+wag,11-wag]);
+    p.r(11,21,5,2,'d');p.r(22,21,6,1,'d');p.r(26,21,2,1,'v');
+    coatOver(p,body(p,[hip,[13.5,17,5,4],chest]),hip,chest);thigh(p,hip);
+    p.r(6,21,5,2,'b');p.r(8,22,4,1,'w');p.r(19,21,5,2,'b');p.r(23,22,4,1,'w');p.r(23,21,3,1,'w');
+    head(p,19,11,{eyes:'wide'});
+  },
+  leap(p){
+    const b=BUILD[p.view],lean=b.rise*4,hip=[b.hip[0]-1,b.hip[1]+1-lean/4,...b.hip.slice(2)],chest=[b.chest[0]+1,b.chest[1]-1,...b.chest.slice(2)];
+    const x=b.head[0],reach=b.rise?.6:1;
+    const hind=(dx,dy,far)=>limb(p,[hip[0]-1,hip[1]+2],[hip[0]-7*reach+dx,Math.min(20,hip[1]+5-lean)+dy],far);
+    const fore=(dx,dy,far)=>limb(p,[chest[0]+1,chest[1]+2],[chest[0]+9+dx,chest[1]+4+Math.abs(lean)+dy],far);
+    tail(p,[hip[0]-4,hip[1]-2],[hip[0]-9,hip[1]-1],[Math.max(1,hip[0]-9),hip[1]-6]);
+    hind(2,1,true);fore(-1,2,true);
+    coatOver(p,body(p,[hip,b.mid,chest,[b.neck[0]+1,Math.max(b.neck[1],11.5),3.4,3.4]]),hip,chest);thigh(p,hip);
+    hind(0,0);fore(0,0);
+    head(p,x+1,LEAP_HEAD,{eyes:'wide'});
+  },
+  scared(p,f){
+    const shake=f%2,hip=[9.5,12.4,4,4.4],chest=[19.5,12.4,4,4.4];
+    tail(p,[5,10],[1+shake,9],[2+shake,1],{thick:4,rings:false});
+    leg(p,11,13,12,21,true);leg(p,21,13,20,21,true);
+    const top=body(p,[hip,[14.5,9.6,5,3.8],chest]);
+    coatOver(p,top,hip,chest);thigh(p,hip);
+    for(let x=7+shake;x<21;x+=2)p.r(x,top[x]-1,1,1,'s');
+    for(let y=3+shake;y<10;y+=2)p.r(1+shake,y,6,1,'s');
+    leg(p,8,13,7,22);leg(p,18,13,17,22);
+    head(p,20,6,{eyes:'wide',mouth:true});
+  }
+};
+// An outstretched leg from a to b, its paw at the far end.
+function limb({r},a,b,far){
+  const steps=12;
+  for(let n=0;n<=steps;n++){
+    const t=n/steps,x=Math.round(a[0]+(b[0]-a[0])*t),y=Math.round(a[1]+(b[1]-a[1])*t),paw=t>.75;
+    r(x-1,y-1,3,2,far?paw?'v':'D':paw?'w':'b');if(!far)r(x-1,y+1,3,1,paw?'v':'d');
+  }
+}
+function outline(g){
+  const solid=(x,y)=>'.O'.includes(g[y]?.[x]??'.')?0:1;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
+    if(g[y][x]==='.'){
+      const sides=solid(x-1,y)+solid(x+1,y)+solid(x,y-1)+solid(x,y+1);
+      if(sides)g[y][x]=sides<4?'O':'d';   // a pinhole between two legs is closed
+    }
+}
+// ---------- sprites: one canvas pixel per cell, enlarged when drawn ----------
+const sprites=new Map();
+function sheet(key,rows,colors){
+  if(sprites.has(key))return sprites.get(key);
+  const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');
+  rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k]){x.fillStyle=colors[k];x.fillRect(i,j,1,1)}}));
+  sprites.set(key,c);return c;
+}
+const TURNS=['walk','run','leap'];
+function catSprite(pose,f,view){
+  const key=coat+pose+f+view;if(sprites.has(key))return sprites.get(key);
+  const p=grid();p.view=view;POSES[pose](p,f);outline(p.g);
+  return sheet(key,p.g,COATS[coat]);
+}
+// Stands a sprite on (x,y), its feet at the middle of its lowest row.
+function stand(img,x,y,s,dir=1,spin=0){
+  const w=img.width*s,h=img.height*s;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y-h/2));ctx.rotate(spin);ctx.scale(dir,1);ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();
+}
+
+// ---------- the floor: a stretch of a larger one, seen from above at a slant,
+// under a bar with a name and a line for each session ----------
+const NAME_Y=13,LINE_Y=20,BAR=30,FRONT=8;
+const EDGE=64;          // what falls keeps this far from the sides
+const PAD=12;           // room left at either end of the bar
+// The cat's ears stay below the bar, so it never hides a name or its line.
+const backFor=s=>BAR+GH*s;
+const WALK=16;          // the least floor, front to back, the cat needs
+function scale(){let s=big;while(s>1&&backFor(s)>nearest()-WALK)s--;return s}
+const thing=()=>Math.max(2,scale()-1);
+const farthest=()=>backFor(scale());
+const nearest=()=>H-FRONT;
+// Everything on the floor is kept as fractions of it, so a resize moves it along.
+function at(p){return{x:EDGE+p.u*(W-2*EDGE),y:farthest()+p.v*(nearest()-farthest())}}
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+function put(p,x,y){
+  const lo=farthest(),hi=nearest();
+  p.u=(x-EDGE)/(W-2*EDGE);p.v=(clamp(y,lo,hi)-lo)/(hi-lo);
+}
+const LEAN=.5;          // a step towards you covers less of the screen than one sideways
+const apart=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/LEAN);
+const slot=()=>(W-2*PAD)/Math.max(1,sessions.length);
+const lineX=s=>PAD+(sessions.indexOf(s)+.5)*slot();
+
+// ---------- what falls from a line ----------
+const chance=list=>list[Math.floor(Math.random()*list.length)];
+function treat(min){return min>=MOUSE_MINUTES?'mouse':min>=FISH_MINUTES?chance(['fish','yarn']):'kibble'}
+const FLIGHT=.75;
+function answer(s){
+  if(!s)return;
+  things.push({turn:dropped++,kind:treat(minutes||chance(MINUTES)),u:Math.random(),v:Math.random(),
+    from:lineX(s)/W,air:0,landed:false,left:1,hits:0,vx:0,vy:0,spin:0,dir:1,chased:0,think:0});
+  set(s,'done');
+}
+function fly(t,dt){t.air+=dt;if(t.air>=FLIGHT||reduce){t.landed=true;raiseDust(at(t))}}
+function roll(t,dt){
+  if(reduce)return;
+  const p=at(t),x=p.x+t.vx*dt,y=p.y+t.vy*dt;
+  put(t,x,y);t.spin+=t.vx*dt/10;
+  if(t.u<0||t.u>1){t.u=clamp(t.u,0,1);t.vx=-t.vx}
+  if(y<farthest()||y>nearest())t.vy=-t.vy;
+  const slow=Math.exp(-1.7*dt);t.vx*=slow;t.vy*=slow;
+}
+const SECOND_WIND=2;
+const TIRED=6.5;        // seconds of chase after which a mouse can run no more
+function scurry(m,dt){
+  if(m.caught||reduce)return;
+  const p=at(m),c=at(cat),hunted=cat.task?.thing===m&&cat.task.seen;
+  m.think-=dt;
+  if(m.think<=0){
+    const away=Math.atan2((p.y-c.y)/LEAN,p.x-c.x);
+    const angle=hunted?away+(Math.random()-.5)*2.4:Math.random()*Math.PI*2;
+    const pace=hunted?92*Math.max(0,1-m.chased/TIRED):Math.random()<.35?0:38;
+    m.vx=Math.cos(angle)*pace*scale();m.vy=Math.sin(angle)*pace*scale()*LEAN;
+    m.think=hunted?.25+Math.random()*.3:.4+Math.random()*.6;
+  }
+  const x=p.x+m.vx*dt,y=p.y+m.vy*dt;put(m,x,y);
+  if(m.u<0||m.u>1){m.u=clamp(m.u,0,1);m.vx=-m.vx}
+  if(y<farthest()||y>nearest())m.vy=-m.vy;
+  if(Math.abs(m.vx)>1)m.dir=m.vx<0?-1:1;
+}
+const DUST=.45;
+function raiseDust(p){if(reduce)return;for(let k=0;k<6;k++)dust.push({x:p.x,y:p.y,vx:(k-2.5)*22,t:0})}
+function moveThings(dt){
+  for(const t of things){
+    if(!t.landed)fly(t,dt);
+    else if(t.kind==='yarn')roll(t,dt);
+    else if(t.kind==='mouse')scurry(t,dt);
+  }
+  for(const p of puffs)p.t+=dt;puffs=puffs.filter(p=>p.t<PUFF);
+  for(const d of dust)d.t+=dt;dust=dust.filter(d=>d.t<DUST);
+}
+function remove(t){
+  const p=at(t);things=things.filter(x=>x!==t);puffs.push({...p,t:0});
+}
+
+// ---------- what the cat does ----------
+// The higher number wins and interrupts the lower one.
+const FLEE=4,PLAY=3,CALL=2,ROAM=1,REST=0;
+const HITS_PER_YARN=3;
+const EAT_SECONDS={kibble:2.2,fish:3.6};
+const RUG={u:.7,v:.5};
+const cat={u:.3,v:.5,dir:1,view:'side',gone:0,pose:'sit',lift:0,task:null};
+const inState=st=>sessions.filter(s=>s.state===st);
+function wanted(){
+  if(cat.task?.want===FLEE)return FLEE;
+  if(things.length)return PLAY;
+  if(inState('blocked').length)return CALL;
+  return inState('working').length?ROAM:REST;
+}
+const FURNITURE=28;     // the plant and the lamp keep this much of either side
+const roomFor=x=>{const half=GW/2*scale()+FURNITURE;return half*2>=W?W/2:clamp(x,half,W-half)};
+// Beside p, on the side the cat comes from unless the pane ends there.
+function beside(p,cells){
+  const off=cells*scale(),x=at(cat).x;let side=x<=p.x?1:-1;
+  const fits=s=>roomFor(p.x-s*off)===p.x-s*off;
+  if(!fits(side)&&fits(-side))side=-side;
+  return{x:roomFor(p.x-side*off),y:p.y-1,face:side};
+}
+// Sitting under a line, its tail towards the middle of the pane.
+const SIT_HALF=10,SIT_OFF=4.5;
+function under(s){
+  const y=farthest(),x=lineX(s),face=x<W/2?-1:1,cell=scale();
+  return{x:clamp(x,SIT_HALF*cell,W-SIT_HALF*cell)+face*SIT_OFF*cell,y,face};
+}
+const place=(u,v)=>()=>{const p=at({u,v});return{x:roomFor(p.x),y:p.y}};
+function rotate(list,key){const s=list[(list.indexOf(cat[key])+1)%list.length];cat[key]=s;return s}
+function choose(want){
+  if(want===PLAY){
+    const next=things.filter(t=>t.landed).sort((a,b)=>a.turn-b.turn)[0];
+    if(!next)return{want,pose:'sit',time:.15};
+    if(next.kind==='mouse')return{want,thing:next};
+    if(next.kind==='yarn')return{want,thing:next,to:()=>beside(at(next),10),pose:'bat',time:.55,fast:true};
+    return{want,thing:next,to:()=>beside(at(next),8.5),pose:'eat',time:next.left*EAT_SECONDS[next.kind],fast:true};
+  }
+  if(want===CALL){
+    const s=rotate(inState('blocked'),'called');
+    return{want,session:s,to:()=>under(s),pose:'meow',time:6};
+  }
+  if(want===ROAM)return{want,to:place(Math.random(),Math.random()),pose:'sit',time:2+Math.random()*3};
+  return{want,to:place(RUG.u,RUG.v),pose:'sleep',time:Infinity};
+}
+function scare(s){
+  // A fright makes it drop the mouse, which gets a short second run.
+  const held=cat.task?.thing;if(held?.caught){held.caught=false;held.chased=TIRED-SECOND_WIND}
+  const x=at(cat).x,away=x<lineX(s)?-1:1,u=clamp(cat.u+away*.4,0,1);
+  cat.task={want:FLEE,jolt:.9,face:-away,to:place(Math.abs(u-cat.u)<.1?clamp(cat.u-away*.4,0,1):u,1),pose:'sit',time:.6,fast:true};
+}
+function stale(t){
+  if(t.thing)return!things.includes(t.thing);
+  return t.session&&(!sessions.includes(t.session)||t.session.state!=='blocked');
+}
+// Which side of the cat shows as it heads dx,dy. A short way up or down
+// is walked side on, or a moving mouse would have it turning at every step.
+function turn(dx,dy){
+  if(Math.abs(dy)<4*scale()){cat.view='side';return}
+  const rise=dy/Math.max(1,Math.abs(dx));
+  if(Math.abs(rise)>.35)cat.view=rise<0?'back':'front';
+  else if(Math.abs(rise)<.2)cat.view='side';
+}
+// One step towards p; true once there.
+function step(p,pace,dt,pose){
+  const c=at(cat),far=apart(p,c),go=pace*scale()*dt;
+  if(far<=Math.max(2,go)||reduce){put(cat,p.x,p.y);return true}
+  // Along the floor's own slant first, then straight across. Where the way is steeper
+  // than the slant it goes out along one slant and back along the other.
+  const down=p.y-c.y,across=p.x-c.x,run=Math.abs(down)/LEAN;
+  if(Math.abs(down)<=2)return stride(p,c,go,pose);
+  const way=Math.abs(across)>=run?Math.sign(across):outward(c.x);
+  return stride({x:c.x+way*run,y:p.y},c,go,pose);
+}
+// On the way it is already facing, until it nears the side of the pane.
+function outward(x){
+  const edge=Math.min(roomFor(0),W/4);
+  return x<edge?1:x>W-edge?-1:cat.dir;
+}
+function face(p){cat.dir=p.x<at(cat).x?-1:1}
+function stride(p,c,go,pose){
+  const far=Math.max(go,apart(p,c));
+  if(Math.abs(p.x-c.x)>1)cat.dir=p.x<c.x?-1:1;
+  turn(p.x-c.x,p.y-c.y);cat.pose=pose;
+  cat.gone+=Math.max(Math.abs(p.x-c.x),Math.abs(p.y-c.y)/LEAN)*go/far/scale();
+  put(cat,c.x+(p.x-c.x)*go/far,c.y+(p.y-c.y)*go/far);return false;
+}
+function finish(t){
+  if(t.pose==='eat')remove(t.thing);
+  if(t.pose==='bat'){
+    const y=t.thing;y.hits++;y.vx=cat.dir*(210+Math.random()*90);y.vy=(Math.random()-.5)*150;
+    if(y.hits>=HITS_PER_YARN)remove(y);
+  }
+  cat.task=null;
+}
+const STALK=1.1,LEAP=.32,HOLD=.9,MISSED=.35;
+const LEAP_CELLS=26,CATCH_CELLS=7,LEAP_LIFT=5;
+function hunt(t,dt){
+  const m=t.thing;
+  if(m.caught){
+    t.hold=(t.hold??HOLD)-dt;cat.pose='crouch';
+    if(t.hold<=0){remove(m);cat.task=null}
+    return;
+  }
+  m.chased+=dt;
+  if(t.leap)return leap(t,m,dt);
+  if(t.pause>0){t.pause-=dt;cat.pose='crouch';return}
+  const goal=beside(at(m),8);
+  if(!t.seen&&m.chased<STALK){
+    step(goal,10,dt,'crouch');cat.pose='crouch';
+    // Its eyes stay on the mouse, save when that is right in front of it.
+    const prey=at(m);if(Math.abs(prey.x-at(cat).x)>4*scale())face(prey);
+    return;
+  }
+  t.seen=true;
+  const there=step(goal,86,dt,'run');
+  if(there||apart(goal,at(cat))<LEAP_CELLS*scale()){
+    const from=at(cat);t.leap={t:0,from,to:goal};cat.dir=goal.face;turn(goal.x-from.x,goal.y-from.y);m.think=0;
+  }
+}
+function leap(t,m,dt){
+  const l=t.leap;l.t=reduce?1:Math.min(1,l.t+dt/LEAP);
+  put(cat,l.from.x+(l.to.x-l.from.x)*l.t,l.from.y+(l.to.y-l.from.y)*l.t);
+  cat.pose='leap';cat.lift=Math.sin(l.t*Math.PI)*LEAP_LIFT;
+  if(l.t<1)return;
+  t.leap=null;raiseDust(at(cat));
+  const c=at(cat),paws={x:c.x+cat.dir*8*scale(),y:c.y};
+  if(apart(paws,at(m))<CATCH_CELLS*scale()){m.caught=true;put(m,paws.x,paws.y+1)}
+  else t.pause=MISSED;
+}
+function live(dt){
+  cat.lift=0;
+  let t=cat.task;const want=wanted();
+  if(!t||t.want!==want||stale(t)){t=cat.task=choose(want);const goal=t.to?t.to():t.thing&&at(t.thing);if(goal)face(goal)}
+  if(t.jolt>0){t.jolt-=dt;cat.pose='scared';cat.dir=t.face;if(t.jolt<=0)face(t.to());return}
+  if(t.thing?.kind==='mouse')return hunt(t,dt);
+  if(t.to&&!t.there){
+    const p=t.to();
+    if(!step(p,t.fast?85:22,dt,t.fast?'run':'walk'))return;
+    t.there=true;if(p.face)cat.dir=p.face;
+  }
+  cat.pose=t.pose;t.time-=dt;
+  if(t.pose==='eat')t.thing.left=Math.max(0,t.time/EAT_SECONDS[t.thing.kind]);
+  if(t.time<=0)finish(t);
+}
+
+// ---------- painting ----------
+const alpha=(hex,a)=>hex+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0');
+function pixels(rows,color,x,y,s){
+  ctx.fillStyle=color;
+  rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')ctx.fillRect(Math.round(x)+i*s,Math.round(y)+j*s,s,s)}));
+}
+const FISH=['..dddd...d.','.dbbbbd.dbd','dbebbbbdbbd','dbbbbbbbbbd','dbbbbbbdbbd','.dwwwwd.dbd','..dddd...d.'];
+const YARN=['..rrr..','.rrlrr.','rlrrlrr','rrlrrlr','rrrlrrr','.rrrlr.','..rrr..'];
+const MICE=[
+  ['..........oo..','.....ooooogpo.','o...oggggggggo','.o.oggggggegggo','..oogggggggggp','...ogwwwwwwgo.','....oo...oo...'],
+  ['..........oo..','.....ooooogpo.','.o..oggggggggo','o..oggggggeggo','.ooogggggggggp','...ogwwwwwwgo.','...oo.....oo..']
+].map(rows=>rows.map(r=>r.slice(0,14)));
+const INK={fish:{b:'#8fbfdb',d:'#3f6d8c',e:'#1c222c',w:'#e3f1f8'},yarn:{r:'#e0607e',l:'#ffb3c4'},mouse:{o:'#5b6070',g:'#c3c8d4',w:'#f1f3f7',e:'#1c222c',p:'#f2a0a0'}};
+// Where each piece of a spilt handful lies, in cells from its middle.
+const CRUMBS=[[0,0],[-4,-1],[4,1],[-2,2],[3,-2],[-6,1],[7,0],[1,3]];
+const HEART=['.r.r.','rrrrr','rrrrr','.rrr.','..r..'];
+const PUFF=.7;
+// The floor is worked out one coarse pixel at a time, then kept until it changes size.
+const CELL=3;
+const LEVELS=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];   // ordered dither
+const WOOD=[[96,65,48],[101,69,51],[112,78,56],[117,82,59]],SEAM=[70,46,38],GAP=[86,59,45];
+const RUG_INK={field:[62,118,128],inner:[46,92,106],trim:[212,192,150]};
+const MOON=[66,92,150],LAMP=[255,170,84];
+const TILE=32,PLANK=8;  // measured along the floor's own two axes, in half cells
+const noise=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};
+const lampAt=()=>({x:W-22,y:BAR+(H-BAR)*.7});
+const plantAt=()=>({x:20,y:BAR+(H-BAR)*.82});
+const mod=(n,m)=>((n%m)+m)%m;
+// The floor's axes run down to the right and down to the left, two across for one down.
+const axes=(i,j)=>[i+2*j,2*j-i];
+const cellAt=p=>axes(Math.round(p.x/CELL),Math.round(p.y/CELL));
+// Square blocks of four planks, each block laid crosswise to its neighbours.
+function wood(a,b){
+  const ta=Math.floor(a/TILE),tb=Math.floor(b/TILE),[along,over]=mod(ta+tb,2)?[a,b]:[b,a];
+  if(mod(a,TILE)<3||mod(b,TILE)<3)return SEAM;
+  if(mod(over,PLANK)<2)return GAP;
+  const plank=Math.floor(over/PLANK),base=WOOD[mod(ta+tb,2)*2+Math.floor(noise(ta*7+plank,tb*5)*2)];
+  return noise(Math.floor(along/6),Math.floor(over/2))>.9?base.map(c=>c-5):base;
+}
+function rugColor(a,b){
+  const[ra,rb]=cellAt(at(RUG)),s=scale(),da=8*s-Math.abs(a-ra),db=7*s-Math.abs(b-rb),rim=Math.min(da,db);
+  if(rim<0)return null;
+  if(rim<3||(rim>=8&&rim<10))return RUG_INK.trim;
+  return rim<8?RUG_INK.inner:RUG_INK.field;
+}
+// Light from a window out of sight falls in four panes along the floor's axes.
+const PANE=30,MULLION=4;
+function moonlight(a,b){
+  const[ma,mb]=cellAt({x:W*.2,y:BAR+(H-BAR)*.5}),da=Math.abs(a-ma),db=Math.abs(b-mb);
+  return da<PANE&&db<PANE&&da>=MULLION/2&&db>=MULLION/2?1:0;
+}
+// Bright in the middle and dark towards the sides, with a warm ring by the lamp.
+function floorColor(i,j){
+  const[a,b]=axes(i,j),x=(i+.5)*CELL,y=(j+.5)*CELL,l=lampAt();
+  const out=Math.hypot((x-W/2)/(W*.62),(y-BAR-(H-BAR)*.56)/((H-BAR)*1.05));
+  const shade=Math.max(.36,1.02-out*out*.95),glow=Math.max(0,1-Math.hypot(x-l.x,(y-l.y)/LEAN)/270);
+  const moon=moonlight(a,b),color=rugColor(a,b)??wood(a,b);
+  return color.map((c,k)=>c*shade*(1+moon*.12)+LAMP[k]*glow*glow*.5+MOON[k]*moon*.34);
+}
+const BAR_INK=[24,20,30],BAR_EDGE=[122,92,58];
+const STEP=6;           // colours are kept this far apart, and dithered between
+let backdrop=null;
+function floor(){
+  const key=[W,H,scale()].join();
+  if(backdrop?.key!==key)backdrop=drawFloor(key);
+  ctx.drawImage(backdrop,0,0,backdrop.width*CELL,backdrop.height*CELL);
+}
+function drawFloor(key){
+  const c=document.createElement('canvas');c.key=key;c.width=Math.ceil(W/CELL);c.height=Math.ceil(H/CELL);
+  const x=c.getContext('2d'),image=x.createImageData(c.width,c.height),bar=BAR/CELL;
+  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+    const rgb=j<bar-1?BAR_INK:j<bar?BAR_EDGE:floorColor(i,j),nudge=j<bar?.5:LEVELS[j%4][i%4]/16,o=(j*c.width+i)*4;
+    for(let k=0;k<3;k++)image.data[o+k]=Math.floor(rgb[k]/STEP+nudge)*STEP;
+    image.data[o+3]=255;
+  }
+  x.putImageData(image,0,0);return c;
+}
+const LAMP_ART=['...ssssss...','..sllllls...','..sllllllss.','.sslllllllss','.slllllllls.','sslllllllls.','ssssssssssss','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','...ppppp....','..ppppppp...'];
+const PLANT_ART=['.....g...g..','.g...gg.gg..','.gg..hg.g...','..hg.hgg..g.','..ghghg.ggg.','g..hghggh...','ggghhghh....','..gghhg.....','....hh......','..tttttttt..','..kkkkkkkk..','..tttttttt..','...tttttt...','...tttttt...','....tttt....'];
+const LAMP_INK={s:'#e0913f',l:'#ffe2a6',p:'#8a7088'},PLANT_INK={g:'#4f9a63',h:'#33704a',t:'#b5694a',k:'#8e4c35'};
+const furnitureScale=()=>H<150?2:3;
+const furniture=()=>[
+  {...lampAt(),art:sheet('lamp',LAMP_ART,LAMP_INK)},
+  {...plantAt(),art:sheet('plant',PLANT_ART,PLANT_INK)}
+];
+function shadow(x,y,w){
+  ctx.fillStyle='#00000059';const h=Math.max(2,Math.round(w*.2/2)*2);
+  for(let j=-h;j<h;j+=2){const half=Math.round(w*Math.sqrt(1-((j+1)/h)**2)/2)*2;ctx.fillRect(Math.round(x)-half,Math.round(y)+j,half*2,2)}
+}
+const lineW=()=>Math.round(Math.min(72,slot()-8)/2)*2;
+// Each state has a line of its own shape as well as its own colour.
+function paintLine(s){
+  const w=lineW(),x=Math.round(lineX(s))-w/2,c=P[s.state],bar=(dx,dy,wide,tall)=>ctx.fillRect(x+dx,LINE_Y+dy,wide,tall);
+  ctx.fillStyle=c;
+  if(s.state==='working'){
+    const lit=Math.round(w*.34),go=.5-.5*Math.cos(clock*2.4);
+    ctx.fillStyle=alpha(c,.28);bar(0,0,w,3);ctx.fillStyle=c;bar(Math.round((w-lit)*(reduce?.5:go)),0,lit,3);
+  }else if(s.state==='blocked'){
+    ctx.fillStyle=alpha(c,reduce?1:.72+.28*Math.sin(clock*3.2));const dash=w/5;
+    if(reduce)for(let k=0;k<3;k++)bar(Math.round(k*2*dash),-1,Math.round(dash),5);else bar(0,-1,w,5);
+  }else if(s.state==='error'){
+    const half=Math.round(w/2)-4;bar(0,-1,half,3);bar(w-half,1,half,3);
+  }else if(s.state==='idle')bar(0,1,w,1);
+  else bar(0,0,w,3);
+}
+function fit(text,room){
+  if(ctx.measureText(text).width<=room)return text;
+  let n=text.length;while(n>1&&ctx.measureText(text.slice(0,n)+'…').width>room)n--;
+  return text.slice(0,n)+'…';
+}
+function paintNames(){
+  ctx.font='11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(const s of sessions){ctx.fillStyle=hover===s?P.fg:alpha(P.fg,.7);ctx.fillText(fit(s.name,slot()-6),lineX(s),NAME_Y)}
+  if(!hover)return;
+  const w=Math.min(W-8,ctx.measureText(hover.name).width+14),x=clamp(lineX(hover),w/2+4,W-w/2-4);
+  ctx.fillStyle='#2a3140';ctx.fillRect(x-w/2,NAME_Y-11,w,15);
+  ctx.fillStyle=P.fg;ctx.fillText(hover.name,x,NAME_Y,w-8);
+}
+const FALL_ROOM=24;     // a fall starts this far under the line, so it covers no name
+function paintThing(t){
+  let{x,y}=at(t),up=0;const s=thing();
+  if(!t.landed){
+    const p=t.air/FLIGHT,x0=t.from*W;
+    shadow(x0+(x-x0)*p,BAR+(y-BAR)*p,6*s*p);
+    x=x0+(x-x0)*p;up=(y-LINE_Y-FALL_ROOM)*(1-p*p);
+  }
+  if(t.kind==='kibble'){
+    const spread=t.landed?s:s*.35;
+    for(const[i,j]of CRUMBS.slice(0,Math.ceil(CRUMBS.length*t.left))){ctx.fillStyle='#d39a52';ctx.fillRect(x+i*spread-s,y-up+j*spread*.6-s*1.4,s*1.8,s*1.5);ctx.fillStyle='#8a5a28';ctx.fillRect(x+i*spread-s,y-up+j*spread*.6-s*.3,s*1.8,s*.5)}
+    return;
+  }
+  if(t.landed)shadow(x,y,5*s);
+  if(t.kind==='fish'){
+    ctx.save();ctx.beginPath();ctx.rect(x-6*s,0,12*s*t.left,H);ctx.clip();stand(sheet('fish',FISH,INK.fish),x,y-up,s);ctx.restore();
+  }else if(t.kind==='yarn')stand(sheet('yarn',YARN,INK.yarn),x,y-up,scale(),1,Math.round(t.spin/(Math.PI/2))*Math.PI/2);
+  else{
+    const running=t.landed&&!t.caught&&Math.hypot(t.vx,t.vy)>4,f=running?Math.floor(clock*14)%2:0;
+    stand(sheet('mouse'+f,MICE[f],INK.mouse),x,y-up,s,t.dir);
+    if(t.caught)paintStars(x,y-5*s);
+  }
+}
+function paintStars(x,y){
+  for(let k=0;k<3;k++){
+    const a=clock*5+k*2.1,sx=Math.round(x+Math.cos(a)*16),sy=Math.round(y-6+Math.sin(a)*5);
+    ctx.fillStyle='#ffe27a';ctx.fillRect(sx-3,sy-1,6,2);ctx.fillRect(sx-1,sy-3,2,6);
+  }
+}
+// Walking and running keep time with the floor covered, so a planted foot stays put;
+// every other pose has its beats a second.
+const CELLS_A_BEAT={walk:1,run:3};
+const RATE={eat:10,sit:3,meow:6.4,bat:8,sleep:3,scared:12,crouch:10,leap:1};
+function beat(){
+  const cells=CELLS_A_BEAT[cat.pose];
+  return Math.floor(cells?cat.gone/cells:clock*RATE[cat.pose])%FRAMES;
+}
+function paintCat(){
+  const{x,y}=at(cat),s=scale(),f=beat(),top=y-GH*s;
+  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,(cat.pose==='run'&&f>4?9:11)*s*(1-cat.lift*.07));stand(catSprite(cat.pose,f,TURNS.includes(cat.pose)?cat.view:'side'),x,y+s-cat.lift*s,s,cat.dir);
+  ctx.font='600 13px "JetBrains Mono",monospace';ctx.textAlign='center';
+  if(cat.pose==='sleep'){
+    const t=clock*.4%1;ctx.fillStyle=alpha(P.fg,.8*(1-t));
+    ctx.fillText(t<.5?'z':'zZ',x+cat.dir*(8*s+t*8),top+11*s-t*14);
+  }
+  if(cat.pose==='meow'&&f<4){ctx.fillStyle=P.blocked;ctx.fillText('喵！',x-cat.dir*(9*s+12),top+7*s)}
+}
+function paint(){
+  ctx.imageSmoothingEnabled=false;floor();sessions.forEach(paintLine);
+  paintNames();
+  // Farthest first, so what is nearer covers what is behind it.
+  const onFloor=[{y:at(cat).y,draw:paintCat},...things.map(t=>({y:at(t).y,draw:()=>paintThing(t)})),
+    ...furniture().map(p=>({y:p.y,draw:()=>{const k=furnitureScale();shadow(p.x,p.y,5*k);stand(p.art,p.x,p.y,k)}}))];
+  onFloor.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+  for(const d of dust){const p=d.t/DUST;ctx.fillStyle=`rgba(214,196,176,${.7*(1-p)})`;ctx.fillRect(Math.round(d.x+d.vx*p-2),Math.round(d.y-p*7-2),4,4)}
+  for(const p of puffs){ctx.globalAlpha=1-p.t/PUFF;pixels(HEART,'#ff7d95',p.x-7,p.y-30-p.t*26,3);ctx.globalAlpha=1}
+  if(!sessions.length)paintEmpty();
+}
+const PLATE='#18141ee0';
+function paintEmpty(){
+  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';
+  const lines=[''];
+  for(const w of EMPTY_MESSAGE.split(' ')){const l=lines[lines.length-1];if(l&&ctx.measureText(l+' '+w).width>W-2*PAD-12)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w}
+  // More than one line will not fit in the bar, so it goes on a plate over the floor and the cat.
+  const many=lines.length>1,top=many?BAR+16:17;
+  if(many){ctx.fillStyle=PLATE;ctx.fillRect(PAD,BAR+2,W-2*PAD,lines.length*15+7)}
+  ctx.fillStyle=alpha(P.fg,.8);lines.forEach((l,i)=>ctx.fillText(l,W/2,top+i*15));
+}
+
+// ---------- loop ----------
+let last=performance.now(),autoT=0;
+const busy=()=>inState('working').length+inState('blocked').length;
+function demo(){
+  const s=chance(sessions),r=Math.random();if(!s)return;
+  if(s.state==='working'){if(r<.45&&things.length<2)answer(s);else if(r<.55)set(s,'blocked');else if(r<.6)set(s,'error')}
+  else if(s.state==='blocked'||s.state==='error'){if(r<.4)set(s,'working')}
+  else if(r<.35&&busy()<3)set(s,'working');
+  else if(s.state==='done'&&r<.5)set(s,'idle');
+}
+function tick(now){
+  const dt=clamp((now-last)/1000,0,.1);last=now;clock+=reduce?0:dt;
+  if(auto){autoT+=dt;if(autoT>1.4){autoT=0;demo()}}
+  moveThings(dt);live(dt);
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  paint();requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+function resize(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function set(s,st){
+  if(st==='error'&&s.state!=='error')scare(s);
+  s.state=st;renderList();
+}
+function setCount(n){
+  sessions.length=Math.min(sessions.length,n);
+  if(!sessions.includes(hover))hover=null;
+  while(sessions.length<n){const i=sessions.length;sessions.push({base:NAMES[i],state:START[i]})}
+  rename();
+}
+function rename(){for(const s of sessions)s.name=s.base+(longNames?LONG_TAIL:'');renderList()}
+function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
+function renderList(){
+  document.getElementById('list').innerHTML=sessions.map((s,i)=>`<div class="who"><span class="n" title="${s.name}">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('');
+}
+function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
+seg('coat',d=>{coat=d.c});
+seg('big',d=>{big=+d.b});
+seg('long',d=>{minutes=+d.m});
+seg('auto',d=>{auto=d.a==='1'});
+seg('names',d=>{longNames=d.l==='1';rename()});
+document.getElementById('list').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  stopAuto();
+  if(t.dataset.ans)answer(sessions[+t.dataset.ans]);else set(sessions[+t.parentElement.dataset.i],t.dataset.s);
+});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';resize()});
+const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
+document.getElementById('many').addEventListener('click',()=>{stopAuto();for(const s of sessions)answer(s)});
+const HINT='滑鼠移到名字上會顯示全名';
+const nameAt=(x,y)=>y<BAR?sessions[Math.floor((x-PAD)/slot())]??null:null;
+function point(s){hover=s;cv.style.cursor=s?'pointer':'default';document.getElementById('hint').textContent=s?`${s.name} · 點一下＝答完一題`:HINT}
+cv.addEventListener('mousemove',e=>point(nameAt(e.offsetX,e.offsetY)));
+cv.addEventListener('mouseleave',()=>point(null));
+cv.addEventListener('click',e=>answer(nameAt(e.offsetX,e.offsetY)));
+const ro=new ResizeObserver(resize);ro.observe(cv);
+resize();setCount(10);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

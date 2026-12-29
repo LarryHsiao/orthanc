@@ -219,7 +219,7 @@ class NeuralLink implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     if (_neurons.containsKey(id)) _signals.add(_Signal(id));
   }
 

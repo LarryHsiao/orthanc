@@ -254,7 +254,7 @@ class NightSky implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     if (!_stars.containsKey(id)) return;
     _measure(_size);
     final partner = _partnerFor(id);
