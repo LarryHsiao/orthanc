@@ -93,7 +93,7 @@ class WorkspaceView extends StatefulWidget {
     required this.gitPaneRequests,
     required this.saveSettings,
     required this.isQuake,
-    this.startSession = _startProcess,
+    this.startSession = startProcess,
   });
 
   final ValueNotifier<Settings> settings;
@@ -112,7 +112,8 @@ class WorkspaceView extends StatefulWidget {
   /// cannot spawn a pty.
   final void Function(Session session) startSession;
 
-  static void _startProcess(Session session) => session.start();
+  /// How a pane's process is started outside a test.
+  static void startProcess(Session session) => session.start();
 
   /// Called once the last pane closes, with the exit code of whichever
   /// session closed it (0 for a close by hotkey, which has no process exit

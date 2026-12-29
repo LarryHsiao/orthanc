@@ -23,6 +23,7 @@ class StatusBar extends StatelessWidget {
     required this.status,
     required this.theme,
     required this.onOpen,
+    this.showsQuote = true,
   });
 
   static const height = PaneBar.height;
@@ -38,6 +39,9 @@ class StatusBar extends StatelessWidget {
 
   /// Opens a server the user clicked.
   final void Function(Uri uri) onOpen;
+
+  /// Whether the user wants the quote drawn at all.
+  final bool showsQuote;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +114,7 @@ class StatusBar extends StatelessWidget {
   Widget _leading(WindowStatus status, StatusFit fit) {
     final servers = _servers(status.servers, fit.shownServers);
     final quote = status.quote;
-    if (quote == null || !fit.showsQuote) return servers;
+    if (quote == null || !showsQuote || !fit.showsQuote) return servers;
     return Row(
       spacing: statusGroupGap,
       children: [

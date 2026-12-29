@@ -30,6 +30,10 @@ void main() {
     CheckboxListTile,
     'Start quake mode at login',
   );
+  final quoteCheckbox = find.widgetWithText(
+    CheckboxListTile,
+    'Show a quote in the status bar',
+  );
   final linkPreviewCheckbox = find.widgetWithText(
     CheckboxListTile,
     'Preview links on hover',
@@ -906,6 +910,50 @@ void main() {
       expect(settings.value.startQuakeAtLogin, expected);
     },
   );
+
+  testWidgets('the quote checkbox is prefilled with the current setting', (
+    tester,
+  ) async {
+    const expected = false;
+
+    await pumpDialog(
+      tester,
+      initial: const Settings(showStatusQuote: expected),
+    );
+
+    final checkbox = tester.widget<CheckboxListTile>(quoteCheckbox);
+    expect(checkbox.value, expected);
+  });
+
+  testWidgets('Save persists the unticked quote checkbox', (tester) async {
+    const expected = false;
+    final settings = await pumpDialog(tester);
+
+    await tester.ensureVisible(quoteCheckbox);
+    await tester.tap(quoteCheckbox);
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(settings.value.showStatusQuote, expected);
+  });
+
+  testWidgets('Cancel does not persist an unticked quote checkbox', (
+    tester,
+  ) async {
+    const expected = true;
+    final settings = await pumpDialog(tester);
+
+    await tester.ensureVisible(quoteCheckbox);
+    await tester.tap(quoteCheckbox);
+    await tester.pump();
+    // The tap landed, so Cancel has something to throw away.
+    expect(tester.widget<CheckboxListTile>(quoteCheckbox).value, isFalse);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(settings.value.showStatusQuote, expected);
+  });
 
   group('native login-item registration', () {
     testWidgets('Save with a toggled setting calls setLaunchAtLogin', (

@@ -129,7 +129,8 @@ Everything since Milestone 1 has been ordinary feature work.
   is left of each account's 5-hour and 7-day quota, and the weather, with a
   quote in whatever room they leave. A narrow window gives up the quote, then
   the weather, then the gauges, then moves servers to a `+N` menu; the quota
-  numbers always stay. Orthanc fetches none of it: a pane's
+  numbers always stay. A Settings checkbox, **Show a quote in the status bar**,
+  on by default, turns the quote off. Orthanc fetches none of it: a pane's
   programs write it as files in the directory named by `ORTHANC_STATUS_DIR`,
   in the format of [docs/status-files.md](docs/status-files.md), and until one
   does the bar says it has nothing to show, and the quote's room stays blank.

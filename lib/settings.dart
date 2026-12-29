@@ -67,6 +67,7 @@ class Settings {
     this.gitOpen = false,
     this.quakeLinkOpen = false,
     this.quakeGitOpen = false,
+    this.showStatusQuote = true,
   });
 
   final String? executablePath;
@@ -123,6 +124,9 @@ class Settings {
 
   /// As [gitOpen], for the quake window.
   final bool quakeGitOpen;
+
+  /// Whether the status bar draws the quote a pane's programs leave it.
+  final bool showStatusQuote;
 
   /// Whether the Link pane was last left open in the quake window when
   /// [quake], else in an ordinary one.
@@ -182,6 +186,7 @@ class Settings {
     gitOpen: gitOpen ?? this.gitOpen,
     quakeLinkOpen: quakeLinkOpen ?? this.quakeLinkOpen,
     quakeGitOpen: quakeGitOpen ?? this.quakeGitOpen,
+    showStatusQuote: showStatusQuote,
   );
 }
 
@@ -212,6 +217,7 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'gitOpen': settings.gitOpen,
     'quakeLinkOpen': settings.quakeLinkOpen,
     'quakeGitOpen': settings.quakeGitOpen,
+    'showStatusQuote': settings.showStatusQuote,
   };
 }
 
@@ -239,6 +245,7 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     gitOpen: json['gitOpen'] as bool? ?? false,
     quakeLinkOpen: json['quakeLinkOpen'] as bool? ?? false,
     quakeGitOpen: json['quakeGitOpen'] as bool? ?? false,
+    showStatusQuote: json['showStatusQuote'] as bool? ?? true,
   );
 }
 

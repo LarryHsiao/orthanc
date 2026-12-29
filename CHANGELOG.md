@@ -15,7 +15,7 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 - `Cmd+=`, `Cmd+-` and `Cmd+0` (`Ctrl` on Windows) enlarge, shrink and reset
   the terminal text in every pane.
 - The status bar shows a quote where it has room, from `quote.json` in the
-  status folder; hover to read all of it.
+  status folder; hover to read all of it. A Settings checkbox turns it off.
 
 ## [1.23.1] - 2026-12-28
 

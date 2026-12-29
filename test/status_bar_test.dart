@@ -29,6 +29,7 @@ void main() {
     WidgetTester tester,
     WindowStatus status, {
     double width = 1200,
+    bool showsQuote = true,
   }) async {
     final opened = <Uri>[];
     tester.view
@@ -45,6 +46,7 @@ void main() {
                 status: ValueNotifier(status),
                 theme: _theme,
                 onOpen: opened.add,
+                showsQuote: showsQuote,
               ),
             ],
           ),
@@ -225,6 +227,14 @@ void main() {
 
     expect(find.text('sunny'), findsOneWidget);
     expect(find.byType(StatusGauge), findsNWidgets(2));
+    expect(find.text(quote), findsNothing);
+  });
+
+  testWidgets('leaves the quote out when it is switched off', (tester) async {
+    const quote = 'So it begins.';
+
+    await pump(tester, const WindowStatus(quote: quote), showsQuote: false);
+
     expect(find.text(quote), findsNothing);
   });
 
