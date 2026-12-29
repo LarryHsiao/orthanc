@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cat 像素貓示意</title>
-<meta name="claude:search" content="Link pane 的 Cat 主題示意：立體房間裡養一隻像素貓，每個 session 是後牆上的一個相框；答完一題依時間掉出飼料、魚、毛線球或老鼠，貓跑過去吃、玩或追捕，卡住時坐在相框下叫。可調花色、貓的大小、pane 高度和 session 數。深色房間、終端機面板風格。">
+<meta name="claude:search" content="Link pane 的 Cat 主題示意：夜晚的木地板房間裡養一隻像素貓，每個 session 是後牆上一個名字和一條狀態線；答完一題依時間掉出飼料、魚、毛線球或老鼠，貓跑過去吃、玩或追捕，卡住時坐在那條線下面叫。可調花色、貓的大小、pane 高度和 session 數。窗光與暖燈、終端機面板風格。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -51,10 +51,10 @@ small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
 <body>
 <main>
 <h1>Cat：養一隻貓陪你跑 Claude</h1>
-<p class="lede">整個視窗只養一隻貓，每個 session 是牆上的一個相框。Claude 答完一題，相框就掉東西到地上：短的掉飼料，久一點掉魚或毛線球，更久就跑出一隻老鼠讓牠抓。有人卡住時，貓會坐到那個相框下面叫你。</p>
+<p class="lede">整個視窗只養一隻貓，每個 session 是牆上的一個名字和一條線。Claude 答完一題，線上就掉東西到地上：短的掉飼料，久一點掉魚或毛線球，更久就跑出一隻老鼠讓牠抓。有人卡住時，貓會坐到那條線下面叫你。</p>
 
 <div class="pane">
-  <div class="bar"><span>◉</span><b>Cat</b><span id="hint">滑鼠移到相框上會顯示名字</span></div>
+  <div class="bar"><span>◉</span><b>Cat</b><span id="hint">滑鼠移到名字上會顯示全名</span></div>
   <canvas id="cv"></canvas>
 </div>
 
@@ -69,27 +69,27 @@ small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
     <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="0" max="12" value="10"><span id="cv2">10</span></div>
     <div class="row"><label>名字長度</label><div class="seg" id="names"><button data-l="0" aria-pressed="true">一般</button><button data-l="1" aria-pressed="false">很長</button></div></div>
     <div class="row"><button class="act" id="many">每個都答一題</button></div>
-    <small class="m">名字是假資料。pane 太矮時貓會自動縮小，才看得到整隻。示範裡點相框＝答完一題；放進 app 後，點相框是跳到那個 session。</small>
+    <small class="m">名字是假資料。pane 太矮時貓會自動縮小，才看得到整隻。示範裡點名字＝答完一題；放進 app 後，點名字是跳到那個 session。</small>
   </div>
   <div class="box">
-    <h2>每個相框</h2>
+    <h2>每個 session</h2>
     <div id="list"></div>
   </div>
 </div>
 
 <div class="notes">
-  <div class="note" style="--c:var(--cyan)"><b>正在跑：相框裡在跳動</b><p>貓沒別的事時，會在房間裡閒晃。</p></div>
-  <div class="note" style="--c:var(--yellow)"><b>卡住：相框裡一個問號</b><p>貓坐到相框下面叫。好幾個都卡住時，輪流去叫。</p></div>
-  <div class="note" style="--c:var(--green)"><b>完成：綠框打勾</b><p>東西從相框掉到地上，貓衝過去。先掉的先處理。</p></div>
-  <div class="note" style="--c:var(--dim)"><b>閒置：灰色空框</b><p>大家都沒事時，貓回地毯上睡覺。</p></div>
-  <div class="note" style="--c:var(--red)"><b>出錯：相框歪掉</b><p>貓炸毛，往旁邊逃開。</p></div>
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：亮光來回跑</b><p>貓沒別的事時，會在房間裡閒晃。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：粗線一明一暗</b><p>貓坐到那條線下面叫。好幾個都卡住時，輪流去叫。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：一條實線</b><p>東西從線上掉到地上，貓衝過去。先掉的先處理。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：細而暗的線</b><p>大家都沒事時，貓回地毯上睡覺。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：線斷成兩截</b><p>貓炸毛，往旁邊逃開。</p></div>
   <div class="note" style="--c:var(--ink)"><b>掉什麼：看這題做了多久</b><p>不到 2 分鐘是飼料，2 分鐘起是魚或毛線球，10 分鐘起是老鼠。老鼠會越跑越累，約 10 秒內一定抓到。</p></div>
 </div>
 </main>
 
 <script>
 {
-const P={bg:'#0c0e12',fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
+const P={fg:'#e6e9ef',working:'#5fd3e6',blocked:'#f2c94c',done:'#7ad37a',error:'#ef6b6b',idle:'#6b7280'};
 const NAMES=['api','web','docs','infra','tests','mobile','auth','billing','search','etl','ui-kit','cli'];
 const LONG_TAIL='-refactor-session-token-storage';
 const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
@@ -100,7 +100,7 @@ const MINUTES=[.5,5,15];
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let auto=true,H=200,W=800,clock=0,hover=null,coat='orange',big=4,minutes=0,longNames=false;
-let sessions=[],things=[],puffs=[],dropped=0;
+let sessions=[],things=[],puffs=[],dust=[],dropped=0;
 
 // ---------- pixel cat: drawn on a small grid, then enlarged ----------
 const GW=34,GH=25,FEET=23;
@@ -219,13 +219,14 @@ function stand(img,x,y,s,dir=1,spin=0){
   ctx.save();ctx.translate(x,y-h/2);ctx.rotate(spin);ctx.scale(dir,1);ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();
 }
 
-// ---------- the room: a back wall with frames, a floor running towards you ----------
-const FRAME_TOP=8,FRAME_H=24,NAME_Y=44,WALL=52,FRONT=8;
+// ---------- the room: a low back wall with a name and a line for each session,
+// and a floor running towards you ----------
+const NAME_Y=13,LINE_Y=20,WALL=30,FRONT=8;
 const FAR=.42;          // how large a thing is at the wall, against 1 at the front
-const EDGE=40;          // what falls keeps this far from the side walls
-const inset=()=>W*.05;
+const EDGE=64;          // what falls keeps this far from the side walls
+const inset=()=>W*.06;
 // How far back a cat of scale s may stand with its ears still below the
-// names, so that it never hides a frame.
+// wall, so that it never hides a name or its line.
 function backFor(s){
   const tall=GH*s,depth=H-WALL,room=depth-tall*(1-FAR);
   return room>0?WALL+depth*tall*FAR/room:Infinity;
@@ -248,19 +249,19 @@ function put(p,x,y){
 const LEAN=.6;          // a step towards you covers less of the screen than one sideways
 const apart=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/LEAN);
 const slot=()=>(W-2*inset())/Math.max(1,sessions.length);
-const frameX=s=>inset()+(sessions.indexOf(s)+.5)*slot();
+const lineX=s=>inset()+(sessions.indexOf(s)+.5)*slot();
 
-// ---------- what falls out of a frame ----------
+// ---------- what falls from a line ----------
 const chance=list=>list[Math.floor(Math.random()*list.length)];
 function treat(min){return min>=MOUSE_MINUTES?'mouse':min>=FISH_MINUTES?chance(['fish','yarn']):'kibble'}
 const FLIGHT=.75;
 function answer(s){
   if(!s)return;
   things.push({turn:dropped++,kind:treat(minutes||chance(MINUTES)),u:Math.random(),v:Math.random(),
-    from:frameX(s)/W,air:0,landed:false,left:1,hits:0,vx:0,vy:0,spin:0,dir:1,chased:0,think:0});
+    from:lineX(s)/W,air:0,landed:false,left:1,hits:0,vx:0,vy:0,spin:0,dir:1,chased:0,think:0});
   set(s,'done');
 }
-function fly(t,dt){t.air+=dt;if(t.air>=FLIGHT||reduce)t.landed=true}
+function fly(t,dt){t.air+=dt;if(t.air>=FLIGHT||reduce){t.landed=true;raiseDust(at(t))}}
 function roll(t,dt){
   if(reduce)return;
   const p=at(t),x=p.x+t.vx*dt,y=p.y+t.vy*dt;
@@ -287,6 +288,8 @@ function scurry(m,dt){
   if(y<farthest()||y>nearest())m.vy=-m.vy;
   if(Math.abs(m.vx)>1)m.dir=m.vx<0?-1:1;
 }
+const DUST=.45;
+function raiseDust(p){if(reduce)return;for(let k=0;k<6;k++)dust.push({x:p.x,y:p.y,vx:(k-2.5)*22,t:0})}
 function moveThings(dt){
   for(const t of things){
     if(!t.landed)fly(t,dt);
@@ -294,6 +297,7 @@ function moveThings(dt){
     else if(t.kind==='mouse')scurry(t,dt);
   }
   for(const p of puffs)p.t+=dt;puffs=puffs.filter(p=>p.t<PUFF);
+  for(const d of dust)d.t+=dt;dust=dust.filter(d=>d.t<DUST);
 }
 function remove(t){
   const p=at(t);things=things.filter(x=>x!==t);puffs.push({...p,t:0});
@@ -304,7 +308,7 @@ function remove(t){
 const FLEE=4,PLAY=3,CALL=2,ROAM=1,REST=0;
 const HITS_PER_YARN=3;
 const EAT_SECONDS={kibble:2.2,fish:3.6};
-const RUG={u:.72,v:.55};
+const RUG={u:.7,v:.5};
 const cat={u:.3,v:.5,dir:1,pose:'sit',lift:0,task:null};
 const inState=st=>sessions.filter(s=>s.state===st);
 function wanted(){
@@ -313,7 +317,8 @@ function wanted(){
   if(inState('blocked').length)return CALL;
   return inState('working').length?ROAM:REST;
 }
-const roomFor=(x,y)=>{const half=GW/2*size(y);return half*2>=W?W/2:clamp(x,half,W-half)};
+const FURNITURE=28;     // the plant and the lamp keep this much of either side
+const roomFor=(x,y)=>{const half=GW/2*size(y)+FURNITURE;return half*2>=W?W/2:clamp(x,half,W-half)};
 // Beside p, on the side the cat comes from unless the wall is in the way.
 function beside(p,cells){
   const off=cells*size(p.y),x=at(cat).x;let side=x<=p.x?1:-1;
@@ -321,10 +326,10 @@ function beside(p,cells){
   if(!fits(side)&&fits(-side))side=-side;
   return{x:roomFor(p.x-side*off,p.y),y:p.y-1,face:side};
 }
-// Sitting under a frame, its tail towards the middle of the room.
+// Sitting under a line, its tail towards the middle of the room.
 const SIT_HALF=10,SIT_OFF=4.5;
 function under(s){
-  const y=farthest(),x=frameX(s),face=x<W/2?-1:1,cell=size(y);
+  const y=farthest(),x=lineX(s),face=x<W/2?-1:1,cell=size(y);
   return{x:clamp(x,SIT_HALF*cell,W-SIT_HALF*cell)+face*SIT_OFF*cell,y,face};
 }
 const place=(u,v)=>()=>{const p=at({u,v});return{x:roomFor(p.x,p.y),y:p.y}};
@@ -347,7 +352,7 @@ function choose(want){
 function scare(s){
   // A fright makes it drop the mouse, which gets a short second run.
   const held=cat.task?.thing;if(held?.caught){held.caught=false;held.chased=TIRED-SECOND_WIND}
-  const x=at(cat).x,away=x<frameX(s)?-1:1,u=clamp(cat.u+away*.4,0,1);
+  const x=at(cat).x,away=x<lineX(s)?-1:1,u=clamp(cat.u+away*.4,0,1);
   cat.task={want:FLEE,jolt:.9,face:-away,to:place(Math.abs(u-cat.u)<.1?clamp(cat.u-away*.4,0,1):u,1),pose:'sit',time:.6,fast:true};
 }
 function stale(t){
@@ -394,7 +399,7 @@ function leap(t,m,dt){
   put(cat,l.from.x+(l.to.x-l.from.x)*l.t,l.from.y+(l.to.y-l.from.y)*l.t);
   cat.pose='leap';cat.lift=Math.sin(l.t*Math.PI)*LEAP_LIFT;
   if(l.t<1)return;
-  t.leap=null;
+  t.leap=null;raiseDust(at(cat));
   const c=at(cat),paws={x:c.x+cat.dir*8*size(c.y),y:c.y};
   if(apart(paws,at(m))<CATCH_CELLS*scale()){m.caught=true;put(m,paws.x,paws.y+1)}
   else t.pause=MISSED;
@@ -421,11 +426,6 @@ function pixels(rows,color,x,y,s){
   ctx.fillStyle=color;
   rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')ctx.fillRect(Math.round(x)+i*s,Math.round(y)+j*s,s,s)}));
 }
-const MARKS={
-  blocked:['.yyy.','y...y','....y','..yy.','..y..','.....','..y..'],
-  done:['......y','.....yy','y...yy.','yy.yy..','.yyy...','..y....'],
-  error:['y...y','.y.y.','..y..','.y.y.','y...y']
-};
 const FISH=['..dddd...d.','.dbbbbd.dbd','dbebbbbdbbd','dbbbbbbbbbd','dbbbbbbdbbd','.dwwwwd.dbd','..dddd...d.'];
 const YARN=['..rrr..','.rrlrr.','rlrrlrr','rrlrrlr','rrrlrrr','.rrrlr.','..rrr..'];
 const MICE=[
@@ -437,45 +437,103 @@ const INK={fish:{b:'#8fbfdb',d:'#3f6d8c',e:'#1c222c',w:'#e3f1f8'},yarn:{r:'#e060
 const CRUMBS=[[0,0],[-4,-1],[4,1],[-2,2],[3,-2],[-6,1],[7,0],[1,3]];
 const HEART=['.r.r.','rrrrr','rrrrr','.rrr.','..r..'];
 const PUFF=.7;
-function quad(color,a,b,c,d){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.fill()}
-const ROWS=7,TILE=96;
-// The floor's x at depth y for the part f of the way across it.
-const across=(f,y)=>{const e=inset()*(1-(y-WALL)/(H-WALL));return e+f*(W-2*e)};
+// The room is worked out one coarse pixel at a time, then kept until it changes size.
+const CELL=3;
+const LEVELS=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];   // ordered dither
+const WOOD=[[74,53,43],[78,57,46],[70,50,42],[75,55,46]],SEAM=[56,39,34];
+const PAPER=[44,39,58],SIDE=[33,29,46],SKIRTING=[84,68,84];
+const RUG_RINGS=[[.34,[72,126,134]],[.72,[52,98,112]],[1,[204,186,148]]];
+const MOON=[70,96,150],LAMP=[255,176,92];
+const PLANK=34,PLANK_ROWS=6,BOARD=3.4;
+const noise=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};
+const depthOf=y=>(y-WALL)/(H-WALL);
+const lampAt=()=>({x:Math.min(W-15,W-inset()*.42),y:WALL+(H-WALL)*.68});
+const plantAt=()=>({x:Math.max(17,inset()*.42),y:WALL+(H-WALL)*.76});
+function wood(x,t,e){
+  const count=Math.max(5,Math.round(W/PLANK)),wide=(W-2*e)/count;
+  const col=Math.floor((x-e)/wide),into=(x-e)-col*wide;
+  const along=t**.69*PLANK_ROWS+noise(col,1)*BOARD,row=Math.floor(along/BOARD);
+  if(into<CELL||(along/BOARD-row)*BOARD<.07)return SEAM;
+  const base=WOOD[Math.floor(noise(col,row+7)*WOOD.length)];
+  return noise(col*9+Math.floor(into/CELL),row)>.8?base.map(c=>c-5):base;
+}
+function rugColor(x,y){
+  const p=at(RUG),wide=20*size(p.y),deep=7.5*size(p.y),dx=(x-p.x)/wide,dy=(y-p.y+deep*.35)/deep,r=dx*dx+dy*dy;
+  return RUG_RINGS.find(([edge])=>r<=edge)?.[1];
+}
+// The window is on the left wall, and throws its panes across the boards.
+function moonlight(x,t){
+  if(t<.2||t>.86)return 0;
+  const across=(x/W-.1-(t-.2)*.1)/.2;
+  if(across<0||across>1)return 0;
+  return Math.abs(across-.5)<.035||Math.abs(t-.53)<.03?.25:1-across*.35;
+}
+function windowColor(x,y,e){
+  const f=x/e,tall=H-(H-WALL)*f,g=y/tall;
+  if(f<.2||f>.84||g<.14||g>.56)return null;
+  if(f<.28||f>.76||g<.19||g>.51||Math.abs(f-.52)<.04||Math.abs(g-.35)<.02)return[98,82,98];
+  return noise(Math.floor(x/CELL),Math.floor(y/CELL))>.94?[220,228,245]:[38,54,98];
+}
+function wallColor(x,y,e){
+  if(y<WALL&&x>=e&&x<=W-e)return y>=WALL-CELL?SKIRTING:PAPER;
+  const f=Math.min(x,W-x)/e,foot=H-(H-WALL)*f;
+  if(y>foot-CELL*1.6)return SKIRTING.map(c=>c*.75);
+  return(x<e&&windowColor(x,y,e))||SIDE;
+}
+function roomColor(x,y){
+  const t=depthOf(y),e=inset()*(1-t),light=[0,0,0];
+  const floor=t>=0&&x>=e&&x<=W-e;
+  const color=floor?rugColor(x,y)??wood(x,t,e):wallColor(x,y,inset());
+  const l=lampAt(),glow=Math.max(0,1-Math.hypot((x-l.x)/260,(y-l.y+(floor?0:50))/(floor?120:90)));
+  const moon=floor?moonlight(x,t):0;
+  for(let k=0;k<3;k++)light[k]=LAMP[k]*glow*glow*.42+MOON[k]*moon*.42;
+  const dim=floor?.8+.3*t:1;
+  return color.map((c,k)=>c*dim+light[k]);
+}
+const STEP=6;           // colours are kept this far apart, and dithered between
+let backdrop=null;
 function room(){
-  const e=inset();
-  ctx.fillStyle='#141821';ctx.fillRect(0,0,W,WALL);
-  quad('#0f1219',[0,0],[e,0],[e,WALL],[0,H]);quad('#0f1219',[W,0],[W-e,0],[W-e,WALL],[W,H]);
-  const cols=Math.max(4,Math.round(W/TILE)),line=r=>WALL+(H-WALL)*(r/ROWS)**1.45;
-  for(let r=0;r<ROWS;r++)for(let c=0;c<cols;c++){
-    const y0=line(r),y1=line(r+1);
-    quad((r+c)%2?'#1c212c':'#232a37',[across(c/cols,y0),y0],[across((c+1)/cols,y0),y0],[across((c+1)/cols,y1),y1],[across(c/cols,y1),y1]);
-  }
-  ctx.fillStyle='#343d4e';ctx.fillRect(e,WALL-2,W-2*e,2);
-  rug();
+  const key=[W,H,big].join();
+  if(backdrop?.key!==key)backdrop=drawRoom(key);
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(backdrop,0,0,backdrop.width*CELL,backdrop.height*CELL);ctx.imageSmoothingEnabled=true;
 }
-function rug(){
-  const p=at(RUG),w=17*size(p.y),h=5*size(p.y);
-  ctx.fillStyle='#3a2f4d';ctx.beginPath();ctx.ellipse(p.x,p.y-h*.4,w,h,0,0,7);ctx.fill();
-  ctx.strokeStyle='#5c4a78';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-h*.4,w*.82,h*.76,0,0,7);ctx.stroke();
+function drawRoom(key){
+  const c=document.createElement('canvas');c.key=key;c.width=Math.ceil(W/CELL);c.height=Math.ceil(H/CELL);
+  const x=c.getContext('2d'),image=x.createImageData(c.width,c.height);
+  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+    const rgb=roomColor((i+.5)*CELL,(j+.5)*CELL),nudge=LEVELS[j%4][i%4]/16,o=(j*c.width+i)*4;
+    for(let k=0;k<3;k++)image.data[o+k]=Math.floor(rgb[k]/STEP+nudge)*STEP;
+    image.data[o+3]=255;
+  }
+  x.putImageData(image,0,0);return c;
 }
-function shadow(x,y,w){ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(x,y,w,w*.22,0,0,7);ctx.fill()}
-const frameW=()=>Math.min(34,Math.floor(slot()*.8));
-function paintFrame(s){
-  const w=frameW(),x=Math.round(frameX(s)),c=P[s.state],m=2,mid=FRAME_H/2;
-  ctx.save();ctx.translate(x,FRAME_TOP);
-  if(s.state==='error')ctx.rotate(.3);
-  ctx.fillStyle=c;ctx.fillRect(-w/2,0,w,FRAME_H);
-  ctx.fillStyle=P.bg;ctx.fillRect(-w/2+2,2,w-4,FRAME_H-4);
-  if(s.state!=='idle'){ctx.fillStyle=alpha(c,.16);ctx.fillRect(-w/2+2,2,w-4,FRAME_H-4)}
-  if(s.state==='working')for(let k=-1;k<2;k++){
-    const h=Math.round((5+4*Math.sin(clock*5+k*1.7))/2)*2;ctx.fillStyle=c;ctx.fillRect(k*5-1.5,FRAME_H-5-h,3,h);
-  }
-  const rows=MARKS[s.state];
-  if(rows){
-    const hop=s.state==='blocked'?Math.round(Math.sin(clock*5)):0;
-    pixels(rows,c,-rows[0].length*m/2,mid-rows.length*m/2+hop,m);
-  }
-  ctx.restore();
+const LAMP_ART=['...ssssss...','..sllllls...','..sllllllss.','.sslllllllss','.slllllllls.','sslllllllls.','ssssssssssss','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','.....p......','...ppppp....','..ppppppp...'];
+const PLANT_ART=['.....g...g..','.g...gg.gg..','.gg..hg.g...','..hg.hgg..g.','..ghghg.ggg.','g..hghggh...','ggghhghh....','..gghhg.....','....hh......','..tttttttt..','..kkkkkkkk..','..tttttttt..','...tttttt...','...tttttt...','....tttt....'];
+const LAMP_INK={s:'#e0913f',l:'#ffe2a6',p:'#8a7088'},PLANT_INK={g:'#4f9a63',h:'#33704a',t:'#b5694a',k:'#8e4c35'};
+const furnitureScale=()=>H<150?2:3;
+const furniture=()=>[
+  {...lampAt(),art:sheet('lamp',LAMP_ART,LAMP_INK)},
+  {...plantAt(),art:sheet('plant',PLANT_ART,PLANT_INK)}
+];
+function shadow(x,y,w){
+  ctx.fillStyle='#00000059';const h=Math.max(2,Math.round(w*.2/2)*2);
+  for(let j=-h;j<h;j+=2){const half=Math.round(w*Math.sqrt(1-((j+1)/h)**2)/2)*2;ctx.fillRect(Math.round(x)-half,Math.round(y)+j,half*2,2)}
+}
+const lineW=()=>Math.round(Math.min(72,slot()-8)/2)*2;
+// Each state has a line of its own shape as well as its own colour.
+function paintLine(s){
+  const w=lineW(),x=Math.round(lineX(s))-w/2,c=P[s.state],bar=(dx,dy,wide,tall)=>ctx.fillRect(x+dx,LINE_Y+dy,wide,tall);
+  ctx.fillStyle=c;
+  if(s.state==='working'){
+    const lit=Math.round(w*.34),go=.5-.5*Math.cos(clock*2.4);
+    ctx.fillStyle=alpha(c,.28);bar(0,0,w,3);ctx.fillStyle=c;bar(Math.round((w-lit)*(reduce?.5:go)),0,lit,3);
+  }else if(s.state==='blocked'){
+    ctx.fillStyle=alpha(c,reduce?1:.72+.28*Math.sin(clock*3.2));const dash=w/5;
+    if(reduce)for(let k=0;k<3;k++)bar(Math.round(k*2*dash),-1,Math.round(dash),5);else bar(0,-1,w,5);
+  }else if(s.state==='error'){
+    const half=Math.round(w/2)-4;bar(0,-1,half,3);bar(w-half,1,half,3);
+  }else if(s.state==='idle')bar(0,1,w,1);
+  else bar(0,0,w,3);
 }
 function fit(text,room){
   if(ctx.measureText(text).width<=room)return text;
@@ -484,18 +542,19 @@ function fit(text,room){
 }
 function paintNames(){
   ctx.font='11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  for(const s of sessions){ctx.fillStyle=hover===s?P.fg:alpha(P.fg,.7);ctx.fillText(fit(s.name,slot()-6),frameX(s),NAME_Y)}
+  for(const s of sessions){ctx.fillStyle=hover===s?P.fg:alpha(P.fg,.7);ctx.fillText(fit(s.name,slot()-6),lineX(s),NAME_Y)}
   if(!hover)return;
-  const w=Math.min(W-8,ctx.measureText(hover.name).width+14),x=clamp(frameX(hover),w/2+4,W-w/2-4);
-  ctx.fillStyle='#2a3140';ctx.fillRect(x-w/2,NAME_Y-12,w,17);
+  const w=Math.min(W-8,ctx.measureText(hover.name).width+14),x=clamp(lineX(hover),w/2+4,W-w/2-4);
+  ctx.fillStyle='#2a3140';ctx.fillRect(x-w/2,NAME_Y-11,w,15);
   ctx.fillStyle=P.fg;ctx.fillText(hover.name,x,NAME_Y,w-8);
 }
+const FALL_ROOM=24;     // a fall starts this far under the line, so it covers no name
 function paintThing(t){
   let{x,y}=at(t),up=0;const s=thing(y);
   if(!t.landed){
     const p=t.air/FLIGHT,x0=t.from*W;
-    shadow(x0+(x-x0)*p,WALL+(y-WALL)*p,5*s*p);
-    x=x0+(x-x0)*p;up=(y-FRAME_TOP-FRAME_H)*(1-p)+Math.sin(p*Math.PI)*12;
+    shadow(x0+(x-x0)*p,WALL+(y-WALL)*p,6*s*p);
+    x=x0+(x-x0)*p;up=(y-LINE_Y-FALL_ROOM)*(1-p*p);
   }
   if(t.kind==='kibble'){
     const spread=t.landed?s:s*.35;
@@ -509,12 +568,19 @@ function paintThing(t){
   else{
     const running=t.landed&&!t.caught&&Math.hypot(t.vx,t.vy)>4,f=running?Math.floor(clock*14)%2:0;
     stand(sheet('mouse'+f,MICE[f],INK.mouse),x,y-up,s,t.dir);
+    if(t.caught)paintStars(x,y-5*s);
+  }
+}
+function paintStars(x,y){
+  for(let k=0;k<3;k++){
+    const a=clock*5+k*2.1,sx=Math.round(x+Math.cos(a)*16),sy=Math.round(y-6+Math.sin(a)*5);
+    ctx.fillStyle='#ffe27a';ctx.fillRect(sx-3,sy-1,6,2);ctx.fillRect(sx-1,sy-3,2,6);
   }
 }
 const RATE={walk:7,run:11,eat:5,sit:.8,meow:1.6,bat:4,sleep:.9,scared:12,crouch:6,leap:1};
 function paintCat(){
   const{x,y}=at(cat),s=size(y),f=Math.floor(clock*RATE[cat.pose])%4,top=y-GH*s;
-  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,11*s);stand(catSprite(cat.pose,f),x,y+s-cat.lift*s,s,cat.dir);
+  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,(cat.pose==='run'&&f%2?9:11)*s*(1-cat.lift*.07));stand(catSprite(cat.pose,f),x,y+s-cat.lift*s,s,cat.dir);
   ctx.font='600 13px "JetBrains Mono",monospace';ctx.textAlign='center';
   if(cat.pose==='sleep'){
     const t=clock*.4%1;ctx.fillStyle=alpha(P.fg,.8*(1-t));
@@ -523,19 +589,22 @@ function paintCat(){
   if(cat.pose==='meow'&&(f%2||reduce)){ctx.fillStyle=P.blocked;ctx.fillText('喵！',x-cat.dir*(9*s+12),top+7*s)}
 }
 function paint(){
-  room();sessions.forEach(paintFrame);
+  room();sessions.forEach(paintLine);
   if(!sessions.length)paintEmpty();
   paintNames();
   // Farthest first, so what is nearer covers what is behind it.
-  const onFloor=[{y:at(cat).y,draw:paintCat},...things.map(t=>({y:at(t).y,draw:()=>paintThing(t)}))];
+  const onFloor=[{y:at(cat).y,draw:paintCat},...things.map(t=>({y:at(t).y,draw:()=>paintThing(t)})),
+    ...furniture().map(p=>({y:p.y,draw:()=>{const k=furnitureScale();shadow(p.x,p.y,5*k);stand(p.art,p.x,p.y,k)}}))];
   onFloor.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+  for(const d of dust){const p=d.t/DUST;ctx.fillStyle=`rgba(214,196,176,${.7*(1-p)})`;ctx.fillRect(Math.round(d.x+d.vx*p-2),Math.round(d.y-p*7-2),4,4)}
   for(const p of puffs){ctx.globalAlpha=1-p.t/PUFF;pixels(HEART,'#ff7d95',p.x-7,p.y-30-p.t*26,3);ctx.globalAlpha=1}
 }
 function paintEmpty(){
-  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,.6);
+  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,.8);
   const lines=[''];
   for(const w of EMPTY_MESSAGE.split(' ')){const l=lines[lines.length-1];if(l&&ctx.measureText(l+' '+w).width>W-2*inset()-12)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w}
-  lines.forEach((l,i)=>ctx.fillText(l,W/2,18+i*15));
+  // More than one line will not fit above the floor, so it is written on it.
+  const top=lines.length>1?WALL+16:17;lines.forEach((l,i)=>ctx.fillText(l,W/2,top+i*15));
 }
 
 // ---------- loop ----------
@@ -587,12 +656,12 @@ document.getElementById('list').addEventListener('click',e=>{
 const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';resize()});
 const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
 document.getElementById('many').addEventListener('click',()=>{stopAuto();for(const s of sessions)answer(s)});
-const HINT='滑鼠移到相框上會顯示名字';
-const frameAt=(x,y)=>y<WALL?sessions[Math.floor((x-inset())/slot())]??null:null;
+const HINT='滑鼠移到名字上會顯示全名';
+const nameAt=(x,y)=>y<WALL?sessions[Math.floor((x-inset())/slot())]??null:null;
 function point(s){hover=s;cv.style.cursor=s?'pointer':'default';document.getElementById('hint').textContent=s?`${s.name} · 點一下＝答完一題`:HINT}
-cv.addEventListener('mousemove',e=>point(frameAt(e.offsetX,e.offsetY)));
+cv.addEventListener('mousemove',e=>point(nameAt(e.offsetX,e.offsetY)));
 cv.addEventListener('mouseleave',()=>point(null));
-cv.addEventListener('click',e=>answer(frameAt(e.offsetX,e.offsetY)));
+cv.addEventListener('click',e=>answer(nameAt(e.offsetX,e.offsetY)));
 const ro=new ResizeObserver(resize);ro.observe(cv);
 resize();setCount(10);requestAnimationFrame(tick);
 }
