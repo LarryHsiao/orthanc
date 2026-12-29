@@ -64,13 +64,12 @@ class CatBar {
   double _slot(double width) =>
       max(width - 2 * CatRoom.barInset, 0) / max(count, 1);
 
+  /// How far along the bar the session at [index] is, from 0 to 1.
+  double shareOf(int index) => (index + .5) / count;
+
   /// The middle of the line of the session at [index].
   double middleOf(int index, double width) =>
-      along((index + .5) / count, width);
-
-  /// The place [share] of the way along the bar, in a pane [width] wide.
-  double along(double share, double width) =>
-      CatRoom.barInset + share * max(width - 2 * CatRoom.barInset, 0);
+      CatRoom.along(shareOf(index), width);
 
   /// The session whose name or line is under [point], or null off the bar.
   String? memberAt(Offset point, double width) {

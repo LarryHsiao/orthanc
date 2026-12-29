@@ -24,10 +24,15 @@ void _live(
 }
 
 /// How many seconds until [done], or null when it never is within [limit].
-double? _until(CatLife life, bool Function() done, {double limit = 60}) {
+double? _until(
+  CatLife life,
+  bool Function() done, {
+  double limit = 60,
+  CatRoom? room,
+}) {
   for (var t = 0.0; t < limit; t += _frame) {
     if (done()) return t;
-    life.advance(_frame, _room);
+    life.advance(_frame, room ?? _room);
   }
   return null;
 }
@@ -499,6 +504,8 @@ void main() {
       final room = CatRoom(size);
       final life = CatLife(Random(5))
         ..astir = true
+        ..callers = const {'a': 0, 'b': 1}
+        ..scare(.5)
         ..drop(0)
         ..drop(1);
       _live(
@@ -516,6 +523,228 @@ void main() {
     }
 
     expect(strayed, expected);
+  });
+
+  test('the cat calls under a waiting name until the session goes on', () {
+    const expected = CatPose.sleep;
+    final life = CatLife(Random(1))..callers = const {'a': .8};
+
+    _live(life, 30);
+    final calling = life.pose;
+    final down = _room.at(life.spot).dy;
+    life.callers = const {};
+    _live(life, _frame);
+    final after = life.pose;
+    _live(life, 30);
+
+    expect(calling, CatPose.meow);
+    expect(down, closeTo(_room.farthest, 1));
+    expect(after, isNot(CatPose.meow));
+    expect(life.pose, expected);
+  });
+
+  test('the drawn cat is right under the name it calls for', () {
+    const expected = <String>[];
+    final off = <String>[];
+    for (final along in [.1, .3, .5, .7, .9]) {
+      final life = CatLife(Random(1))..callers = {'a': along};
+      _live(life, 60);
+      final back = CatRoom.sitsBack * _room.scale * (life.facesRight ? 1 : -1);
+      final middle = _room.at(life.spot).dx - back;
+      final name = CatRoom.along(along, _room.size.width);
+      if ((middle - name).abs() > 1) off.add('$along: $middle, not $name');
+    }
+
+    expect(off, expected);
+  });
+
+  test('the cat calls for each waiting session in turn', () {
+    const expected = [.2, .5, .8, .2];
+    final life = CatLife(Random(1))
+      ..callers = const {'a': .2, 'b': .5, 'c': .8};
+    final called = <double>[];
+
+    _live(
+      life,
+      90,
+      each: () {
+        if (life.pose != CatPose.meow) return;
+        final x = _room.at(life.spot).dx;
+        final nearest = life.callers.values.reduce(
+          (a, b) =>
+              (CatRoom.along(a, 1060) - x).abs() <
+                  (CatRoom.along(b, 1060) - x).abs()
+              ? a
+              : b,
+        );
+        if (called.lastOrNull != nearest) called.add(nearest);
+      },
+    );
+
+    expect(called.take(expected.length), expected);
+  });
+
+  test('a treat comes before a waiting session, which comes before a nap', () {
+    const expected = [CatPose.eat, CatPose.meow];
+    final life = CatLife(Random(1))
+      ..callers = const {'a': .5}
+      ..drop(.5);
+    final seen = <CatPose>[];
+
+    _live(
+      life,
+      40,
+      each: () {
+        final pose = life.pose;
+        if (pose.moves || pose == CatPose.sit) return;
+        if (seen.lastOrNull != pose) seen.add(pose);
+      },
+    );
+
+    expect(seen, expected);
+  });
+
+  test('a fright has the cat bristle, then run from the name', () {
+    const expected = [CatPose.scared, CatPose.run, CatPose.sit];
+    for (final (along, away) in [(.9, -1), (.1, 1)]) {
+      final life = CatLife(Random(1))..spot = const Offset(.5, .5);
+      final before = life.spot.dx;
+      final seen = <CatPose>[];
+
+      life.scare(along);
+      final jolt = _until(life, () => life.pose == CatPose.run)!;
+      life.scare(along);
+      _until(life, () {
+        if (seen.lastOrNull != life.pose) seen.add(life.pose);
+        return life.pose == CatPose.sit;
+      });
+
+      expect(jolt, closeTo(.9, .05));
+      expect(seen.skip(1), expected);
+      expect((life.spot.dx - before).sign, away);
+    }
+  });
+
+  test('answered in mid-call, the cat goes on to the next in line', () {
+    const expected = .8;
+    final life = CatLife(Random(1))
+      ..callers = const {'a': .2, 'b': .5, 'c': .8};
+    _live(life, 40);
+    _until(life, () {
+      final x = _room.at(life.spot).dx;
+      return life.pose == CatPose.meow && (x / 1060 - .5).abs() < .1;
+    });
+
+    life.callers = const {'a': .2, 'c': .8};
+    _live(life, _frame);
+    final left = life.pose;
+    _until(life, () => life.pose == CatPose.meow);
+
+    expect(left, isNot(CatPose.meow));
+    expect(_room.at(life.spot).dx / 1060, closeTo(expected, .05));
+  });
+
+  test('a cat scared off a call comes back to finish it', () {
+    const expected = .2;
+    final life = CatLife(Random(1))..callers = const {'a': .2, 'b': .8};
+    _until(life, () => life.pose == CatPose.meow);
+
+    life.scare(.9);
+    _live(life, _frame);
+    _until(life, () => life.pose == CatPose.meow);
+
+    expect(_room.at(life.spot).dx / 1060, closeTo(expected, .05));
+  });
+
+  test('a frightened cat runs off the way it has room, in any pane', () {
+    const expected = <String>[];
+    final odd = <String>[];
+    for (final width in [160.0, 320.0, 800.0, 1900.0]) {
+      final room = CatRoom(Size(width, 120));
+      final floor = room.clear(width) - room.clear(0);
+      for (final x in [.05, .2, .35, .5, .65, .8, .95]) {
+        for (final along in [0.0, .5, 1.0]) {
+          final life = CatLife(Random(1));
+          life
+            ..spot = room.spotAt(Offset(x * width, room.farthest))
+            ..scare(along);
+          final from = room.at(life.spot).dx;
+          _live(life, _frame, room: room);
+          _until(life, () => life.pose == CatPose.sit, room: room);
+          final ran = room.at(life.spot).dx - from;
+          final away = from < CatRoom.along(along, width) ? -1 : 1;
+          final end = away < 0 ? room.clear(0) : room.clear(width);
+          final space = (end - from) * away;
+          final roomy = space > .1 * floor + 1;
+          if (roomy && ran * away < min(space, .3 * floor) - 1) {
+            odd.add('$width $x $along ran $ran');
+          }
+        }
+      }
+    }
+
+    expect(odd, expected);
+  });
+
+  test('a pane that grows keeps the cat in sight', () {
+    const expected = 0.0;
+    final life = CatLife(Random(1))..callers = const {'a': 0};
+    _live(life, 20, room: CatRoom(const Size(320, 120)));
+
+    final wide = CatRoom(const Size(1400, 120));
+    life.advance(_frame, wide);
+
+    expect(wide.at(life.spot).dx, greaterThanOrEqualTo(expected));
+  });
+
+  test('a cornered cat runs the other way', () {
+    const expected = .4;
+    final life = CatLife(Random(1))..spot = const Offset(0, .5);
+
+    life.scare(.5);
+    _until(life, () => life.pose == CatPose.run);
+    _until(life, () => life.pose == CatPose.sit);
+
+    expect(life.spot.dx, closeTo(expected, .05));
+  });
+
+  test('after a fright the cat eats up what it had left', () {
+    const expected = 2.2;
+    final life = CatLife(Random(4))..drop(.5);
+    final meal = life.treats.single as Kibble;
+    var eaten = 0.0;
+    void chew() => eaten += life.pose == CatPose.eat ? _frame : 0;
+
+    bool chewed(bool Function() done) =>
+        _until(life, () {
+          chew();
+          return done();
+        }) !=
+        null;
+    expect(chewed(() => meal.left <= .5), isTrue);
+    life.scare(.5);
+    expect(chewed(() => life.treats.isEmpty), isTrue);
+
+    expect(eaten, closeTo(expected, .1));
+  });
+
+  test('a mouse gets away from a frightened cat, and is caught again', () {
+    const expected = <int>[];
+    final odd = <int>[];
+    for (var seed = 0; seed < 50; seed++) {
+      final life = CatLife(Random(seed))..dropMouse(.5);
+      final mouse = life.mouse;
+      _until(life, () => mouse.caught);
+      final held = mouse.spot;
+      life.scare(.5);
+      _live(life, .8);
+      final ran = !mouse.caught && mouse.spot != held;
+      final again = _until(life, () => mouse.caught, limit: 15);
+      final done = _until(life, () => life.treats.isEmpty, limit: 5);
+      if (!ran || again == null || done == null) odd.add(seed);
+    }
+
+    expect(odd, expected);
   });
 
   test(

@@ -52,6 +52,9 @@ class Fish extends Food {
 
   @override
   double get mealTime => 3.6;
+
+  /// Whether its left end goes last; null until the cat has begun on it.
+  bool? leftEndLast;
 }
 
 /// What goes about on the floor, and turns back where that ends.
@@ -137,6 +140,9 @@ class Mouse extends Rover {
   static const _potterPace = 38.0;
   static const _fleePace = 92.0;
 
+  /// Seconds of running left in one the cat let go of.
+  static const _secondWind = 2.0;
+
   /// Slower than this it is drawn standing.
   static const _leastPace = 1.5;
 
@@ -163,6 +169,13 @@ class Mouse extends Rover {
 
   /// Has it choose another way at once.
   void startle() => _untilThought = 0;
+
+  /// Gets out of the cat's paws, for one more short run.
+  void escape() {
+    caught = false;
+    hunted = _stamina - _secondWind;
+    startle();
+  }
 
   /// Runs on for [step] seconds, with the cat at [cat] in [room].
   void scurry(double step, Offset cat, CatRoom room, Random random) {

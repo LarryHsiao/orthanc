@@ -19,8 +19,9 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 - A Cat theme for the Link pane: a pixel cat lives on a wooden floor under
   the sessions' names. Each finished answer drops it a helping of kibble; one
   that took two minutes of work or more a fish or a ball of yarn, and one that
-  took ten a mouse to hunt. Its coat is drawn at random the first time and
-  stays the same after that.
+  took ten a mouse to hunt. It calls under the name of a session that waits
+  for you, and takes fright when one fails. Its coat is drawn at random the
+  first time and stays the same after that.
 
 ## [1.23.1] - 2026-12-28
 

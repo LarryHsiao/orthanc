@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/link_cat.dart';
+import 'package:orthanc/link_cat_art.dart';
 import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_cat_room.dart';
 import 'package:orthanc/link_cat_treats.dart';
@@ -171,18 +172,21 @@ void main() {
         'its far end', () async {
       const expected = true;
       const scales = [0x8F, 0xBF, 0xDB];
-      final fish = Fish(from: .5, spot: const Offset(.5, .5))
-        ..drop(Treat.fall)
-        ..left = .4;
+      final fish = Fish(from: .5, spot: const Offset(.5, .5))..drop(Treat.fall);
       final cat = _home([_member('a')]);
       cat.life
-        ..spot = Offset.zero
-        ..facesRight = facesRight
+        ..spot = Offset(facesRight ? 0 : 1, .5)
         ..treats.add(fish);
+      final room = CatRoom(_size);
+      for (var k = 0; k < 2000 && fish.left > .4; k++) {
+        cat.life.advance(1 / 60, room);
+      }
+      // A cat that turns round leaves the rest where it is.
+      cat.life.facesRight = !facesRight;
 
       final picture = await _painted(cat);
 
-      final middle = CatRoom(_size).at(fish.spot).dx;
+      final middle = room.at(fish.spot).dx;
       final columns = [
         for (var at = 0; at < picture.length; at += 4)
           if (listEquals(picture.sublist(at, at + 3), scales))
@@ -202,8 +206,8 @@ void main() {
     expect(cat.life.treats.length, expected);
   });
 
-  test('the cat is about while a session works or waits, and else rests', () {
-    const expected = {ProgramState.working, ProgramState.blocked};
+  test('the cat strolls about only while a session works', () {
+    const expected = {ProgramState.working};
 
     final astir = {
       for (final state in ProgramState.values)
@@ -211,6 +215,91 @@ void main() {
     };
 
     expect(astir, expected);
+  });
+
+  test('the cat calls for the blocked sessions, under their names', () {
+    const expected = {'b': .5, 'c': 5 / 6};
+
+    final cat = _home([
+      _member('a', ProgramState.error),
+      _member('b', ProgramState.blocked),
+      _member('c', ProgramState.blocked),
+    ]);
+
+    expect(cat.life.callers, expected);
+  });
+
+  /// How the cat is right after each of [states] in turn.
+  List<bool> frights(List<ProgramState> states) {
+    final cat = CatHome(coat: CatCoat.orange, random: Random(1));
+    return [
+      for (final state in states)
+        () {
+          cat.sync([_member('a', state)]);
+          cat.life.advance(.05, CatRoom(_size));
+          final scared = cat.life.pose == CatPose.scared;
+          // Long enough for it to calm down.
+          for (var k = 0; k < 200; k++) {
+            cat.life.advance(.05, CatRoom(_size));
+          }
+          return scared;
+        }(),
+    ];
+  }
+
+  test('a session failing scares the cat once, and again if it recovers', () {
+    const expected = [false, true, false, false, true];
+
+    final scared = frights(const [
+      ProgramState.working,
+      ProgramState.error,
+      ProgramState.error,
+      ProgramState.working,
+      ProgramState.error,
+    ]);
+
+    expect(scared, expected);
+  });
+
+  test('a session that had failed before the pane opened scares no cat', () {
+    const expected = [false, false];
+
+    final scared = frights(const [ProgramState.error, ProgramState.error]);
+
+    expect(scared, expected);
+  });
+
+  test('a calling cat has its word shown, clear of bar and sides', () async {
+    const expected = <String>{};
+    const word = [0xF2, 0xC9, 0x4C];
+    // The letters of the word, at two pixels a cell.
+    const wordPixels = 57 * 4;
+    final wrong = <String>{};
+    for (final width in [160.0, 320.0, 800.0]) {
+      for (final count in [1, 2, 12]) {
+        for (var k = 0; k < count; k++) {
+          final cat = _home([
+            for (var j = 0; j < count; j++)
+              _member('$j', j == k ? ProgramState.blocked : ProgramState.idle),
+          ]);
+          final size = Size(width, 120);
+          await _painted(cat, size: size);
+          bool cries() => cat.life.pose == CatPose.meow && cat.life.beat == 1;
+          for (var frame = 0; frame < 3000 && !cries(); frame++) {
+            cat.advance(const Duration(milliseconds: 33));
+          }
+          final picture = await _painted(cat, size: size, palette: _oneColour);
+          final floor = CatRoom.barHeight.toInt() * width.toInt() * 4;
+          var shown = 0;
+          for (var at = floor; at < picture.length; at += 4) {
+            if (listEquals(picture.sublist(at, at + 3), word)) shown++;
+          }
+          if (shown != wordPixels) wrong.add('$width $count $k: $shown');
+        }
+      }
+    }
+
+    expect(wrong, expected);
   });
 
   test(
@@ -222,6 +311,9 @@ void main() {
         final size = Size(800, height);
         final cat = _home([_member('a', ProgramState.done)]);
         final before = _barOf(await _painted(cat, size: size));
+        cat.life
+          ..callers = const {'a': .5}
+          ..scare(.5);
         for (var k = 0; k < 6; k++) {
           cat.answer('a', took: Duration(minutes: k * 2));
         }

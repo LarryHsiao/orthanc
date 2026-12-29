@@ -25,6 +25,11 @@ class CatRoom {
   /// A step towards the viewer covers this much of what one sideways does.
   static const lean = .5;
 
+  /// How far the middle of a sitting cat is behind the middle of its
+  /// drawing, and how far it reaches to either side, in its own pixels.
+  static const sitsBack = 4.5;
+  static const _sitting = 10.0;
+
   /// Where the cat sleeps.
   static const rug = Offset(.7, .5);
 
@@ -61,6 +66,24 @@ class CatRoom {
 
   double get _inset => min(_side, size.width / 4);
   double get _across => max(size.width - 2 * _inset, 1);
+
+  /// The place [share] of the way along the bar, in a pane [width] wide.
+  static double along(double share, double width) =>
+      barInset + share * max(width - 2 * barInset, 0);
+
+  /// Where the cat sits to be right under the place [share] of the way
+  /// along the bar, at the far end of the floor. It has its back to the
+  /// middle of the pane.
+  Offset under(double share) {
+    final width = size.width;
+    final half = _sitting * scale;
+    final line = along(share, width);
+    final under = half * 2 >= width
+        ? width / 2
+        : line.clamp(half, width - half);
+    final ahead = line < width / 2 ? -sitsBack : sitsBack;
+    return Offset((under + ahead * scale).clamp(0, width), farthest);
+  }
 
   Offset at(Offset spot) => Offset(
     _inset + spot.dx * _across,

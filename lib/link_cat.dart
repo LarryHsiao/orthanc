@@ -18,6 +18,7 @@ import 'program_status.dart';
 /// each session, the line telling its state. The cat lives on the floor as
 /// [CatLife] has it, and each answer drops it a helping of kibble from its
 /// session's line — or, the longer it worked, a fish or yarn, or a mouse.
+/// It calls for a session that is blocked, and takes fright when one fails.
 class CatHome implements LinkDisplay {
   CatHome({required CatCoat coat, Random? random})
     : this._(coat, random ?? Random());
@@ -98,9 +99,16 @@ class CatHome implements LinkDisplay {
   static const _snoreAbove = 14.0;
   static const _snoreDrift = 8.0;
 
-  /// How far the middle of a sitting cat is behind the middle of its
-  /// drawing, in the cat's pixels.
-  static const _sitsBack = 4.5;
+  /// The cat calls out on these first beats of a cry. The word is behind
+  /// its head, whose back is so far from the middle of its drawing and which
+  /// is so far above its feet, in the cat's pixels.
+  static const _cryBeats = CatArt.beats ~/ 2;
+  static const _wordBehind = 7.0;
+  static const _wordAbove = 18.0;
+  static const _wordScale = 2.0;
+
+  /// The least room round the word, in logical pixels.
+  static const _wordGap = 4.0;
   static const _catShadow = 11.0;
 
   /// The shadow while a run has the cat off the floor, from the beat after
@@ -119,6 +127,7 @@ class CatHome implements LinkDisplay {
   final _drawings = <(CatPose, int, CatView), Image>{};
   late final Image _heart = _heartArt.bake();
   late final Image _snore = _snoreArt.bake();
+  late final Image _word = _wordArt.bake();
 
   late final Image _fish = _fishArt.bake();
 
@@ -135,21 +144,36 @@ class CatHome implements LinkDisplay {
   Image? _floor;
   double _clock = 0;
 
+  /// What each session was doing at the last [sync].
+  var _states = <String, ProgramState>{};
+
   @override
   void sync(List<LinkMember> members) {
     _bar.sync(members);
-    _life.astir = members.any(
-      (member) =>
-          member.state == ProgramState.working ||
-          member.state == ProgramState.blocked,
-    );
+    _life
+      ..astir = members.any((member) => member.state == ProgramState.working)
+      ..callers = {
+        for (final (index, member) in members.indexed)
+          if (member.state == ProgramState.blocked)
+            member.id: _bar.shareOf(index),
+      };
+    for (final (index, member) in members.indexed) {
+      if (_hasJustFailed(member)) _life.scare(_bar.shareOf(index));
+    }
+    _states = {for (final member in members) member.id: member.state};
   }
+
+  /// Whether [member] failed since the last [sync]; one that had failed
+  /// before it was linked is old news.
+  bool _hasJustFailed(LinkMember member) =>
+      member.state == ProgramState.error &&
+      (_states[member.id] ?? ProgramState.error) != ProgramState.error;
 
   @override
   void answer(String id, {Duration took = Duration.zero}) {
     final index = _bar.indexOf(id);
     if (index < 0) return;
-    final along = (index + .5) / _bar.count;
+    final along = _bar.shareOf(index);
     if (took >= _mouseWork) return _life.dropMouse(along);
     if (took < _fishWork) return _life.drop(along);
     _random.nextBool() ? _life.dropFish(along) : _life.dropYarn(along);
@@ -221,8 +245,7 @@ class CatHome implements LinkDisplay {
     final at = room.at(_life.spot);
     final scale = room.scale;
     final ahead = _life.facesRight ? 1 : -1;
-    final sits = _life.pose == CatPose.sit || _life.pose == CatPose.bat;
-    final behind = sits ? _sitsBack * scale * ahead : 0;
+    final behind = _life.pose.sits ? CatRoom.sitsBack * scale * ahead : 0;
     final aloft = _life.pose == CatPose.run && _life.beat > _lastGrounded;
     final lift = _life.lift;
     final reach =
@@ -241,6 +264,22 @@ class CatHome implements LinkDisplay {
       mirrored: !_life.facesRight,
     );
     if (_life.pose == CatPose.sleep) _paintSnore(canvas, at, scale, ahead);
+    if (_life.pose == CatPose.meow && _life.beat < _cryBeats) {
+      _paintWord(canvas, room, at, ahead);
+    }
+  }
+
+  /// What the cat calls out, behind its head, clear of the bar and of the
+  /// sides of the pane.
+  void _paintWord(Canvas canvas, CatRoom room, Offset at, int ahead) {
+    final half = _word.width * _wordScale / 2;
+    final behind = _wordBehind * room.scale + _wordGap + half;
+    final least = half + _wordGap;
+    final most = max(room.size.width - least, least);
+    final x = (at.dx - ahead * behind).clamp(least, most);
+    final top = CatRoom.barHeight + _wordGap + _word.height * _wordScale;
+    final y = max(at.dy - _wordAbove * room.scale, top);
+    standPixels(canvas, _word, Offset(x, y), _wordScale);
   }
 
   /// A `z` rising from the sleeping cat's head and fading.
@@ -281,13 +320,15 @@ class CatHome implements LinkDisplay {
     }
   }
 
-  /// What is left of [fish], which stays at the cat's mouth.
+  /// What is left of [fish], which is the end the cat began beside.
   void _paintFish(Canvas canvas, Fish fish, Offset at, double scale) {
     final Size(:width, :height) =
         Size(_fish.width.toDouble(), _fish.height.toDouble()) * scale;
     final eaten = width * (1 - fish.left);
     final rest = Rect.fromLTWH(
-      at.dx.roundToDouble() - width / 2 + (_life.facesRight ? 0 : eaten),
+      at.dx.roundToDouble() -
+          width / 2 +
+          (fish.leftEndLast ?? true ? 0 : eaten),
       at.dy.roundToDouble() - height,
       width - eaten,
       height,
@@ -339,7 +380,7 @@ class CatHome implements LinkDisplay {
     // Yarn is the only treat too tall for the usual room.
     final clear = treat is Yarn ? _yarnArt.rows.length * room.scale : _fallRoom;
     final from = Offset(
-      _bar.along(treat.from, room.size.width),
+      CatRoom.along(treat.from, room.size.width),
       min(CatRoom.barHeight + clear, land.dy),
     );
     return Offset(
@@ -438,6 +479,7 @@ class CatHome implements LinkDisplay {
       _plant,
       _heart,
       _snore,
+      _word,
       _fish,
       ..._yarn,
       ..._mice,
@@ -453,6 +495,19 @@ class CatHome implements LinkDisplay {
 const _heartArt = PixelArt(
   ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],
   {'r': Color(0xFFFF7D95)},
+);
+
+/// "Meow!"
+const _wordArt = PixelArt(
+  [
+    'm...m...............m',
+    'mm.mm.mmm.mmm.m...m.m',
+    'm.m.m.m.m.m.m.m.m.m.m',
+    'm...m.mmm.m.m.m.m.m.m',
+    'm...m.m...m.m.m.m.m..',
+    'm...m.mmm.mmm..m.m..m',
+  ],
+  {'m': Color(0xFFF2C94C)},
 );
 
 const _fishArt = PixelArt(

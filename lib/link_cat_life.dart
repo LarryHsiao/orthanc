@@ -18,17 +18,25 @@ class CatMoment {
 }
 
 /// What draws the cat. When it changes, the cat drops what it was doing.
-enum _Want { sleep, roam, treat }
+enum _Want { sleep, roam, call, treat, flee }
 
-/// One thing the cat has set out to do: go to a spot, or to [treat], and
-/// there hold [pose] for [time] seconds.
+/// One thing the cat has set out to do: go to a spot, to [treat], or under
+/// the name of session [caller], and there hold [pose] for [time] seconds.
 class _Errand {
-  _Errand(this.want, this.pose, this.time, {this.spot, this.treat});
+  _Errand(
+    this.want,
+    this.pose,
+    this.time, {
+    this.spot,
+    this.treat,
+    this.caller,
+  });
 
   final _Want want;
   final CatPose pose;
   final Offset? spot;
   final Treat? treat;
+  final String? caller;
   double time;
 }
 
@@ -45,6 +53,14 @@ class _Hunt extends _Errand {
   double pause = 0;
 }
 
+/// A fright: the cat bristles for [jolt] seconds, then runs to a spot.
+class _Fright extends _Errand {
+  _Fright(this.jolt, double calm, {required super.spot})
+    : super(_Want.flee, CatPose.sit, calm);
+
+  double jolt;
+}
+
 /// A leap from one spot to another, [done] from 0 to 1.
 class _Leap {
   _Leap(this.from, this.to);
@@ -55,8 +71,10 @@ class _Leap {
 }
 
 /// The cat's day: it naps on the rug while every session rests, strolls
-/// about while one is working or waits on its reader, and runs to eat, bat
-/// or hunt down whatever treat lands, the first dropped first.
+/// about while one is working, and sits calling under the name of one that
+/// waits on its reader. It runs to eat, bat or hunt down whatever treat
+/// lands, the first dropped first, and a session that fails scares it off
+/// anything.
 class CatLife {
   CatLife(this._random);
 
@@ -65,6 +83,17 @@ class CatLife {
   static const _waitTime = .15;
   static const _restTime = 2.0;
   static const _restSpread = 3.0;
+
+  /// How long the cat calls for one session before it goes on to the next.
+  static const _callTime = 6.0;
+
+  /// How long a fright has the cat bristle, how far it then runs, as a share
+  /// of the floor, and how long it sits there to calm down. Where the pane
+  /// leaves it no more than the least flight, it runs the other way.
+  static const _joltTime = .9;
+  static const _flight = .4;
+  static const _leastFlight = .1;
+  static const _calmTime = .6;
 
   /// Paces, in the cat's own pixels a second.
   static const _walkPace = 22.0;
@@ -123,8 +152,19 @@ class CatLife {
   final dust = <CatMoment>[];
   final hearts = <CatMoment>[];
 
-  /// Whether any session is working, or waits on its reader.
+  /// Whether any session is working.
   bool astir = false;
+
+  /// The sessions that wait on their reader, in order, each with how far
+  /// along the bar its name is, from 0 to 1.
+  Map<String, double> callers = const {};
+
+  /// How far along the bar the cat last called to the end.
+  double _calledAt = 0;
+
+  /// How far along the bar a session has just failed, until the cat takes
+  /// fright at it.
+  double? _failedAt;
 
   Offset spot = const Offset(.3, .5);
   bool facesRight = true;
@@ -159,6 +199,8 @@ class CatLife {
   static double _beatsASecond(CatPose pose) => switch (pose) {
     CatPose.eat || CatPose.crouch => 10,
     CatPose.bat => 8,
+    CatPose.meow => 6.4,
+    CatPose.scared => 12,
     _ => 3,
   };
 
@@ -177,11 +219,15 @@ class CatLife {
   void dropMouse(double along) =>
       treats.add(Mouse(from: along, spot: _anywhere));
 
+  /// Scares the cat with a session failing [along] the pane, 0 to 1.
+  void scare(double along) => _failedAt = along;
+
   Offset get _anywhere => Offset(_random.nextDouble(), _random.nextDouble());
 
   void advance(double seconds, CatRoom room) {
     final step = min(seconds, _longestStep);
     _clock += step;
+    _keepWithin(room);
     for (final treat in treats) {
       _stir(treat, step, room);
     }
@@ -192,6 +238,14 @@ class CatLife {
       moments.removeWhere((moment) => moment.spent >= 1);
     }
     _live(step, room);
+  }
+
+  /// Has the cat in sight when a pane has grown or shrunk: under a name it
+  /// may sit nearer the side than any spot is.
+  void _keepWithin(CatRoom room) {
+    final from = room.at(spot);
+    final x = from.dx.clamp(0.0, room.size.width);
+    if (x != from.dx) spot = room.spotAt(Offset(x, from.dy));
   }
 
   /// Has [treat] fall, or go about if it is on the floor and can.
@@ -212,21 +266,33 @@ class CatLife {
   }
 
   void _live(double step, CatRoom room) {
+    if (_failedAt case final along?) _startle(along, room);
     final want = _wanted;
     var errand = _errand;
-    if (errand == null || errand.want != want) {
+    if (errand == null || errand.want != want || _answered(errand)) {
       errand = _errand = _choose(want);
       if (_goal(errand, room) case final goal?) _face(goal, room);
     }
     if (errand is _Hunt) return _hunt(errand, step, room);
+    if (errand is _Fright && errand.jolt > 0) return _bristle(errand, step);
     // Asked again every frame: a pane resized meanwhile moves the goal.
-    if (!_reach(errand, step, room)) return;
+    if (_reach(errand, step, room)) _carryOut(errand, step, room);
+  }
+
+  /// Goes on with [errand] where it has led the cat.
+  void _carryOut(_Errand errand, double step, CatRoom room) {
     pose = errand.pose;
     errand.time -= step;
     if (errand.treat case final treat?) _face(room.at(treat.spot), room);
+    // Its back to the middle of the pane, as [CatRoom.under] has it.
+    if (errand.caller case final id?) {
+      facesRight =
+          CatRoom.along(callers[id]!, room.size.width) >= room.size.width / 2;
+    }
     switch (errand.treat) {
       case final Food food:
         food.left = max(errand.time / food.mealTime, 0);
+        if (food is Fish) food.leftEndLast ??= facesRight;
       case final Yarn yarn:
         yarn.stop();
       case Mouse() || null:
@@ -235,13 +301,46 @@ class CatLife {
     if (errand.time <= 0) _finish(errand);
   }
 
+  /// Whether [errand] is to call for a session that waits no more.
+  bool _answered(_Errand errand) =>
+      errand.caller != null && !callers.containsKey(errand.caller);
+
+  /// Has the cat drop everything, a mouse in its paws too, for a session
+  /// failing [along] the pane.
+  void _startle(double along, CatRoom room) {
+    _failedAt = null;
+    if (_errand case _Hunt(:final mouse) when mouse.caught) mouse.escape();
+    final width = room.size.width;
+    final from = room.at(spot).dx;
+    final away = from < CatRoom.along(along, width) ? -1 : 1;
+    facesRight = away < 0;
+    final floor = room.clear(width) - room.clear(0);
+    final off = room.clear(from + away * _flight * floor);
+    final cornered = (off - from) * away < _leastFlight * floor;
+    final to = cornered ? room.clear(from - away * _flight * floor) : off;
+    _errand = _Fright(
+      _joltTime,
+      _calmTime,
+      spot: room.spotAt(Offset(to, room.nearest)),
+    );
+  }
+
+  void _bristle(_Fright fright, double step) {
+    pose = CatPose.scared;
+    fright.jolt -= step;
+  }
+
   _Want get _wanted {
+    if (_errand is _Fright) return _Want.flee;
     if (treats.isNotEmpty) return _Want.treat;
+    if (callers.isNotEmpty) return _Want.call;
     return astir ? _Want.roam : _Want.sleep;
   }
 
   _Errand _choose(_Want want) {
     switch (want) {
+      case _Want.flee:
+        throw StateError('only _startle sends the cat fleeing');
       case _Want.treat:
         return switch (treats.where((treat) => treat.landed).firstOrNull) {
           null || Yarn(rolling: true) => _Errand(want, CatPose.sit, _waitTime),
@@ -250,10 +349,17 @@ class CatLife {
           final Food food => _Errand(
             want,
             CatPose.eat,
-            food.mealTime,
+            // What a fright left of it.
+            food.mealTime * food.left,
             treat: food,
           ),
         };
+      case _Want.call:
+        final next = callers.keys
+            .where((id) => callers[id]! > _calledAt)
+            .firstOrNull;
+        final id = next ?? callers.keys.first;
+        return _Errand(want, CatPose.meow, _callTime, caller: id);
       case _Want.roam:
         return _Errand(
           want,
@@ -268,6 +374,7 @@ class CatLife {
 
   void _finish(_Errand errand) {
     _errand = null;
+    if (errand.caller case final id?) _calledAt = callers[id]!;
     if (errand.treat case final had?) {
       if (had is Yarn) {
         had.pat(toRight: facesRight, random: _random);
@@ -352,6 +459,7 @@ class CatLife {
       final reach = treat is Yarn ? _batReach : _mouthReach;
       return _beside(room.at(treat.spot), room, reach);
     }
+    if (errand.caller case final id?) return room.under(callers[id]!);
     if (errand.spot case final spot?) {
       final at = room.at(spot);
       return Offset(room.clear(at.dx), at.dy);
@@ -377,7 +485,7 @@ class CatLife {
   bool _reach(_Errand errand, double step, CatRoom room) {
     final goal = _goal(errand, room);
     if (goal == null) return true;
-    return errand.want == _Want.treat
+    return errand.want == _Want.treat || errand.want == _Want.flee
         ? _go(goal, step, room, CatPose.run, _runPace)
         : _go(goal, step, room, CatPose.walk, _walkPace);
   }

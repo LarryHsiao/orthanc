@@ -13,18 +13,23 @@ enum CatPose {
   sleep,
   crouch,
   leap,
-  bat;
+  bat,
+  meow,
+  scared;
 
   /// Whether the cat is going somewhere, and so is drawn from the side it
   /// shows on the way.
   bool get moves => this == walk || this == run || this == leap;
+
+  /// Whether the cat is sitting, whatever else it does.
+  bool get sits => this == sit || this == bat || this == meow;
 }
 
 /// Which side of the cat shows as it goes across, down or up the floor.
 enum CatView { side, front, back }
 
-/// How the cat looks at things; it opens its eyes wide at what it hunts or
-/// plays with.
+/// How the cat looks at things; it opens its eyes wide at what it hunts,
+/// plays with or fears.
 enum _Eyes { open, shut, wide }
 
 /// An oval of the cat's body: its middle, and how far it reaches sideways
@@ -55,7 +60,8 @@ typedef _Build = ({
 /// Fur comes lit, plain, shaded and in full shade — `h b d D`; a calico's
 /// orange patches are `H c C` and its dark ones `K k J`. `O` is the
 /// outline, `s` a stripe, `w v` white and its shade, `p` pink, `e E g` an
-/// eye, its pupil and its glint, `n` the line of the nose and of a shut eye.
+/// eye, its pupil and its glint, `n` the line of the nose and of a shut eye,
+/// `m` an open mouth.
 class CatArt {
   CatArt._(this._coat, this._view);
 
@@ -85,6 +91,10 @@ class CatArt {
         art._leap();
       case CatPose.bat:
         art._bat(beat);
+      case CatPose.meow:
+        art._meow(beat);
+      case CatPose.scared:
+        art._scared(beat);
     }
     art._outline();
     return PixelArt([for (final row in art._grid) row.join()], _inks[coat]!);
@@ -233,6 +243,44 @@ class CatArt {
     _sitting(flick: beat < beats ~/ 2);
     _head(10, 2, eyes: _Eyes.wide);
     _limb(const Point(17, 15), paws[beat % paws.length], far: false);
+  }
+
+  /// Sitting, crying out for half of the beats.
+  void _meow(int beat) {
+    final cries = beat < beats ~/ 2;
+    _sitting(flick: cries);
+    _head(10, cries ? 1 : 2, mouth: cries);
+  }
+
+  /// Bristling, its back arched and its tail up, all of it shaking.
+  void _scared(int beat) {
+    final shake = beat % 2;
+    const hip = (x: 9.5, y: 12.4, rx: 4.0, ry: 4.4);
+    const chest = (x: 19.5, y: 12.4, rx: 4.0, ry: 4.4);
+    _tail(
+      [const Point(5, 10), Point(1.0 + shake, 9), Point(2.0 + shake, 1)],
+      ringed: false,
+      thick: 4,
+    );
+    _leg(const Point(11, 13), const Point(12, 21), far: true);
+    _leg(const Point(21, 13), const Point(20, 21), far: true);
+    final top = _body([hip, (x: 14.5, y: 9.6, rx: 5, ry: 3.8), chest]);
+    _coatOver(top, hip, chest);
+    _thigh(hip);
+    _bristles(top, shake);
+    _leg(const Point(8, 13), const Point(7, 22));
+    _leg(const Point(18, 13), const Point(17, 22));
+    _head(20, 6, eyes: _Eyes.wide, mouth: true);
+  }
+
+  /// The hair on end along the back, whose rows are [top], and the tail.
+  void _bristles(Map<int, int> top, int shake) {
+    for (var x = 7 + shake; x < 21; x += 2) {
+      if (top[x] case final back?) _fill(x, back - 1, 1, 1, 's');
+    }
+    for (var y = 3 + shake; y < 10; y += 2) {
+      _fill(1 + shake, y, 6, 1, 's');
+    }
   }
 
   /// All of a sitting cat but its head; a [flick] lifts the tip of its tail.
@@ -551,9 +599,8 @@ class CatArt {
 
   /// A tail from the first of [bend] towards the second, ending at the
   /// third, with a dark tip and — when [ringed] — dark rings.
-  void _tail(List<Point<double>> bend, {bool ringed = true}) {
+  void _tail(List<Point<double>> bend, {bool ringed = true, int thick = 2}) {
     const steps = 24;
-    const thick = 2;
     const rootEnd = .2;
     const tipStart = .78;
     final [root, middle, tip] = bend;
@@ -621,7 +668,7 @@ class CatArt {
   ];
 
   /// The head, its left ear's corner at [x], [y].
-  void _head(int x, int y, {_Eyes eyes = _Eyes.open}) {
+  void _head(int x, int y, {_Eyes eyes = _Eyes.open, bool mouth = false}) {
     final away = _view == CatView.back;
     for (final (j, row) in (away ? _nape : _face).indexed) {
       final drawn = eyes == _Eyes.shut && !away ? _shutRows[j] ?? row : row;
@@ -630,9 +677,15 @@ class CatArt {
         _fill(x + i, y + j, 1, 1, _furAt(i, j, drawn[i]));
       }
     }
-    if (eyes != _Eyes.wide || away) return;
-    for (final corner in _wideEyes) {
-      _fill(x + corner.x, y + corner.y, 1, 3, 'e');
+    if (away) return;
+    if (eyes == _Eyes.wide) {
+      for (final corner in _wideEyes) {
+        _fill(x + corner.x, y + corner.y, 1, 3, 'e');
+      }
+    }
+    if (mouth) {
+      _fill(x + 4, y + 8, 3, 2, 'm');
+      _fill(x + 5, y + 9, 1, 1, 'p');
     }
   }
 
@@ -680,6 +733,7 @@ class CatArt {
       'E': Color(0xFF2A1A10),
       'g': Color(0xFFFFFFFF),
       'n': Color(0xFF8F4D29),
+      'm': Color(0xFF8C2F39),
     },
     CatCoat.black: {
       'O': Color(0xFF6F788D),
@@ -695,6 +749,7 @@ class CatArt {
       'E': Color(0xFF17181D),
       'g': Color(0xFFFFF6C9),
       'n': Color(0xFF14151A),
+      'm': Color(0xFFC4505C),
     },
     CatCoat.calico: {
       'O': Color(0xFF4A3A34),
@@ -716,6 +771,7 @@ class CatArt {
       'E': Color(0xFF2A1A10),
       'g': Color(0xFFFFFFFF),
       'n': Color(0xFF8A6A60),
+      'm': Color(0xFF8C2F39),
     },
     CatCoat.grey: {
       'O': Color(0xFF343A46),
@@ -731,6 +787,7 @@ class CatArt {
       'E': Color(0xFF1C222C),
       'g': Color(0xFFFFFFFF),
       'n': Color(0xFF4C5566),
+      'm': Color(0xFF8C2F39),
     },
   };
 }
