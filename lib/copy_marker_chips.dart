@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
@@ -70,6 +72,9 @@ class CopyMarkerChips extends StatefulWidget {
 }
 
 class _CopyMarkerChipsState extends State<CopyMarkerChips> {
+  /// A scroll difference too small to see, in logical pixels.
+  static const _scrollTolerance = 0.5;
+
   @override
   void initState() {
     super.initState();
@@ -127,9 +132,8 @@ class _CopyMarkerChipsState extends State<CopyMarkerChips> {
     final geometry = widget.geometry();
     if (geometry == null) return const [];
     final cell = geometry.cellSize;
-    final scrolled = widget.scrollController.hasClients
-        ? widget.scrollController.offset
-        : 0.0;
+    final scrolled = _scrollAfterLayout(viewportHeight, cell.height);
+    _repaintUnlessScrolledTo(scrolled);
     final firstRow = (scrolled / cell.height).floor();
     final lastRow = ((scrolled + viewportHeight) / cell.height).ceil();
     return [
@@ -138,12 +142,46 @@ class _CopyMarkerChipsState extends State<CopyMarkerChips> {
         firstRow,
         lastRow,
       ))
-        _chip(span, geometry),
+        _chip(span, geometry, scrolled - _scroll),
     ];
   }
 
-  Widget _chip(CopyMarkerSpan span, CellGeometry geometry) {
-    final origin = geometry.offsetOf(CellOffset(span.startColumn, span.row));
+  double get _scroll =>
+      widget.scrollController.hasClients ? widget.scrollController.offset : 0.0;
+
+  /// Where this frame's layout is expected to leave the scroll position. A
+  /// terminal resting at its bottom follows new output there, but only once it
+  /// is laid out, after the chips are built, and without notifying the
+  /// controller.
+  double _scrollAfterLayout(double viewportHeight, double cellHeight) {
+    if (!widget.scrollController.hasClients) return _scroll;
+    final position = widget.scrollController.position;
+    if (!position.hasContentDimensions) return _scroll;
+    if (position.pixels < position.maxScrollExtent) return _scroll;
+    final contentHeight = widget.terminal.buffer.lines.length * cellHeight;
+    return max(contentHeight - viewportHeight, 0);
+  }
+
+  /// Rebuilds the chips if layout scrolled somewhere other than [expected]: a
+  /// larger font drops blank rows, and cleared scrollback moves a terminal to
+  /// its bottom without making it follow.
+  void _repaintUnlessScrolledTo(double expected) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if ((_scroll - expected).abs() > _scrollTolerance) _repaint();
+    });
+  }
+
+  /// [pendingScroll] is how far the terminal has yet to scroll this frame,
+  /// which [geometry] does not count.
+  Widget _chip(
+    CopyMarkerSpan span,
+    CellGeometry geometry,
+    double pendingScroll,
+  ) {
+    final origin = geometry
+        .offsetOf(CellOffset(span.startColumn, span.row))
+        .translate(0, -pendingScroll);
     final cells = span.endColumn - span.startColumn;
     final done = widget.copied.value == span.name;
     final hot = widget.hovered.value == span.name;
@@ -170,6 +208,8 @@ class _CopyMarkerChipsState extends State<CopyMarkerChips> {
           style: widget.textStyle.copyWith(
             color: widget.foreground,
             fontWeight: FontWeight.w600,
+            // The cells have none; Material's default would widen the label.
+            letterSpacing: 0,
           ),
         ),
       ),

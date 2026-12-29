@@ -17,6 +17,11 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 - The status bar shows a quote where it has room, from `quote.json` in the
   status folder; hover to read all of it. A Settings checkbox turns it off.
 
+### Fixed
+
+- A `⧉ copy:<name>` chip stays on its own line when new output scrolls the
+  pane, and no longer cuts off the end of its label.
+
 ## [1.23.1] - 2026-12-28
 
 ### Fixed

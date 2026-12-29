@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/copy_marker.dart';
@@ -12,6 +13,7 @@ import 'package:orthanc/settings.dart';
 import 'package:orthanc/terminal_color_schemes.dart';
 import 'package:orthanc/terminal_font_families.dart';
 import 'package:path/path.dart' as p;
+import 'package:xterm/xterm.dart';
 
 void main() {
   final theme = terminalThemeFor(TerminalColorScheme.dracula);
@@ -34,39 +36,43 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
+  Future<void> showPane(
+    WidgetTester tester,
+    Session session, {
+    double fontSize = defaultTerminalFontSize,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: PaneView(
+          session: session,
+          focused: true,
+          onFocus: () {},
+          onKeyEvent: (node, event) => KeyEventResult.ignored,
+          canCollapse: false,
+          collapsed: false,
+          theme: theme,
+          fontFamily: terminalFontFamilyName(TerminalFontFamily.defaultFamily),
+          fontSize: fontSize,
+          onToggleCollapse: () {},
+          onExpand: () {},
+          canDrag: false,
+          onDragStart: (_) {},
+          onDragUpdate: (_, _) {},
+          onDragEnd: (_) {},
+          isDropTarget: false,
+          isBeingDragged: false,
+          dropSide: null,
+          isFileDropTarget: false,
+        ),
+      ),
+    ),
+  );
+
   Future<Session> pumpPane(WidgetTester tester, String output) async {
     final session = Session(id: 'a', executable: 'cmd.exe');
     addTearDown(session.dispose);
     session.terminal.write(output);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PaneView(
-            session: session,
-            focused: true,
-            onFocus: () {},
-            onKeyEvent: (node, event) => KeyEventResult.ignored,
-            canCollapse: false,
-            collapsed: false,
-            theme: theme,
-            fontFamily: terminalFontFamilyName(
-              TerminalFontFamily.defaultFamily,
-            ),
-            fontSize: defaultTerminalFontSize,
-            onToggleCollapse: () {},
-            onExpand: () {},
-            canDrag: false,
-            onDragStart: (_) {},
-            onDragUpdate: (_, _) {},
-            onDragEnd: (_) {},
-            isDropTarget: false,
-            isBeingDragged: false,
-            dropSide: null,
-            isFileDropTarget: false,
-          ),
-        ),
-      ),
-    );
+    await showPane(tester, session);
     await tester.pump();
     return session;
   }
@@ -75,6 +81,118 @@ void main() {
     await pumpPane(tester, '⧉ copy:$blockName');
 
     expect(find.byKey(CopyMarkerChips.chipKey), findsOneWidget);
+  });
+
+  String rows(int count) => List.filled(count, 'row\r\n').join();
+
+  /// How far below its marker's cell the chip is drawn, once the frame's own
+  /// layout has settled the scroll position.
+  double driftOf(WidgetTester tester, Terminal terminal) {
+    final render = tester
+        .state<TerminalViewState>(find.byType(TerminalView))
+        .renderTerminal;
+    final lines = terminal.buffer.lines;
+    final row = Iterable<int>.generate(
+      lines.length,
+    ).firstWhere((row) => lines[row].getText().contains('copy:'));
+    final cell = render.localToGlobal(render.getOffset(CellOffset(0, row)));
+    return tester.getTopLeft(find.byKey(CopyMarkerChips.chipKey)).dy - cell.dy;
+  }
+
+  ScrollPosition scrollOf(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byType(TerminalView),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position;
+
+  testWidgets('output that first overflows the pane keeps the chip on its '
+      'row', (tester) async {
+    final session = await pumpPane(tester, rows(30));
+    const expected = 0.0;
+
+    session.terminal.write('⧉ copy:$blockName\r\n${rows(20)}');
+    await tester.pump();
+
+    expect(driftOf(tester, session.terminal), moreOrLessEquals(expected));
+  });
+
+  testWidgets('output that scrolls a full pane keeps the chip on its row', (
+    tester,
+  ) async {
+    final session = await pumpPane(tester, rows(200));
+    const expected = 0.0;
+
+    session.terminal.write('⧉ copy:$blockName\r\n${rows(5)}');
+    await tester.pump();
+
+    expect(driftOf(tester, session.terminal), moreOrLessEquals(expected));
+  });
+
+  testWidgets('output while scrolled up keeps the chip on its row', (
+    tester,
+  ) async {
+    final session = await pumpPane(
+      tester,
+      '${rows(200)}⧉ copy:$blockName\r\n${rows(5)}',
+    );
+    final position = scrollOf(tester);
+    position.jumpTo(position.maxScrollExtent - 60);
+    await tester.pump();
+    const expected = 0.0;
+
+    session.terminal.write(rows(5));
+    await tester.pump();
+
+    expect(driftOf(tester, session.terminal), moreOrLessEquals(expected));
+  });
+
+  // The next two scroll in a way the chips cannot foresee, so they settle one
+  // frame later, with nothing further written.
+  testWidgets('enlarging the text keeps the chip on its row', (tester) async {
+    final session = await pumpPane(tester, 'a\r\n⧉ copy:$blockName\r\n');
+    const expected = 0.0;
+
+    await showPane(tester, session, fontSize: defaultTerminalFontSize + 6);
+    await tester.pump();
+
+    expect(driftOf(tester, session.terminal), moreOrLessEquals(expected));
+  });
+
+  testWidgets('clearing the scrollback while scrolled up keeps the chip on '
+      'its row', (tester) async {
+    final session = await pumpPane(tester, rows(200));
+    final position = scrollOf(tester);
+    position.jumpTo(position.maxScrollExtent - 600);
+    await tester.pump();
+    const expected = 0.0;
+
+    session.terminal.write('\x1b[3J\x1b[2J\x1b[H');
+    await tester.pump();
+    session.terminal.write('⧉ copy:$blockName\r\n${rows(60)}');
+    await tester.pump();
+    await tester.pump();
+
+    expect(driftOf(tester, session.terminal), moreOrLessEquals(expected));
+  });
+
+  testWidgets('the chip label is as wide as the cells it covers', (
+    tester,
+  ) async {
+    await pumpPane(tester, '⧉ copy:$blockName');
+    final chip = find.byKey(CopyMarkerChips.chipKey);
+    final expected = tester.getSize(chip).width;
+
+    final label = tester.renderObject<RenderParagraph>(
+      find.descendant(of: chip, matching: find.byType(RichText)),
+    );
+
+    expect(
+      label.getMaxIntrinsicWidth(double.infinity),
+      moreOrLessEquals(expected, epsilon: 0.01),
+    );
   });
 
   testWidgets('clicking the chip puts the block file on the clipboard', (
