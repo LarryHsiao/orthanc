@@ -80,7 +80,7 @@ class _LinkStageState extends State<LinkStage>
   );
 
   VoidCallback _listenTo(Session session) {
-    void listener() => _display.answer(session.id);
+    void listener() => _display.answer(session.id, took: session.answerTime);
     session.answers.addListener(listener);
     return listener;
   }

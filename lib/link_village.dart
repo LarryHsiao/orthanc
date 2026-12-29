@@ -214,7 +214,7 @@ class Village implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     if (!_members.containsKey(id)) return;
     _flashes[id] = _flashSeconds;
     _piles.update(

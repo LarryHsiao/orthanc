@@ -104,6 +104,12 @@ class Session {
   /// answer.
   late final ValueNotifier<int> answers = ValueNotifier(0);
 
+  final _work = clock.stopwatch();
+
+  /// How long the program worked on its latest answer, without the time it
+  /// was blocked. Already final when [answers] tells its listeners.
+  Duration get answerTime => _work.elapsed;
+
   /// Whether this pane wants looking at and has not been looked at since —
   /// [PaneBar] fills its bar and [PaneView] frames its body until [focusNode]
   /// gains focus. A program that reports [programStatus] says so itself: it
@@ -164,6 +170,7 @@ class Session {
     _quietTimer?.cancel();
     _armed = false;
     _programReports = status != null;
+    _timeWork(before: programStatus.value?.state, after: status?.state);
     if (programStatus.value?.state == ProgramState.working &&
         status?.state == ProgramState.done) {
       answers.value++;
@@ -177,6 +184,16 @@ class Session {
     };
   }
 
+  /// Runs [_work] while the program works. Being blocked only pauses an
+  /// answer; work after anything else begins a new one.
+  void _timeWork({ProgramState? before, ProgramState? after}) {
+    if (after != ProgramState.working) return _work.stop();
+    if (before != ProgramState.working && before != ProgramState.blocked) {
+      _work.reset();
+    }
+    _work.start();
+  }
+
   /// The shell has its prompt back, so whatever was running has ended. A
   /// program that was killed never withdrew its status: drop one that claims
   /// to be under way. A result (done, error) is still worth reading.
@@ -185,6 +202,7 @@ class Session {
     reportedFolder.clear();
     final state = programStatus.value?.state;
     if (state != ProgramState.working && state != ProgramState.blocked) return;
+    _work.stop();
     programStatus.value = null;
     needsAttention.value = false;
   }
@@ -345,6 +363,7 @@ class Session {
     _processExited = true;
     if (!_exited.isCompleted) _exited.complete(code);
     if (_disposed) return;
+    _work.stop();
     programStatus.value = null;
     terminal.write('the process exited with exit code $code');
   }

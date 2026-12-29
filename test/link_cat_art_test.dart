@@ -38,8 +38,8 @@ void main() {
     expect(sizes, expected);
   });
 
-  test('the cat stands on the floor in every pose but the air of a run', () {
-    const expected = {'run'};
+  test('the cat stands on the floor but in a run and a leap', () {
+    const expected = {'run', 'leap'};
 
     final aloft = {
       for (final MapEntry(key: name, value: art) in _drawings(

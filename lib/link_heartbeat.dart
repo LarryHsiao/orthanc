@@ -164,7 +164,7 @@ class Heartbeat implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     final trace = _traces[id];
     if (trace == null) return;
     trace

@@ -65,8 +65,9 @@ abstract interface class LinkDisplay {
   /// session that stays, and lets go of one that left.
   void sync(List<LinkMember> members);
 
-  /// Session [id] has just finished an answer.
-  void answer(String id);
+  /// Session [id] has just finished an answer it worked on for [took]. Most
+  /// displays show every answer alike.
+  void answer(String id, {Duration took = Duration.zero});
 
   /// Moves the picture on by [elapsed].
   void advance(Duration elapsed);

@@ -274,7 +274,7 @@ class WarpDrive implements LinkDisplay {
   void hover(String? id) => _hovered = id;
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     final engine = _engines[id];
     if (engine == null || engine.member.state == ProgramState.error) return;
     engine

@@ -10,15 +10,20 @@ enum CatPose {
   run,
   eat,
   sit,
-  sleep;
+  sleep,
+  crouch,
+  leap;
 
   /// Whether the cat is going somewhere, and so is drawn from the side it
   /// shows on the way.
-  bool get moves => this == walk || this == run;
+  bool get moves => this == walk || this == run || this == leap;
 }
 
 /// Which side of the cat shows as it goes across, down or up the floor.
 enum CatView { side, front, back }
+
+/// How the cat looks at things; it opens its eyes wide at a mouse.
+enum _Eyes { open, shut, wide }
 
 /// An oval of the cat's body: its middle, and how far it reaches sideways
 /// and up and down.
@@ -72,6 +77,10 @@ class CatArt {
         art._sit(beat);
       case CatPose.sleep:
         art._sleep(beat);
+      case CatPose.crouch:
+        art._crouch(beat);
+      case CatPose.leap:
+        art._leap();
     }
     art._outline();
     return PixelArt([for (final row in art._grid) row.join()], _inks[coat]!);
@@ -201,7 +210,7 @@ class CatArt {
     _thigh(hip);
     _leg(const Point(8, 16), const Point(8, 22));
     _leg(const Point(18, 16), const Point(18, 22));
-    _head(20, 12 + (beat % 4 > 1 ? 1 : 0), shut: true);
+    _head(20, 12 + (beat % 4 > 1 ? 1 : 0), eyes: _Eyes.shut);
   }
 
   void _sit(int beat) {
@@ -221,7 +230,7 @@ class CatArt {
     _patch(_dark, [(x: 8, y: 21.5, rx: 2.4, ry: 1.6)]);
     _thigh((x: 10.5, y: 19, rx: 4, ry: 4));
     _chestAndForelegs();
-    _head(10, 2, shut: beat == beats - 1);
+    _head(10, 2, eyes: beat == beats - 1 ? _Eyes.shut : _Eyes.open);
   }
 
   void _chestAndForelegs() {
@@ -255,8 +264,76 @@ class CatArt {
       (x: 15.5, y: 16.5, rx: 1.8, ry: 2),
     ]);
     _thigh((x: 9.5, y: 19.5, rx: 4.6, ry: 3.6));
-    _head(17, 13, shut: true);
+    _head(17, 13, eyes: _Eyes.shut);
     _tail(const [Point(5, 20), Point(9, 22), Point(17, 21)], ringed: false);
+  }
+
+  /// Low on the floor, its hips and the tip of its tail wagging.
+  void _crouch(int beat) {
+    final wag = beat % 2;
+    final hip = (x: 9 + wag * .6, y: 15.4 - wag * .6, rx: 4.8, ry: 5.0);
+    const chest = (x: 18.5, y: 18.2, rx: 4.6, ry: 4.2);
+    _tail([
+      const Point(5, 15),
+      const Point(1, 17),
+      Point(1.0 + wag, 11.0 - wag),
+    ]);
+    _fill(11, 21, 5, 2, 'd');
+    _fill(22, 21, 6, 1, 'd');
+    _fill(26, 21, 2, 1, 'v');
+    final top = _body([hip, (x: 13.5, y: 17, rx: 5, ry: 4), chest]);
+    _coatOver(top, hip, chest);
+    _thigh(hip);
+    _fill(6, 21, 5, 2, 'b');
+    _fill(8, _floor, 4, 1, 'w');
+    _fill(19, 21, 5, 2, 'b');
+    _fill(23, _floor, 4, 1, 'w');
+    _fill(23, 21, 3, 1, 'w');
+    _head(19, 11, eyes: _Eyes.wide);
+  }
+
+  /// Stretched out in the air, all four legs reaching.
+  void _leap() {
+    // Low enough that a leap never lifts the ears into the bar.
+    const headRow = 5;
+    final build = _builds[_view]!;
+    final lean = build.rise * 4;
+    final hip = _shift(build.hip, -1, 1 - lean / 4);
+    final chest = _shift(build.chest, 1, -1);
+    _tail([
+      Point(hip.x - 4, hip.y - 2),
+      Point(hip.x - 9, hip.y - 1),
+      Point(max(1, hip.x - 9), hip.y - 6),
+    ]);
+    _leapingLegs(hip, chest, lean, far: true);
+    final top = _body([
+      hip,
+      build.middle,
+      chest,
+      (x: build.neck.x + 1, y: max(build.neck.y, 11.5), rx: 3.4, ry: 3.4),
+    ]);
+    _coatOver(top, hip, chest);
+    _thigh(hip);
+    _leapingLegs(hip, chest, lean);
+    _head(build.head.x + 1, headRow, eyes: _Eyes.wide);
+  }
+
+  /// One hind leg stretched back from [hip] and one foreleg out from
+  /// [chest], for a body that leans [lean] towards the viewer or away.
+  void _leapingLegs(_Ball hip, _Ball chest, double lean, {bool far = false}) {
+    final back = lean == 0 ? 7 : 7 * .6;
+    final hind = Point(hip.x - back, min(20.0, hip.y + 5 - lean));
+    final fore = Point(chest.x + 9, chest.y + 4 + lean.abs());
+    _limb(
+      Point(hip.x - 1, hip.y + 2),
+      far ? hind + const Point(2.0, 1.0) : hind,
+      far: far,
+    );
+    _limb(
+      Point(chest.x + 1, chest.y + 2),
+      far ? fore + const Point(-1.0, 2.0) : fore,
+      far: far,
+    );
   }
 
   /// Draws the body and legs of a cat on its way, and answers where its
@@ -433,6 +510,24 @@ class CatArt {
     _fill(foot.x - 1, foot.y, far ? 3 : 4, 1, far ? 'v' : 'w');
   }
 
+  /// An outstretched leg from [from] to [to], its paw at the far end.
+  void _limb(Point<double> from, Point<double> to, {required bool far}) {
+    const steps = 12;
+    const pawStart = .75;
+    for (var n = 0; n <= steps; n++) {
+      final t = n / steps;
+      final at = from + (to - from) * t;
+      final (x, y) = (_round(at.x) - 1, _round(at.y));
+      final paw = t > pawStart;
+      if (far) {
+        _fill(x, y - 1, 3, 2, paw ? 'v' : 'D');
+        continue;
+      }
+      _fill(x, y - 1, 3, 2, paw ? 'w' : 'b');
+      _fill(x, y + 1, 3, 1, paw ? 'v' : 'd');
+    }
+  }
+
   /// A tail from the first of [bend] towards the second, ending at the
   /// third, with a dark tip and — when [ringed] — dark rings.
   void _tail(List<Point<double>> bend, {bool ringed = true}) {
@@ -491,6 +586,9 @@ class CatArt {
     6: 'sbnnbwbnnbs',
   };
 
+  /// Where each eye reaches further out when it is wide open.
+  static const _wideEyes = [Point(1, 4), Point(9, 4)];
+
   /// Where a calico's head is orange and where it is dark, row by row.
   static const _headPatches = [
     'ccccc...kkk',
@@ -502,14 +600,18 @@ class CatArt {
   ];
 
   /// The head, its left ear's corner at [x], [y].
-  void _head(int x, int y, {bool shut = false}) {
+  void _head(int x, int y, {_Eyes eyes = _Eyes.open}) {
     final away = _view == CatView.back;
     for (final (j, row) in (away ? _nape : _face).indexed) {
-      final drawn = shut && !away ? _shutRows[j] ?? row : row;
+      final drawn = eyes == _Eyes.shut && !away ? _shutRows[j] ?? row : row;
       for (var i = 0; i < drawn.length; i++) {
         if (drawn[i] == _clear) continue;
         _fill(x + i, y + j, 1, 1, _furAt(i, j, drawn[i]));
       }
+    }
+    if (eyes != _Eyes.wide || away) return;
+    for (final corner in _wideEyes) {
+      _fill(x + corner.x, y + corner.y, 1, 3, 'e');
     }
   }
 

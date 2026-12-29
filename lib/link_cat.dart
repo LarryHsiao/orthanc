@@ -10,13 +10,14 @@ import 'link_cat_floor.dart';
 import 'link_cat_life.dart';
 import 'link_cat_pixels.dart';
 import 'link_cat_room.dart';
+import 'link_cat_treats.dart';
 import 'link_display.dart';
 import 'program_status.dart';
 
 /// A cat's room: a wooden floor under a bar with a name and a line for
 /// each session, the line telling its state. The cat lives on the floor as
 /// [CatLife] has it, and each answer drops it a helping of kibble from its
-/// session's line.
+/// session's line — or, after long work, a mouse.
 class CatHome implements LinkDisplay {
   CatHome({required CatCoat coat, Random? random})
     : _coat = coat,
@@ -52,10 +53,25 @@ class CatHome implements LinkDisplay {
   /// How close together the pieces are while they fall.
   static const _fallingSpread = .35;
 
-  /// Kibble falls from this far below the line, so it covers no name.
+  /// An answer that took this much work drops a mouse.
+  static const _mouseWork = Duration(minutes: 10);
+
+  /// A treat falls from this far below the line, so it covers no name.
   static const _fallRoom = 14.0;
   static const _fallingShadow = 6.0;
-  static const _leastCrumb = 2.0;
+  static const _leastTreat = 2.0;
+
+  static const _mouseShadow = 5.0;
+  static const _mouseStepsASecond = 14;
+
+  /// The stars over a caught mouse go round in an oval of this reach, so
+  /// far above its feet in its own pixels.
+  static const _stars = 3;
+  static const _starOrbit = Size(16, 5);
+  static const _starsAbove = 5.0;
+  static const _starsClear = 6.0;
+  static const _starPace = 5.0;
+  static const _star = Color(0xFFFFE27A);
 
   static const _dust = Color(0xFFD6C4B0);
   static const _dustSpecks = 6;
@@ -88,6 +104,9 @@ class CatHome implements LinkDisplay {
   static const _aloftShadow = 9.0;
   static const _lastGrounded = 4;
 
+  /// How much of the shadow goes for each pixel of a leap.
+  static const _shadowLift = .07;
+
   final CatCoat _coat;
   final CatLife _life;
 
@@ -95,6 +114,8 @@ class CatHome implements LinkDisplay {
   final _drawings = <(CatPose, int, CatView), Image>{};
   late final Image _heart = _heartArt.bake();
   late final Image _snore = _snoreArt.bake();
+
+  late final List<Image> _mice = [for (final art in _mouseArt) art.bake()];
 
   final _bar = CatBar();
   late final Image _lamp = catLampArt.bake();
@@ -114,12 +135,14 @@ class CatHome implements LinkDisplay {
   }
 
   @override
-  void answer(String id) {
+  void answer(String id, {Duration took = Duration.zero}) {
     final index = _bar.indexOf(id);
-    if (index >= 0) _life.drop((index + .5) / _bar.count);
+    if (index < 0) return;
+    final along = (index + .5) / _bar.count;
+    took >= _mouseWork ? _life.dropMouse(along) : _life.drop(along);
   }
 
-  /// Which helping lands where, and where the cat is, for tests.
+  /// Which treat is where, and where the cat is, for tests.
   @visibleForTesting
   CatLife get life => _life;
 
@@ -173,8 +196,8 @@ class CatHome implements LinkDisplay {
       (plant.dy, () => _paintFurniture(canvas, room, _plant, plant)),
       (lamp.dy, () => _paintFurniture(canvas, room, _lamp, lamp)),
       (room.at(_life.spot).dy, () => _paintCat(canvas, room)),
-      for (final helping in _life.kibble)
-        (room.at(helping.spot).dy, () => _paintKibble(canvas, room, helping)),
+      for (final treat in _life.treats)
+        (room.at(treat.spot).dy, () => _paintTreat(canvas, room, treat)),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, paint) in standing) {
       paint();
@@ -187,7 +210,9 @@ class CatHome implements LinkDisplay {
     final ahead = _life.facesRight ? 1 : -1;
     final behind = _life.pose == CatPose.sit ? _sitsBack * scale * ahead : 0;
     final aloft = _life.pose == CatPose.run && _life.beat > _lastGrounded;
-    final reach = (aloft ? _aloftShadow : _catShadow) * scale;
+    final lift = _life.lift;
+    final reach =
+        (aloft ? _aloftShadow : _catShadow) * scale * (1 - lift * _shadowLift);
     _paintShadow(canvas, at.translate(-1.0 * behind, 0), reach);
     final key = (_life.pose, _life.beat, _life.view);
     final drawing = _drawings.putIfAbsent(
@@ -197,7 +222,7 @@ class CatHome implements LinkDisplay {
     standPixels(
       canvas,
       drawing,
-      at.translate(0, scale),
+      at.translate(0, (1 - lift) * scale),
       scale,
       mirrored: !_life.facesRight,
     );
@@ -219,30 +244,62 @@ class CatHome implements LinkDisplay {
     );
   }
 
-  void _paintKibble(Canvas canvas, CatRoom room, Kibble helping) {
-    final land = room.at(helping.spot);
-    final scale = max(room.scale - 1, _leastCrumb);
-    final Offset(dx: x, dy: y) = _fallingAt(land, helping, room.size.width);
-    if (!helping.landed) {
-      final reach = _fallingShadow * scale * helping.fallen;
-      _paintShadow(canvas, Offset(x, land.dy), reach);
+  void _paintTreat(Canvas canvas, CatRoom room, Treat treat) {
+    final land = room.at(treat.spot);
+    final scale = max(room.scale - 1, _leastTreat);
+    final at = _fallingAt(land, treat, room.size.width);
+    if (!treat.landed) {
+      final reach = _fallingShadow * scale * treat.fallen;
+      _paintShadow(canvas, Offset(at.dx, land.dy), reach);
     }
+    switch (treat) {
+      case Kibble():
+        _paintKibble(canvas, treat, at, scale);
+      case Mouse():
+        _paintMouse(canvas, treat, at, scale);
+    }
+  }
+
+  void _paintMouse(Canvas canvas, Mouse mouse, Offset at, double scale) {
+    if (mouse.landed) _paintShadow(canvas, at, _mouseShadow * scale);
+    final beat = mouse.running ? (_clock * _mouseStepsASecond).floor() : 0;
+    final drawing = _mice[beat % _mice.length];
+    standPixels(canvas, drawing, at, scale, mirrored: !mouse.facesRight);
+    if (!mouse.caught) return;
+    _paintStars(canvas, at.translate(0, -_starsAbove * scale - _starsClear));
+  }
+
+  void _paintStars(Canvas canvas, Offset middle) {
+    final paint = Paint()..color = _star;
+    for (var k = 0; k < _stars; k++) {
+      final angle = _clock * _starPace + k * 2 * pi / _stars;
+      final at = Offset(
+        (middle.dx + cos(angle) * _starOrbit.width).roundToDouble(),
+        (middle.dy + sin(angle) * _starOrbit.height).roundToDouble(),
+      );
+      canvas
+        ..drawRect(Rect.fromCenter(center: at, width: 6, height: 2), paint)
+        ..drawRect(Rect.fromCenter(center: at, width: 2, height: 6), paint);
+    }
+  }
+
+  void _paintKibble(Canvas canvas, Kibble helping, Offset at, double scale) {
     final spread = helping.landed ? scale : scale * _fallingSpread;
     final pieces = (_crumbs.length * helping.left).ceil();
     for (final crumb in _crumbs.take(pieces)) {
       _paintCrumb(
         canvas,
-        Offset(x + crumb.dx * spread, y + crumb.dy * spread * _crumbFlat),
+        at.translate(crumb.dx * spread, crumb.dy * spread * _crumbFlat),
         scale,
       );
     }
   }
 
-  /// Where [helping] is on its way to [land], gathering speed as it falls.
-  Offset _fallingAt(Offset land, Kibble helping, double width) {
-    final fallen = helping.fallen;
+  /// Where [treat] is on its way to [land], gathering speed as it falls.
+  Offset _fallingAt(Offset land, Treat treat, double width) {
+    final fallen = treat.fallen;
     final from = Offset(
-      _bar.along(helping.from, width),
+      _bar.along(treat.from, width),
       min(CatRoom.barHeight + _fallRoom, land.dy),
     );
     return Offset(
@@ -271,7 +328,7 @@ class CatHome implements LinkDisplay {
       );
   }
 
-  /// The dust kibble raises as it lands, and the heart over an empty place.
+  /// The dust a treat or a leap raises, and the heart over an empty place.
   void _paintMoments(Canvas canvas, CatRoom room) {
     for (final puff in _life.dust) {
       final at = room.at(puff.spot);
@@ -341,6 +398,7 @@ class CatHome implements LinkDisplay {
       _plant,
       _heart,
       _snore,
+      ..._mice,
       ..._drawings.values,
       ?_floor,
     ]) {
@@ -354,6 +412,36 @@ const _heartArt = PixelArt(
   ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],
   {'r': Color(0xFFFF7D95)},
 );
+
+const _mouseInks = {
+  'o': Color(0xFF5B6070),
+  'g': Color(0xFFC3C8D4),
+  'w': Color(0xFFF1F3F7),
+  'e': Color(0xFF1C222C),
+  'p': Color(0xFFF2A0A0),
+};
+
+/// A mouse facing right, its legs and tail one way and the other.
+const _mouseArt = [
+  PixelArt([
+    '..........oo..',
+    '.....ooooogpo.',
+    'o...oggggggggo',
+    '.o.oggggggeggg',
+    '..oogggggggggp',
+    '...ogwwwwwwgo.',
+    '....oo...oo...',
+  ], _mouseInks),
+  PixelArt([
+    '..........oo..',
+    '.....ooooogpo.',
+    '.o..oggggggggo',
+    'o..oggggggeggo',
+    '.ooogggggggggp',
+    '...ogwwwwwwgo.',
+    '...oo.....oo..',
+  ], _mouseInks),
+];
 
 const _snoreArt = PixelArt(
   ['zzzz', '..z.', '.z..', 'zzzz'],

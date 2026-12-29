@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/link_cat_art.dart';
 import 'package:orthanc/link_cat_life.dart';
 import 'package:orthanc/link_cat_room.dart';
+import 'package:orthanc/link_cat_treats.dart';
 
 const _frame = 1 / 60;
 final _room = CatRoom(const Size(1060, 200));
@@ -29,6 +30,10 @@ double? _until(CatLife life, bool Function() done, {double limit = 60}) {
     life.advance(_frame, _room);
   }
   return null;
+}
+
+extension on CatLife {
+  Mouse get mouse => treats.whereType<Mouse>().single;
 }
 
 void main() {
@@ -69,16 +74,16 @@ void main() {
     );
 
     expect(seen, expected);
-    expect(life.kibble, isEmpty);
+    expect(life.treats, isEmpty);
   });
 
   test('a helping is still in the air at first, then lands with dust', () {
     const expected = (air: false, landed: true, dust: 1);
     final life = CatLife(Random(1))..drop(.5);
-    final helping = life.kibble.single;
+    final helping = life.treats.single;
     final inAir = helping.landed;
 
-    _live(life, Kibble.fall + _frame);
+    _live(life, Treat.fall + _frame);
 
     expect((
       air: inAir,
@@ -92,8 +97,8 @@ void main() {
     for (var k = 0; k < 4; k++) {
       life.drop(k / 4);
     }
-    final expected = [...life.kibble];
-    final eaten = <Kibble>[];
+    final expected = [...life.treats];
+    final eaten = <Treat>[];
 
     _live(
       life,
@@ -101,7 +106,7 @@ void main() {
       each: () => eaten.addAll(
         expected.where(
           (helping) =>
-              !life.kibble.contains(helping) && !eaten.contains(helping),
+              !life.treats.contains(helping) && !eaten.contains(helping),
         ),
       ),
     );
@@ -114,7 +119,7 @@ void main() {
     final slow = <int>[];
     for (var seed = 0; seed < 100; seed++) {
       final life = CatLife(Random(seed))..drop(.5);
-      if (_until(life, () => life.kibble.isEmpty, limit: 15) == null) {
+      if (_until(life, () => life.treats.isEmpty, limit: 15) == null) {
         slow.add(seed);
       }
     }
@@ -128,7 +133,7 @@ void main() {
     for (var seed = 0; seed < 50; seed++) {
       final life = CatLife(Random(seed))..drop(.5);
       _until(life, () => life.pose == CatPose.eat);
-      final ahead = life.kibble.single.spot.dx >= life.spot.dx;
+      final ahead = life.treats.single.spot.dx >= life.spot.dx;
       if (ahead != life.facesRight) backwards.add(seed);
     }
 
@@ -140,7 +145,7 @@ void main() {
     final wider = CatRoom(const Size(1900, 200));
     final life = CatLife(Random(4))..drop(.5);
     _until(life, () => life.pose == CatPose.eat);
-    final food = life.kibble.single;
+    final food = life.treats.single;
 
     _live(life, .2, room: wider);
     while (life.pose != CatPose.eat) {
@@ -149,6 +154,166 @@ void main() {
 
     final apart = (wider.at(food.spot) - wider.at(life.spot)).dx.abs();
     expect(apart / wider.scale, closeTo(expected, .7));
+  });
+
+  test('a mouse on the floor runs about by itself', () {
+    const expected = true;
+    final life = CatLife(Random(1))..dropMouse(.5);
+    final mouse = life.mouse;
+    _live(life, Treat.fall + _frame);
+    final landed = mouse.spot;
+
+    _live(life, 1);
+
+    expect(mouse.spot != landed, expected);
+  });
+
+  test('the cat watches a mouse, runs, leaps and holds it', () {
+    const expected = [
+      CatPose.crouch,
+      CatPose.run,
+      CatPose.leap,
+      CatPose.crouch,
+    ];
+    final life = CatLife(Random(4))..dropMouse(.5);
+    final mouse = life.mouse;
+    final seen = <CatPose>[];
+
+    while (life.treats.isNotEmpty) {
+      life.advance(_frame, _room);
+      if (!mouse.landed || life.pose == CatPose.sit) continue;
+      if (seen.lastOrNull != life.pose) seen.add(life.pose);
+    }
+
+    expect(seen.take(3), expected.take(3));
+    expect(seen.last, expected.last);
+    expect(life.hearts.length, 1);
+  });
+
+  test('the cat goes after a mouse again when it misses', () {
+    const expected = true;
+    final life = CatLife(Random(4))..dropMouse(.5);
+    final mouse = life.mouse;
+    var leaps = 0;
+
+    var before = life.pose;
+    while (!mouse.caught) {
+      life.advance(_frame, _room);
+      if (life.pose == CatPose.leap && before != CatPose.leap) leaps++;
+      before = life.pose;
+    }
+
+    expect(leaps > 1, expected);
+  });
+
+  test('a mouse is caught within ten seconds in a pane of any size', () {
+    const expected = <String>[];
+    const limit = 10.0;
+    final slow = <String>[];
+    for (final size in const [
+      Size(1, 1),
+      Size(100, 60),
+      Size(320, 120),
+      Size(1900, 120),
+      Size(1900, 300),
+      Size(3400, 120),
+    ]) {
+      final room = CatRoom(size);
+      for (var seed = 0; seed < 50; seed++) {
+        final life = CatLife(Random(seed))
+          ..spot = const Offset(0, .5)
+          ..dropMouse(.5);
+        // The far end of the pane, for the longest chase there is.
+        final mouse = life.mouse..spot = const Offset(1, .5);
+        _live(life, Treat.fall + limit, room: room);
+        if (!mouse.caught) slow.add('$size $seed');
+      }
+    }
+
+    expect(slow, expected);
+  });
+
+  test('a mouse keeps to the floor and is held in front of the cat', () {
+    const expected = <int>[];
+    final strayed = <int>[];
+    for (var seed = 0; seed < 50; seed++) {
+      final life = CatLife(Random(seed))..dropMouse(.5);
+      final mouse = life.mouse;
+      while (life.treats.isNotEmpty) {
+        life.advance(_frame, _room);
+        final at = _room.at(mouse.spot);
+        final within =
+            at.dx >= 0 &&
+            at.dx <= _room.size.width &&
+            at.dy >= _room.farthest &&
+            at.dy <= _room.nearest;
+        final ahead = (at.dx > _room.at(life.spot).dx) == life.facesRight;
+        if (!within || mouse.caught && !ahead) strayed.add(seed);
+      }
+    }
+
+    expect(strayed, expected);
+  });
+
+  test('the cat never leaps tail first', () {
+    const expected = <int>[];
+    final backwards = <int>[];
+    for (var seed = 0; seed < 50; seed++) {
+      final life = CatLife(Random(seed))..dropMouse(.5);
+      while (life.treats.isNotEmpty) {
+        final before = _room.at(life.spot).dx;
+        life.advance(_frame, _room);
+        final gone = _room.at(life.spot).dx - before;
+        if (life.pose != CatPose.leap || gone.abs() < .01) continue;
+        if (gone > 0 != life.facesRight) backwards.add(seed);
+      }
+    }
+
+    expect(backwards, expected);
+  });
+
+  test('kibble and mice are had in the order they fell', () {
+    final life = CatLife(Random(3))
+      ..drop(.1)
+      ..dropMouse(.5)
+      ..drop(.9);
+    final expected = [...life.treats];
+    final had = <Treat>[];
+
+    while (life.treats.isNotEmpty) {
+      life.advance(_frame, _room);
+      had.addAll(
+        expected.where((t) => !life.treats.contains(t) && !had.contains(t)),
+      );
+    }
+
+    expect(had, expected);
+  });
+
+  test('a pane resized during a hunt still ends in a catch', () {
+    const expected = true;
+    final life = CatLife(Random(4))..dropMouse(.5);
+    _until(life, () => life.pose == CatPose.leap);
+
+    _live(life, 15, room: CatRoom(const Size(320, 120)));
+
+    expect(life.treats.isEmpty, expected);
+  });
+
+  test('the cat is off the floor only in a leap', () {
+    const expected = {CatPose.leap};
+    final life = CatLife(Random(4))..dropMouse(.5);
+    final aloft = <CatPose>{};
+
+    _live(
+      life,
+      20,
+      each: () {
+        if (life.lift > .01) aloft.add(life.pose);
+      },
+    );
+
+    expect(aloft, expected);
   });
 
   test('a planted foot keeps step with the floor', () {
@@ -205,7 +370,7 @@ void main() {
           if (!across || !down) strayed.add(size);
         },
       );
-      if (life.kibble.isNotEmpty) strayed.add(size);
+      if (life.treats.isNotEmpty) strayed.add(size);
     }
 
     expect(strayed, expected);

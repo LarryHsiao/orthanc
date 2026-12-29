@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/link_cat.dart';
 import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_cat_room.dart';
+import 'package:orthanc/link_cat_treats.dart';
 import 'package:orthanc/link_display.dart';
 import 'package:orthanc/program_status.dart';
 import 'package:orthanc/settings.dart';
@@ -130,7 +131,17 @@ void main() {
       ..answer('a')
       ..answer('gone');
 
-    expect(cat.life.kibble.length, expected);
+    expect(cat.life.treats.length, expected);
+  });
+
+  test('ten minutes of work drop a mouse, and any less kibble', () {
+    const expected = [Kibble, Mouse, Mouse];
+    final cat = _home([_member('a')])
+      ..answer('a', took: const Duration(minutes: 9, seconds: 59))
+      ..answer('a', took: const Duration(minutes: 10))
+      ..answer('a', took: const Duration(hours: 2));
+
+    expect([for (final t in cat.life.treats) t.runtimeType], expected);
   });
 
   test('a session leaving keeps the kibble it dropped', () {
@@ -139,7 +150,7 @@ void main() {
       ..answer('a')
       ..sync([]);
 
-    expect(cat.life.kibble.length, expected);
+    expect(cat.life.treats.length, expected);
   });
 
   test('the cat is about while a session works or waits, and else rests', () {
@@ -153,27 +164,30 @@ void main() {
     expect(astir, expected);
   });
 
-  test('neither the cat nor its kibble ever covers a name or a line', () async {
-    const expected = <double>[];
-    final covered = <double>[];
-    for (final height in [120.0, 160.0, 200.0, 300.0]) {
-      final size = Size(800, height);
-      final cat = _home([_member('a', ProgramState.done)]);
-      final before = _barOf(await _painted(cat, size: size));
-      for (var k = 0; k < 6; k++) {
-        cat.answer('a');
-      }
-      for (var second = 0; second < 40; second++) {
-        for (var frame = 0; frame < 30; frame++) {
-          cat.advance(const Duration(milliseconds: 33));
+  test(
+    'neither the cat nor what it is after ever covers a name or a line',
+    () async {
+      const expected = <double>[];
+      final covered = <double>[];
+      for (final height in [120.0, 160.0, 200.0, 300.0]) {
+        final size = Size(800, height);
+        final cat = _home([_member('a', ProgramState.done)]);
+        final before = _barOf(await _painted(cat, size: size));
+        for (var k = 0; k < 6; k++) {
+          cat.answer('a', took: Duration(minutes: k * 4));
         }
-        final bar = _barOf(await _painted(cat, size: size));
-        if (!listEquals(bar, before)) covered.add(height);
+        for (var shot = 0; shot < 200; shot++) {
+          for (var frame = 0; frame < 6; frame++) {
+            cat.advance(const Duration(milliseconds: 33));
+          }
+          final bar = _barOf(await _painted(cat, size: size));
+          if (!listEquals(bar, before)) covered.add(height);
+        }
       }
-    }
 
-    expect(covered, expected);
-  });
+      expect(covered, expected);
+    },
+  );
 
   test('a pointer on a shortened name shows all of it', () async {
     // The test font is as wide as it is tall, 11 pixels a letter.

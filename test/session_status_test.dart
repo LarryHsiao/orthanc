@@ -197,4 +197,85 @@ void main() {
 
     expect(session.answers.value, expected);
   });
+
+  /// How long the last answer took when the program reports each state in
+  /// turn, spending the minutes beside it there.
+  Duration answerTime(List<(String, int)> states) => fakeAsync((async) {
+    final session = _session();
+    for (final (state, minutes) in states) {
+      session.terminal.write(_osc('state=$state'));
+      async.elapse(Duration(minutes: minutes));
+    }
+    return session.answerTime;
+  });
+
+  test('times an answer from the start of its work to its end', () {
+    const expected = Duration(minutes: 12);
+
+    expect(answerTime([('idle', 5), ('working', 12), ('done', 30)]), expected);
+  });
+
+  test('leaves the time spent blocked out of an answer', () {
+    const expected = Duration(minutes: 7);
+
+    final actual = answerTime([
+      ('working', 3),
+      ('blocked', 60),
+      ('working', 4),
+      ('done', 0),
+    ]);
+
+    expect(actual, expected);
+  });
+
+  test('keeps timing through repeated reports of work', () {
+    const expected = Duration(minutes: 7);
+
+    expect(answerTime([('working', 3), ('working', 4), ('done', 0)]), expected);
+  });
+
+  for (final end in ['done', 'error', 'idle', 'clear']) {
+    test('times work after $end afresh', () {
+      const expected = Duration(minutes: 2);
+
+      final actual = answerTime([
+        ('working', 9),
+        (end, 1),
+        ('working', 2),
+        ('done', 0),
+      ]);
+
+      expect(actual, expected);
+    });
+  }
+
+  test('stops timing when the program is killed', () {
+    fakeAsync((async) {
+      const expected = Duration(minutes: 9);
+      final session = _session();
+      session.terminal.write(_osc('state=working'));
+      async.elapse(expected);
+      session.terminal.write(_prompt);
+
+      async.elapse(const Duration(minutes: 5));
+
+      expect(session.answerTime, expected);
+    });
+  });
+
+  test('times work afresh after the program was killed', () {
+    fakeAsync((async) {
+      const expected = Duration(minutes: 2);
+      final session = _session();
+      session.terminal.write(_osc('state=working'));
+      async.elapse(const Duration(minutes: 9));
+      session.terminal.write(_prompt);
+      session.terminal.write(_osc('state=working'));
+      async.elapse(expected);
+
+      session.terminal.write(_osc('state=done'));
+
+      expect(session.answerTime, expected);
+    });
+  });
 }
