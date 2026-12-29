@@ -18,3 +18,4 @@
 # arrives rather than leaving it to the heuristic alone.
 *.png binary
 *.ico binary
+*.gif binary
