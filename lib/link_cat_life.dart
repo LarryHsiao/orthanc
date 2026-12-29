@@ -55,15 +55,13 @@ class _Leap {
 }
 
 /// The cat's day: it naps on the rug while every session rests, strolls
-/// about while one is working or waits on its reader, and runs to eat the
-/// kibble or hunt down the mouse that lands, the first dropped first.
+/// about while one is working or waits on its reader, and runs to eat, bat
+/// or hunt down whatever treat lands, the first dropped first.
 class CatLife {
   CatLife(this._random);
 
-  /// Seconds a whole helping takes to eat.
-  static const _mealTime = 2.2;
-
-  /// How long the cat waits before looking again whether a treat has landed.
+  /// How long the cat waits before looking again whether a treat has landed,
+  /// or yarn slowed down.
   static const _waitTime = .15;
   static const _restTime = 2.0;
   static const _restSpread = 3.0;
@@ -75,8 +73,11 @@ class CatLife {
   /// The cat hunts fast enough to cross any pane in this many seconds.
   static const _crossTime = 8.0;
 
-  /// The cat eats standing this many of its pixels from the kibble.
+  /// The cat eats standing this many of its pixels from the food, and bats
+  /// at yarn from so far, for so long before each pat lands.
   static const _mouthReach = 8.5;
+  static const _batReach = 10.0;
+  static const _batTime = .55;
 
   /// It lies this long watching a mouse before it gives chase, holds it
   /// this long once caught, and takes this long to rise from a miss.
@@ -157,12 +158,20 @@ class CatLife {
 
   static double _beatsASecond(CatPose pose) => switch (pose) {
     CatPose.eat || CatPose.crouch => 10,
+    CatPose.bat => 8,
     _ => 3,
   };
 
   /// Drops a helping of kibble from [along] the pane, 0 to 1, to somewhere
   /// on the floor.
   void drop(double along) => treats.add(Kibble(from: along, spot: _anywhere));
+
+  /// Drops a fish from [along] the pane, 0 to 1, to somewhere on the floor.
+  void dropFish(double along) => treats.add(Fish(from: along, spot: _anywhere));
+
+  /// Drops a ball of yarn from [along] the pane, 0 to 1, to somewhere on
+  /// the floor.
+  void dropYarn(double along) => treats.add(Yarn(from: along, spot: _anywhere));
 
   /// Drops a mouse from [along] the pane, 0 to 1, to somewhere on the floor.
   void dropMouse(double along) =>
@@ -185,13 +194,20 @@ class CatLife {
     _live(step, room);
   }
 
-  /// Has [treat] fall, or run about if it is a mouse on the floor.
+  /// Has [treat] fall, or go about if it is on the floor and can.
   void _stir(Treat treat, double step, CatRoom room) {
     if (!treat.landed) {
       treat.drop(step);
       if (treat.landed) dust.add(CatMoment(treat.spot, dustLife));
-    } else if (treat is Mouse) {
-      treat.scurry(step, room.at(spot), room, _random);
+      return;
+    }
+    switch (treat) {
+      case Mouse():
+        treat.scurry(step, room.at(spot), room, _random);
+      case Yarn():
+        treat.roll(step, room);
+      case Food():
+        break;
     }
   }
 
@@ -207,9 +223,14 @@ class CatLife {
     if (!_reach(errand, step, room)) return;
     pose = errand.pose;
     errand.time -= step;
-    if (errand.treat case final Kibble helping) {
-      _face(room.at(helping.spot), room);
-      helping.left = max(errand.time / _mealTime, 0);
+    if (errand.treat case final treat?) _face(room.at(treat.spot), room);
+    switch (errand.treat) {
+      case final Food food:
+        food.left = max(errand.time / food.mealTime, 0);
+      case final Yarn yarn:
+        yarn.stop();
+      case Mouse() || null:
+        break;
     }
     if (errand.time <= 0) _finish(errand);
   }
@@ -223,13 +244,14 @@ class CatLife {
     switch (want) {
       case _Want.treat:
         return switch (treats.where((treat) => treat.landed).firstOrNull) {
-          null => _Errand(want, CatPose.sit, _waitTime),
+          null || Yarn(rolling: true) => _Errand(want, CatPose.sit, _waitTime),
           final Mouse mouse => _Hunt(mouse, _holdTime),
-          final Kibble helping => _Errand(
+          final Yarn yarn => _Errand(want, CatPose.bat, _batTime, treat: yarn),
+          final Food food => _Errand(
             want,
             CatPose.eat,
-            _mealTime,
-            treat: helping,
+            food.mealTime,
+            treat: food,
           ),
         };
       case _Want.roam:
@@ -247,6 +269,10 @@ class CatLife {
   void _finish(_Errand errand) {
     _errand = null;
     if (errand.treat case final had?) {
+      if (had is Yarn) {
+        had.pat(toRight: facesRight, random: _random);
+        if (!had.done) return;
+      }
       treats.remove(had);
       hearts.add(CatMoment(had.spot, heartLife));
     }
@@ -323,7 +349,8 @@ class CatLife {
   /// it stays where it is.
   Offset? _goal(_Errand errand, CatRoom room) {
     if (errand.treat case final treat?) {
-      return _beside(room.at(treat.spot), room, _mouthReach);
+      final reach = treat is Yarn ? _batReach : _mouthReach;
+      return _beside(room.at(treat.spot), room, reach);
     }
     if (errand.spot case final spot?) {
       final at = room.at(spot);
@@ -340,7 +367,10 @@ class CatLife {
     final near = treat.dx + side;
     final far = treat.dx - side;
     final crowded = room.clear(near) != near && room.clear(far) == far;
-    return Offset(room.clear(crowded ? far : near), treat.dy - 1);
+    return Offset(
+      room.clear(crowded ? far : near),
+      max(treat.dy - 1, room.farthest),
+    );
   }
 
   /// Takes one step on [errand]; true once the cat is where it leads.

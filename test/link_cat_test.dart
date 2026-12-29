@@ -134,15 +134,64 @@ void main() {
     expect(cat.life.treats.length, expected);
   });
 
-  test('ten minutes of work drop a mouse, and any less kibble', () {
-    const expected = [Kibble, Mouse, Mouse];
-    final cat = _home([_member('a')])
-      ..answer('a', took: const Duration(minutes: 9, seconds: 59))
-      ..answer('a', took: const Duration(minutes: 10))
-      ..answer('a', took: const Duration(hours: 2));
+  for (final (took, expected) in const [
+    (Duration.zero, {Kibble}),
+    (Duration(minutes: 1, seconds: 59), {Kibble}),
+    (Duration(minutes: 2), {Fish, Yarn}),
+    (Duration(minutes: 9, seconds: 59), {Fish, Yarn}),
+    (Duration(minutes: 10), {Mouse}),
+    (Duration(hours: 2), {Mouse}),
+  ]) {
+    test('$took of work drops $expected', () {
+      final cat = _home([_member('a')]);
 
-    expect([for (final t in cat.life.treats) t.runtimeType], expected);
+      for (var k = 0; k < 40; k++) {
+        cat.answer('a', took: took);
+      }
+
+      expect({for (final t in cat.life.treats) t.runtimeType}, expected);
+    });
+  }
+
+  test('a fish is as likely as a ball of yarn', () {
+    const answers = 2000;
+    const expected = answers / 2;
+    final cat = _home([_member('a')]);
+
+    for (var k = 0; k < answers; k++) {
+      cat.answer('a', took: const Duration(minutes: 5));
+    }
+
+    final fish = cat.life.treats.whereType<Fish>().length;
+    expect(fish, closeTo(expected, answers / 20));
   });
+
+  for (final facesRight in [true, false]) {
+    test('the cat facing ${facesRight ? 'right' : 'left'} eats a fish from '
+        'its far end', () async {
+      const expected = true;
+      const scales = [0x8F, 0xBF, 0xDB];
+      final fish = Fish(from: .5, spot: const Offset(.5, .5))
+        ..drop(Treat.fall)
+        ..left = .4;
+      final cat = _home([_member('a')]);
+      cat.life
+        ..spot = Offset.zero
+        ..facesRight = facesRight
+        ..treats.add(fish);
+
+      final picture = await _painted(cat);
+
+      final middle = CatRoom(_size).at(fish.spot).dx;
+      final columns = [
+        for (var at = 0; at < picture.length; at += 4)
+          if (listEquals(picture.sublist(at, at + 3), scales))
+            at ~/ 4 % _size.width.toInt(),
+      ];
+      expect(columns, isNotEmpty);
+      expect(columns.every((x) => x < middle == facesRight), expected);
+    });
+  }
 
   test('a session leaving keeps the kibble it dropped', () {
     const expected = 1;
@@ -174,7 +223,7 @@ void main() {
         final cat = _home([_member('a', ProgramState.done)]);
         final before = _barOf(await _painted(cat, size: size));
         for (var k = 0; k < 6; k++) {
-          cat.answer('a', took: Duration(minutes: k * 4));
+          cat.answer('a', took: Duration(minutes: k * 2));
         }
         for (var shot = 0; shot < 200; shot++) {
           for (var frame = 0; frame < 6; frame++) {

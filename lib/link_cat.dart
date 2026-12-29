@@ -17,11 +17,12 @@ import 'program_status.dart';
 /// A cat's room: a wooden floor under a bar with a name and a line for
 /// each session, the line telling its state. The cat lives on the floor as
 /// [CatLife] has it, and each answer drops it a helping of kibble from its
-/// session's line — or, after long work, a mouse.
+/// session's line — or, the longer it worked, a fish or yarn, or a mouse.
 class CatHome implements LinkDisplay {
   CatHome({required CatCoat coat, Random? random})
-    : _coat = coat,
-      _life = CatLife(random ?? Random());
+    : this._(coat, random ?? Random());
+
+  CatHome._(this._coat, this._random) : _life = CatLife(_random);
 
   /// Under this height the lamp and the plant are drawn smaller.
   static const _lowRoom = 150.0;
@@ -53,7 +54,9 @@ class CatHome implements LinkDisplay {
   /// How close together the pieces are while they fall.
   static const _fallingSpread = .35;
 
-  /// An answer that took this much work drops a mouse.
+  /// An answer that took [_fishWork] drops a fish or a ball of yarn, and one
+  /// that took [_mouseWork] a mouse.
+  static const _fishWork = Duration(minutes: 2);
   static const _mouseWork = Duration(minutes: 10);
 
   /// A treat falls from this far below the line, so it covers no name.
@@ -61,7 +64,8 @@ class CatHome implements LinkDisplay {
   static const _fallingShadow = 6.0;
   static const _leastTreat = 2.0;
 
-  static const _mouseShadow = 5.0;
+  /// The shadow of a treat on the floor that is more than crumbs.
+  static const _treatShadow = 5.0;
   static const _mouseStepsASecond = 14;
 
   /// The stars over a caught mouse go round in an oval of this reach, so
@@ -108,6 +112,7 @@ class CatHome implements LinkDisplay {
   static const _shadowLift = .07;
 
   final CatCoat _coat;
+  final Random _random;
   final CatLife _life;
 
   /// The cat's drawings, each baked the first time it is shown.
@@ -115,6 +120,12 @@ class CatHome implements LinkDisplay {
   late final Image _heart = _heartArt.bake();
   late final Image _snore = _snoreArt.bake();
 
+  late final Image _fish = _fishArt.bake();
+
+  /// The ball of yarn at each quarter of a turn.
+  late final List<Image> _yarn = [
+    for (var art = _yarnArt, k = 0; k < 4; art = _turned(art), k++) art.bake(),
+  ];
   late final List<Image> _mice = [for (final art in _mouseArt) art.bake()];
 
   final _bar = CatBar();
@@ -139,7 +150,9 @@ class CatHome implements LinkDisplay {
     final index = _bar.indexOf(id);
     if (index < 0) return;
     final along = (index + .5) / _bar.count;
-    took >= _mouseWork ? _life.dropMouse(along) : _life.drop(along);
+    if (took >= _mouseWork) return _life.dropMouse(along);
+    if (took < _fishWork) return _life.drop(along);
+    _random.nextBool() ? _life.dropFish(along) : _life.dropYarn(along);
   }
 
   /// Which treat is where, and where the cat is, for tests.
@@ -208,7 +221,8 @@ class CatHome implements LinkDisplay {
     final at = room.at(_life.spot);
     final scale = room.scale;
     final ahead = _life.facesRight ? 1 : -1;
-    final behind = _life.pose == CatPose.sit ? _sitsBack * scale * ahead : 0;
+    final sits = _life.pose == CatPose.sit || _life.pose == CatPose.bat;
+    final behind = sits ? _sitsBack * scale * ahead : 0;
     final aloft = _life.pose == CatPose.run && _life.beat > _lastGrounded;
     final lift = _life.lift;
     final reach =
@@ -247,21 +261,45 @@ class CatHome implements LinkDisplay {
   void _paintTreat(Canvas canvas, CatRoom room, Treat treat) {
     final land = room.at(treat.spot);
     final scale = max(room.scale - 1, _leastTreat);
-    final at = _fallingAt(land, treat, room.size.width);
+    final at = _fallingAt(land, treat, room);
     if (!treat.landed) {
       final reach = _fallingShadow * scale * treat.fallen;
       _paintShadow(canvas, Offset(at.dx, land.dy), reach);
+    } else if (treat is! Kibble) {
+      _paintShadow(canvas, at, _treatShadow * scale);
     }
     switch (treat) {
       case Kibble():
         _paintKibble(canvas, treat, at, scale);
+      case Fish():
+        _paintFish(canvas, treat, at, scale);
+      case Yarn():
+        final drawing = _yarn[treat.turns % _yarn.length];
+        standPixels(canvas, drawing, at, room.scale);
       case Mouse():
         _paintMouse(canvas, treat, at, scale);
     }
   }
 
+  /// What is left of [fish], which stays at the cat's mouth.
+  void _paintFish(Canvas canvas, Fish fish, Offset at, double scale) {
+    final Size(:width, :height) =
+        Size(_fish.width.toDouble(), _fish.height.toDouble()) * scale;
+    final eaten = width * (1 - fish.left);
+    final rest = Rect.fromLTWH(
+      at.dx.roundToDouble() - width / 2 + (_life.facesRight ? 0 : eaten),
+      at.dy.roundToDouble() - height,
+      width - eaten,
+      height,
+    );
+    canvas
+      ..save()
+      ..clipRect(rest);
+    standPixels(canvas, _fish, at, scale);
+    canvas.restore();
+  }
+
   void _paintMouse(Canvas canvas, Mouse mouse, Offset at, double scale) {
-    if (mouse.landed) _paintShadow(canvas, at, _mouseShadow * scale);
     final beat = mouse.running ? (_clock * _mouseStepsASecond).floor() : 0;
     final drawing = _mice[beat % _mice.length];
     standPixels(canvas, drawing, at, scale, mirrored: !mouse.facesRight);
@@ -296,11 +334,13 @@ class CatHome implements LinkDisplay {
   }
 
   /// Where [treat] is on its way to [land], gathering speed as it falls.
-  Offset _fallingAt(Offset land, Treat treat, double width) {
+  Offset _fallingAt(Offset land, Treat treat, CatRoom room) {
     final fallen = treat.fallen;
+    // Yarn is the only treat too tall for the usual room.
+    final clear = treat is Yarn ? _yarnArt.rows.length * room.scale : _fallRoom;
     final from = Offset(
-      _bar.along(treat.from, width),
-      min(CatRoom.barHeight + _fallRoom, land.dy),
+      _bar.along(treat.from, room.size.width),
+      min(CatRoom.barHeight + clear, land.dy),
     );
     return Offset(
       from.dx + (land.dx - from.dx) * fallen,
@@ -398,6 +438,8 @@ class CatHome implements LinkDisplay {
       _plant,
       _heart,
       _snore,
+      _fish,
+      ..._yarn,
       ..._mice,
       ..._drawings.values,
       ?_floor,
@@ -412,6 +454,35 @@ const _heartArt = PixelArt(
   ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],
   {'r': Color(0xFFFF7D95)},
 );
+
+const _fishArt = PixelArt(
+  [
+    '..dddd...d.',
+    '.dbbbbd.dbd',
+    'dbebbbbdbbd',
+    'dbbbbbbbbbd',
+    'dbbbbbbdbbd',
+    '.dwwwwd.dbd',
+    '..dddd...d.',
+  ],
+  {
+    'b': Color(0xFF8FBFDB),
+    'd': Color(0xFF3F6D8C),
+    'e': Color(0xFF1C222C),
+    'w': Color(0xFFE3F1F8),
+  },
+);
+
+const _yarnArt = PixelArt(
+  ['..rrr..', '.rrlrr.', 'rlrrlrr', 'rrlrrlr', 'rrrlrrr', '.rrrlr.', '..rrr..'],
+  {'r': Color(0xFFE0607E), 'l': Color(0xFFFFB3C4)},
+);
+
+/// [art], which is square, a quarter of a turn to the right.
+PixelArt _turned(PixelArt art) => PixelArt([
+  for (var x = 0; x < art.rows.length; x++)
+    art.rows.reversed.map((row) => row[x]).join(),
+], art.inks);
 
 const _mouseInks = {
   'o': Color(0xFF5B6070),

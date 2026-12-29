@@ -17,9 +17,10 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 - The status bar shows a quote where it has room, from `quote.json` in the
   status folder; hover to read all of it.
 - A Cat theme for the Link pane: a pixel cat lives on a wooden floor under
-  the sessions' names. Each finished answer drops it a helping of kibble, or a
-  mouse to hunt when the answer took ten minutes of work or more. Its coat is
-  drawn at random the first time and stays the same after that.
+  the sessions' names. Each finished answer drops it a helping of kibble; one
+  that took two minutes of work or more a fish or a ball of yarn, and one that
+  took ten a mouse to hunt. Its coat is drawn at random the first time and
+  stays the same after that.
 
 ## [1.23.1] - 2026-12-28
 

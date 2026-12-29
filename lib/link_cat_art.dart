@@ -12,7 +12,8 @@ enum CatPose {
   sit,
   sleep,
   crouch,
-  leap;
+  leap,
+  bat;
 
   /// Whether the cat is going somewhere, and so is drawn from the side it
   /// shows on the way.
@@ -22,7 +23,8 @@ enum CatPose {
 /// Which side of the cat shows as it goes across, down or up the floor.
 enum CatView { side, front, back }
 
-/// How the cat looks at things; it opens its eyes wide at a mouse.
+/// How the cat looks at things; it opens its eyes wide at what it hunts or
+/// plays with.
 enum _Eyes { open, shut, wide }
 
 /// An oval of the cat's body: its middle, and how far it reaches sideways
@@ -81,6 +83,8 @@ class CatArt {
         art._crouch(beat);
       case CatPose.leap:
         art._leap();
+      case CatPose.bat:
+        art._bat(beat);
     }
     art._outline();
     return PixelArt([for (final row in art._grid) row.join()], _inks[coat]!);
@@ -214,7 +218,25 @@ class CatArt {
   }
 
   void _sit(int beat) {
-    final flick = beat > 2 && beat < 6;
+    _sitting(flick: beat > 2 && beat < 6);
+    _head(10, 2, eyes: beat == beats - 1 ? _Eyes.shut : _Eyes.open);
+  }
+
+  /// Sitting, a paw going out at what is before it and down again.
+  void _bat(int beat) {
+    const paws = [
+      Point(21.0, 12.0),
+      Point(23.0, 13.0),
+      Point(23.0, 17.0),
+      Point(21.0, 16.0),
+    ];
+    _sitting(flick: beat < beats ~/ 2);
+    _head(10, 2, eyes: _Eyes.wide);
+    _limb(const Point(17, 15), paws[beat % paws.length], far: false);
+  }
+
+  /// All of a sitting cat but its head; a [flick] lifts the tip of its tail.
+  void _sitting({required bool flick}) {
     _tail([const Point(8, 20), const Point(1, 24), Point(2, flick ? 15 : 17)]);
     final top = _body([
       (x: 11, y: 18, rx: 5.2, ry: 5.2),
@@ -230,7 +252,6 @@ class CatArt {
     _patch(_dark, [(x: 8, y: 21.5, rx: 2.4, ry: 1.6)]);
     _thigh((x: 10.5, y: 19, rx: 4, ry: 4));
     _chestAndForelegs();
-    _head(10, 2, eyes: beat == beats - 1 ? _Eyes.shut : _Eyes.open);
   }
 
   void _chestAndForelegs() {
