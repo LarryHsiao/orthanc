@@ -22,6 +22,22 @@ void main() {
         }),
       );
 
+  test('passes the quote on', () async {
+    const expected = 'So it begins.';
+    File(p.join(directory.path, 'quote.json')).writeAsStringSync(
+      jsonEncode({
+        'text': expected,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      }),
+    );
+    final watch = StatusWatch(directory: directory);
+
+    await watch.start();
+
+    expect(watch.value.quote, expected);
+    watch.dispose();
+  });
+
   test('lists only the servers that answer', () async {
     const expected = ['Up'];
     writeServers({'Up': 1, 'Down': 2});

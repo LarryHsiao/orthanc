@@ -9,24 +9,29 @@ const statusServerGap = 12.0;
 /// The least a server's name is cut down to before it moves to the menu.
 const _narrowestServer = 60.0;
 
+/// The least room a quote is drawn in.
+const _narrowestQuote = 120.0;
+
 /// What of the status bar there is room for.
 class StatusFit {
   const StatusFit({
     required this.showsWeather,
     required this.showsGauges,
     required this.shownServers,
+    this.showsQuote = false,
   });
 
   final bool showsWeather;
   final bool showsGauges;
+  final bool showsQuote;
 
   /// How many servers are named in the bar; the rest are in its menu.
   final int shownServers;
 }
 
-/// Fits the bar into [width], giving up first the weather, then the gauges
-/// beside the quotas, then the servers from the last one on. The quotas'
-/// numbers always stay.
+/// Fits the bar into [width], giving up first the quote, then the weather, then
+/// the gauges beside the quotas, then the servers from the last one on. The
+/// quotas' numbers always stay.
 ///
 /// [quotas] is their width without [gauges], and [more] is that of the
 /// button that opens the menu.
@@ -40,8 +45,10 @@ StatusFit statusFit({
 }) {
   final spare = width - quotas - statusGroupGap;
   final named = _rowWidth(servers);
-  if (named + gauges + statusGroupGap + weather <= spare) {
+  final whole = named + gauges + statusGroupGap + weather;
+  if (whole <= spare) {
     return StatusFit(
+      showsQuote: spare - whole - statusGroupGap >= _narrowestQuote,
       showsWeather: true,
       showsGauges: true,
       shownServers: servers.length,
