@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'git_watch.dart';
 import 'handoff_endpoint.dart';
 import 'handoff_offer.dart';
 import 'layout_node.dart';
+import 'link_cat_coat.dart';
 import 'link_pane.dart';
 import 'link_theme.dart';
 import 'jira_link.dart';
@@ -303,9 +305,12 @@ class _WorkspaceViewState extends State<WorkspaceView> {
 
   /// Shows [theme] in the Link pane, and in every Link pane opened after.
   void _chooseLinkTheme(LinkTheme theme) {
-    final settings = widget.settings.value;
-    if (settings.linkTheme == theme) return;
-    widget.saveSettings(settings.withLink(theme: theme));
+    final changed = linkThemeChange(
+      widget.settings.value,
+      theme,
+      random: Random(),
+    );
+    if (changed != null) widget.saveSettings(changed);
   }
 
   /// Docks the Link pane along [edge], and opens it there from now on.
@@ -330,6 +335,9 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     onMove: _moveLinkPane,
     onClose: () => _close(linkPaneId),
     seed: seedOfThisRun,
+    // Choosing the theme gives the cat its coat; only a settings file edited
+    // by hand names the theme without one.
+    coat: settings.catCoat ?? CatCoat.orange,
   );
 
   /// Answers a pane offered by another window. Rejects outright — never

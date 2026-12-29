@@ -10,7 +10,8 @@ enum LinkTheme {
   warpDrive('Warp Drive'),
   powerGrid('Power Grid'),
   nightTrain('Night Train'),
-  nightRoad('Night Road');
+  nightRoad('Night Road'),
+  cat('Cat');
 
   const LinkTheme(this.label);
 

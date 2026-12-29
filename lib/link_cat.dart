@@ -1,0 +1,361 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+
+import 'link_cat_art.dart';
+import 'link_cat_bar.dart';
+import 'link_cat_coat.dart';
+import 'link_cat_floor.dart';
+import 'link_cat_life.dart';
+import 'link_cat_pixels.dart';
+import 'link_cat_room.dart';
+import 'link_display.dart';
+import 'program_status.dart';
+
+/// A cat's room: a wooden floor under a bar with a name and a line for
+/// each session, the line telling its state. The cat lives on the floor as
+/// [CatLife] has it, and each answer drops it a helping of kibble from its
+/// session's line.
+class CatHome implements LinkDisplay {
+  CatHome({required CatCoat coat, Random? random})
+    : _coat = coat,
+      _life = CatLife(random ?? Random());
+
+  /// Under this height the lamp and the plant are drawn smaller.
+  static const _lowRoom = 150.0;
+  static const _smallFurniture = 2.0;
+  static const _fullFurniture = 3.0;
+  static const _shadow = Color(0x59000000);
+
+  /// How tall a shadow is beside how wide.
+  static const _shadowFlat = .2;
+  static const _furnitureShadow = 5.0;
+
+  /// Where each piece of a spilt helping lies, in pixels from its middle.
+  static const _crumbs = [
+    Offset.zero,
+    Offset(-4, -1),
+    Offset(4, 1),
+    Offset(-2, 2),
+    Offset(3, -2),
+    Offset(-6, 1),
+    Offset(7, 0),
+    Offset(1, 3),
+  ];
+
+  /// How much closer the pieces lie down the floor than across it.
+  static const _crumbFlat = .6;
+  static const _crumbLit = Color(0xFFD39A52);
+  static const _crumbShade = Color(0xFF8A5A28);
+
+  /// How close together the pieces are while they fall.
+  static const _fallingSpread = .35;
+
+  /// Kibble falls from this far below the line, so it covers no name.
+  static const _fallRoom = 14.0;
+  static const _fallingShadow = 6.0;
+  static const _leastCrumb = 2.0;
+
+  static const _dust = Color(0xFFD6C4B0);
+  static const _dustSpecks = 6;
+  static const _dustReach = 22.0;
+  static const _dustAlpha = .7;
+  static const _speck = Size.square(4);
+  static const _dustRise = 7.0;
+  static const _heartRise = 18.0;
+  static const _heartScale = 3.0;
+
+  /// How far over the empty place a heart starts.
+  static const _heartStart = 15.0;
+  static const _snoreEvery = 2.5;
+  static const _snoreRise = 14.0;
+  static const _snoreScale = 2.0;
+
+  /// Where the first `z` is, ahead of the sleeping cat and above its feet,
+  /// in the cat's pixels.
+  static const _snoreAhead = 8.0;
+  static const _snoreAbove = 14.0;
+  static const _snoreDrift = 8.0;
+
+  /// How far the middle of a sitting cat is behind the middle of its
+  /// drawing, in the cat's pixels.
+  static const _sitsBack = 4.5;
+  static const _catShadow = 11.0;
+
+  /// The shadow while a run has the cat off the floor, from the beat after
+  /// [_lastGrounded] on.
+  static const _aloftShadow = 9.0;
+  static const _lastGrounded = 4;
+
+  final CatCoat _coat;
+  final CatLife _life;
+
+  /// The cat's drawings, each baked the first time it is shown.
+  final _drawings = <(CatPose, int, CatView), Image>{};
+  late final Image _heart = _heartArt.bake();
+  late final Image _snore = _snoreArt.bake();
+
+  final _bar = CatBar();
+  late final Image _lamp = catLampArt.bake();
+  late final Image _plant = catPlantArt.bake();
+  CatRoom? _room;
+  Image? _floor;
+  double _clock = 0;
+
+  @override
+  void sync(List<LinkMember> members) {
+    _bar.sync(members);
+    _life.astir = members.any(
+      (member) =>
+          member.state == ProgramState.working ||
+          member.state == ProgramState.blocked,
+    );
+  }
+
+  @override
+  void answer(String id) {
+    final index = _bar.indexOf(id);
+    if (index >= 0) _life.drop((index + .5) / _bar.count);
+  }
+
+  /// Which helping lands where, and where the cat is, for tests.
+  @visibleForTesting
+  CatLife get life => _life;
+
+  @override
+  void advance(Duration elapsed) {
+    final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    _clock += seconds;
+    // Until the first picture there is no floor to walk on.
+    if (_room case final room?) _life.advance(seconds, room);
+  }
+
+  /// The room for a pane of [size], laid out again only when that changes.
+  CatRoom _roomFor(Size size) {
+    if (_room case final kept? when kept.size == size) return kept;
+    _floor?.dispose();
+    _floor = null;
+    return _room = CatRoom(size);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size, LinkPalette palette) {
+    if (size.isEmpty) return;
+    final room = _roomFor(size);
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    _paintFloor(canvas, room);
+    _paintStanding(canvas, room);
+    _paintMoments(canvas, room);
+    _bar.paint(canvas, size.width, palette, _clock);
+    canvas.restore();
+  }
+
+  void _paintFloor(Canvas canvas, CatRoom room) {
+    if (room.size.height <= CatRoom.barHeight) return;
+    final floor = _floor ??= CatFloor(room).bake();
+    paintPixels(
+      canvas,
+      floor,
+      const Offset(0, CatRoom.barHeight) &
+          Size(floor.width * CatFloor.cell, floor.height * CatFloor.cell),
+    );
+  }
+
+  /// What stands on the floor, the farthest first, so the nearer covers
+  /// what is behind it.
+  void _paintStanding(Canvas canvas, CatRoom room) {
+    final plant = CatFloor.plantIn(room);
+    final lamp = CatFloor.lampIn(room);
+    final standing = [
+      (plant.dy, () => _paintFurniture(canvas, room, _plant, plant)),
+      (lamp.dy, () => _paintFurniture(canvas, room, _lamp, lamp)),
+      (room.at(_life.spot).dy, () => _paintCat(canvas, room)),
+      for (final helping in _life.kibble)
+        (room.at(helping.spot).dy, () => _paintKibble(canvas, room, helping)),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, paint) in standing) {
+      paint();
+    }
+  }
+
+  void _paintCat(Canvas canvas, CatRoom room) {
+    final at = room.at(_life.spot);
+    final scale = room.scale;
+    final ahead = _life.facesRight ? 1 : -1;
+    final behind = _life.pose == CatPose.sit ? _sitsBack * scale * ahead : 0;
+    final aloft = _life.pose == CatPose.run && _life.beat > _lastGrounded;
+    final reach = (aloft ? _aloftShadow : _catShadow) * scale;
+    _paintShadow(canvas, at.translate(-1.0 * behind, 0), reach);
+    final key = (_life.pose, _life.beat, _life.view);
+    final drawing = _drawings.putIfAbsent(
+      key,
+      () => CatArt.of(key.$1, key.$2, key.$3, _coat).bake(),
+    );
+    standPixels(
+      canvas,
+      drawing,
+      at.translate(0, scale),
+      scale,
+      mirrored: !_life.facesRight,
+    );
+    if (_life.pose == CatPose.sleep) _paintSnore(canvas, at, scale, ahead);
+  }
+
+  /// A `z` rising from the sleeping cat's head and fading.
+  void _paintSnore(Canvas canvas, Offset at, double scale, int ahead) {
+    final risen = _life.clock / _snoreEvery % 1;
+    standPixels(
+      canvas,
+      _snore,
+      at.translate(
+        ahead * (_snoreAhead * scale + risen * _snoreDrift),
+        -_snoreAbove * scale - risen * _snoreRise,
+      ),
+      _snoreScale,
+      opacity: 1 - risen,
+    );
+  }
+
+  void _paintKibble(Canvas canvas, CatRoom room, Kibble helping) {
+    final land = room.at(helping.spot);
+    final scale = max(room.scale - 1, _leastCrumb);
+    final Offset(dx: x, dy: y) = _fallingAt(land, helping, room.size.width);
+    if (!helping.landed) {
+      final reach = _fallingShadow * scale * helping.fallen;
+      _paintShadow(canvas, Offset(x, land.dy), reach);
+    }
+    final spread = helping.landed ? scale : scale * _fallingSpread;
+    final pieces = (_crumbs.length * helping.left).ceil();
+    for (final crumb in _crumbs.take(pieces)) {
+      _paintCrumb(
+        canvas,
+        Offset(x + crumb.dx * spread, y + crumb.dy * spread * _crumbFlat),
+        scale,
+      );
+    }
+  }
+
+  /// Where [helping] is on its way to [land], gathering speed as it falls.
+  Offset _fallingAt(Offset land, Kibble helping, double width) {
+    final fallen = helping.fallen;
+    final from = Offset(
+      _bar.along(helping.from, width),
+      min(CatRoom.barHeight + _fallRoom, land.dy),
+    );
+    return Offset(
+      from.dx + (land.dx - from.dx) * fallen,
+      from.dy + (land.dy - from.dy) * fallen * fallen,
+    );
+  }
+
+  static void _paintCrumb(Canvas canvas, Offset at, double scale) {
+    final piece = Rect.fromLTWH(
+      at.dx - scale,
+      at.dy - scale * 1.4,
+      scale * 1.8,
+      scale * 1.5,
+    );
+    canvas
+      ..drawRect(piece, Paint()..color = _crumbLit)
+      ..drawRect(
+        Rect.fromLTRB(
+          piece.left,
+          piece.bottom - scale * .4,
+          piece.right,
+          piece.bottom + scale * .1,
+        ),
+        Paint()..color = _crumbShade,
+      );
+  }
+
+  /// The dust kibble raises as it lands, and the heart over an empty place.
+  void _paintMoments(Canvas canvas, CatRoom room) {
+    for (final puff in _life.dust) {
+      final at = room.at(puff.spot);
+      final paint = Paint()
+        ..color = _dust.withValues(alpha: _dustAlpha * (1 - puff.spent));
+      for (var k = 0; k < _dustSpecks; k++) {
+        final out = (k - (_dustSpecks - 1) / 2) * _dustReach * puff.spent;
+        final speck = at.translate(out, -_dustRise * puff.spent);
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: speck,
+            width: _speck.width,
+            height: _speck.height,
+          ),
+          paint,
+        );
+      }
+    }
+    for (final heart in _life.hearts) {
+      final at = room
+          .at(heart.spot)
+          .translate(0, -_heartStart - _heartRise * heart.spent);
+      standPixels(canvas, _heart, at, _heartScale, opacity: 1 - heart.spent);
+    }
+  }
+
+  void _paintFurniture(Canvas canvas, CatRoom room, Image piece, Offset at) {
+    final scale = room.size.height < _lowRoom
+        ? _smallFurniture
+        : _fullFurniture;
+    _paintShadow(canvas, at, _furnitureShadow * scale);
+    standPixels(canvas, piece, at, scale);
+  }
+
+  /// A shadow reaching [reach] to either side of [at], in rows two high so
+  /// it is as coarse as what casts it.
+  void _paintShadow(Canvas canvas, Offset at, double reach) {
+    const row = 2.0;
+    final rows = max(1, (reach * _shadowFlat / row).round());
+    final paint = Paint()..color = _shadow;
+    for (var k = -rows; k < rows; k++) {
+      final out = (k + .5) / rows;
+      final half = (reach * sqrt(1 - out * out) / row).round() * row;
+      canvas.drawRect(
+        Rect.fromLTWH(
+          at.dx.roundToDouble() - half,
+          at.dy.roundToDouble() + k * row,
+          half * 2,
+          row,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  String? memberAt(Offset point, Size size) => _bar.memberAt(point, size.width);
+
+  @override
+  void hover(String? id) => _bar.hovered = id;
+
+  @override
+  void dispose() {
+    _bar.dispose();
+    for (final image in [
+      _lamp,
+      _plant,
+      _heart,
+      _snore,
+      ..._drawings.values,
+      ?_floor,
+    ]) {
+      image.dispose();
+    }
+    _drawings.clear();
+  }
+}
+
+const _heartArt = PixelArt(
+  ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],
+  {'r': Color(0xFFFF7D95)},
+);
+
+const _snoreArt = PixelArt(
+  ['zzzz', '..z.', '.z..', 'zzzz'],
+  {'z': Color(0xFFE6E9EF)},
+);

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/link_pane.dart';
+import 'package:orthanc/link_cat.dart';
+import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
@@ -60,6 +62,7 @@ Future<void> _pump(
             onMove: onMove ?? (_) {},
             onClose: onClose ?? () {},
             seed: 1,
+            coat: CatCoat.orange,
           ),
           onSelect: onSelect ?? (_) {},
           slot: ToolPaneSlot(
@@ -460,7 +463,7 @@ void main() {
     });
 
     testWidgets('[ steps back to the previous theme', (tester) async {
-      const expected = [LinkTheme.nightRoad];
+      const expected = [LinkTheme.cat];
       final chosen = <LinkTheme>[];
       final focus = FocusNode();
       await _pump(tester, [], onTheme: chosen.add, focusNode: focus);
@@ -485,10 +488,12 @@ void main() {
       PowerGrid,
       NightTrain,
       NightRoad,
+      CatHome,
     ];
 
     final made = [
-      for (final theme in LinkTheme.values) linkDisplayFor(theme, seed: 1)(),
+      for (final theme in LinkTheme.values)
+        linkDisplayFor(theme, seed: 1, coat: CatCoat.orange)(),
     ];
 
     expect([for (final display in made) display.runtimeType], expected);
@@ -519,6 +524,7 @@ void main() {
                 onMove: (_) {},
                 onClose: () {},
                 seed: 1,
+                coat: CatCoat.orange,
               ),
               onSelect: (_) {},
               slot: ToolPaneSlot(

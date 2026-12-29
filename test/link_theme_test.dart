@@ -14,6 +14,7 @@ void main() {
       'Power Grid',
       'Night Train',
       'Night Road',
+      'Cat',
     ];
 
     expect([for (final theme in LinkTheme.values) theme.label], expected);
@@ -28,11 +29,11 @@ void main() {
   test('the next after the last comes round to the first', () {
     const expected = LinkTheme.heartbeat;
 
-    expect(LinkTheme.nightRoad.next, expected);
+    expect(LinkTheme.cat.next, expected);
   });
 
   test('the previous before the first comes round to the last', () {
-    const expected = LinkTheme.nightRoad;
+    const expected = LinkTheme.cat;
 
     expect(LinkTheme.heartbeat.previous, expected);
   });

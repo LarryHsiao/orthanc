@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/settings_store.dart';
@@ -166,6 +167,15 @@ void main() {
   test('returns next when linkTheme differs', () {
     const current = Settings();
     const next = Settings(linkTheme: LinkTheme.sequencer);
+
+    final result = reconcileSettings(current: current, next: next);
+
+    expect(result, same(next));
+  });
+
+  test('returns next when catCoat differs', () {
+    const current = Settings();
+    const next = Settings(catCoat: CatCoat.black);
 
     final result = reconcileSettings(current: current, next: next);
 

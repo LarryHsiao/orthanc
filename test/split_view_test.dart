@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/git_pane.dart';
 import 'package:orthanc/git_watch.dart';
 import 'package:orthanc/layout_node.dart';
+import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/pane_view.dart';
@@ -71,6 +72,7 @@ void main() {
                   onMove: (_) {},
                   onClose: () {},
                   seed: 1,
+                  coat: CatCoat.orange,
                 ),
                 git: GitPaneControls(
                   focusNode: FocusNode(),
