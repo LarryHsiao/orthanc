@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'session.dart';
 import 'settings.dart';
 import 'status_bar.dart';
 import 'status_watch.dart';
@@ -41,6 +42,8 @@ class AppRoot extends StatefulWidget {
     required this.gitPaneRequests,
     required this.saveSettings,
     required this.isQuake,
+    this.startSession = WorkspaceView.startProcess,
+    this.statusDir,
   });
 
   final ValueNotifier<Settings> settings;
@@ -70,12 +73,21 @@ class AppRoot extends StatefulWidget {
   /// keeps its own Link and Git panes' open-or-closed memory.
   final bool isQuake;
 
+  /// Forwarded to [WorkspaceView] — a test passes its own.
+  final void Function(Session session) startSession;
+
+  /// Where the status bar reads from; null is [statusDirectory]. A test
+  /// passes its own, so the machine's real files stay out of it.
+  final Directory? statusDir;
+
   @override
   State<AppRoot> createState() => _AppRootState();
 }
 
 class _AppRootState extends State<AppRoot> {
-  final _status = StatusWatch(directory: statusDirectory());
+  late final _status = StatusWatch(
+    directory: widget.statusDir ?? statusDirectory(),
+  );
   UpdateNoteState? _note;
 
   @override
@@ -128,6 +140,7 @@ class _AppRootState extends State<AppRoot> {
             gitPaneRequests: widget.gitPaneRequests,
             saveSettings: widget.saveSettings,
             isQuake: widget.isQuake,
+            startSession: widget.startSession,
           ),
         ),
         ValueListenableBuilder(
@@ -136,6 +149,7 @@ class _AppRootState extends State<AppRoot> {
             status: _status,
             theme: terminalThemeFor(settings.colorScheme),
             onOpen: launchUrl,
+            showsQuote: settings.showStatusQuote,
           ),
         ),
       ],

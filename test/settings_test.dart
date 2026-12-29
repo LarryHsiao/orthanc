@@ -120,6 +120,31 @@ void main() {
     expect(result.startQuakeAtLogin, expected);
   });
 
+  test('round-trips showStatusQuote through json', () {
+    const expected = false;
+    final settings = Settings(showStatusQuote: expected);
+
+    final result = settingsFromJson(settingsToJson(settings));
+
+    expect(result.showStatusQuote, expected);
+  });
+
+  test('a missing showStatusQuote field decodes to true', () {
+    const expected = true;
+
+    final result = settingsFromJson(const {});
+
+    expect(result.showStatusQuote, expected);
+  });
+
+  test('a text size change keeps showStatusQuote', () {
+    const expected = false;
+
+    final result = const Settings(showStatusQuote: expected).withFontSize(16);
+
+    expect(result.showStatusQuote, expected);
+  });
+
   test('round-trips historyLines through json', () {
     const expected = 50000;
     final settings = Settings(historyLines: expected);

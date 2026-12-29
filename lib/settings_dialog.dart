@@ -91,6 +91,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   late final _openedFontSize = widget.settings.value.fontSize;
   late var _fontSize = _openedFontSize;
   late var _startQuakeAtLogin = widget.settings.value.startQuakeAtLogin;
+  late var _showStatusQuote = widget.settings.value.showStatusQuote;
   late final _jira = JiraDraft(
     site: widget.settings.value.jiraSite,
     email: widget.settings.value.jiraEmail,
@@ -264,6 +265,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: const Text('Start quake mode at login'),
+                ),
+                CheckboxListTile(
+                  value: _showStatusQuote,
+                  onChanged: (checked) =>
+                      setState(() => _showStatusQuote = checked ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Show a quote in the status bar'),
                 ),
                 const Divider(height: 24),
                 ..._linkPreviewSection(context),
@@ -464,6 +473,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           ? widget.settings.value.fontSize
           : _fontSize,
       startQuakeAtLogin: _startQuakeAtLogin,
+      showStatusQuote: _showStatusQuote,
       historyLines: _historyLines!,
       linkPreviewEnabled: _linkPreviewEnabled,
       linkPreviewNever: patternLinesFromText(_neverController.text),
