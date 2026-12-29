@@ -216,7 +216,7 @@ const BUILD={
 // While it is down it slides back as far as the cat goes forward: a cell a beat
 // walking and three running (see CELLS_A_BEAT).
 const STRIDE=[[2,0],[1,0],[0,0],[-1,0],[-2,0],[-2,1],[0,2],[2,1]];
-const BOUND=[[4,0],[1,0],[-2,0],[-5,1],[-5,3],[-2,4],[2,4],[4,2]];
+const BOUND=[[4,0],[1,0],[-2,0],[-4,2],[-3,4],[0,5],[2,4],[3,2]];
 function moving(p,f,gait,beats,{dip=0,stretch=0,sway=0}={}){
   const b=BUILD[p.view],shift=([x,y,...rest],dx,dy)=>[x+dx,y+dy,...rest];
   const foot=([x,y],beat,near)=>{
@@ -258,7 +258,7 @@ const POSES={
     head(p,h.x,h.y+(f%4>1));
   },
   run(p,f){
-    const h=moving(p,f,BOUND,[0,1,4,5],{stretch:[0,1,1,1,0,-1,-1,0][f],dip:[0,0,1,1,1,0,0,0][f]});
+    const h=moving(p,f,BOUND,[0,1,5,6],{stretch:[0,1,1,1,0,-1,-1,0][f],dip:[-1,0,1,1,1,0,-1,-1][f]});
     head(p,h.x,h.y+1);
   },
   eat(p,f){
@@ -493,11 +493,19 @@ function turn(dx,dy){
 function step(p,pace,dt,pose){
   const c=at(cat),far=apart(p,c),go=pace*scale()*dt;
   if(far<=Math.max(2,go)||reduce){put(cat,p.x,p.y);return true}
-  // Along the floor's own slant first, then straight across.
-  const down=p.y-c.y,run=Math.abs(down)/LEAN;
-  if(Math.abs(down)>2&&Math.abs(p.x-c.x)>run)return stride({x:c.x+Math.sign(p.x-c.x)*run,y:p.y},c,go,pose);
-  return stride(p,c,go,pose);
+  // Along the floor's own slant first, then straight across. Where the way is steeper
+  // than the slant it goes out along one slant and back along the other.
+  const down=p.y-c.y,across=p.x-c.x,run=Math.abs(down)/LEAN;
+  if(Math.abs(down)<=2)return stride(p,c,go,pose);
+  const way=Math.abs(across)>=run?Math.sign(across):outward(c.x);
+  return stride({x:c.x+way*run,y:p.y},c,go,pose);
 }
+// On the way it is already facing, until it nears the side of the pane.
+function outward(x){
+  const edge=Math.min(roomFor(0),W/4);
+  return x<edge?1:x>W-edge?-1:cat.dir;
+}
+function face(p){cat.dir=p.x<at(cat).x?-1:1}
 function stride(p,c,go,pose){
   const far=Math.max(go,apart(p,c));
   if(Math.abs(p.x-c.x)>1)cat.dir=p.x<c.x?-1:1;
@@ -526,7 +534,12 @@ function hunt(t,dt){
   if(t.leap)return leap(t,m,dt);
   if(t.pause>0){t.pause-=dt;cat.pose='crouch';return}
   const goal=beside(at(m),8);
-  if(!t.seen&&m.chased<STALK){step(goal,10,dt,'crouch');cat.pose='crouch';return}
+  if(!t.seen&&m.chased<STALK){
+    step(goal,10,dt,'crouch');cat.pose='crouch';
+    // Its eyes stay on the mouse, save when that is right in front of it.
+    const prey=at(m);if(Math.abs(prey.x-at(cat).x)>4*scale())face(prey);
+    return;
+  }
   t.seen=true;
   const there=step(goal,86,dt,'run');
   if(there||apart(goal,at(cat))<LEAP_CELLS*scale()){
@@ -546,8 +559,8 @@ function leap(t,m,dt){
 function live(dt){
   cat.lift=0;
   let t=cat.task;const want=wanted();
-  if(!t||t.want!==want||stale(t))t=cat.task=choose(want);
-  if(t.jolt>0){t.jolt-=dt;cat.pose='scared';cat.dir=t.face;return}
+  if(!t||t.want!==want||stale(t)){t=cat.task=choose(want);const goal=t.to?t.to():t.thing&&at(t.thing);if(goal)face(goal)}
+  if(t.jolt>0){t.jolt-=dt;cat.pose='scared';cat.dir=t.face;if(t.jolt<=0)face(t.to());return}
   if(t.thing?.kind==='mouse')return hunt(t,dt);
   if(t.to&&!t.there){
     const p=t.to();
@@ -726,7 +739,6 @@ function paintCat(){
 }
 function paint(){
   ctx.imageSmoothingEnabled=false;floor();sessions.forEach(paintLine);
-  if(!sessions.length)paintEmpty();
   paintNames();
   // Farthest first, so what is nearer covers what is behind it.
   const onFloor=[{y:at(cat).y,draw:paintCat},...things.map(t=>({y:at(t).y,draw:()=>paintThing(t)})),
@@ -734,13 +746,17 @@ function paint(){
   onFloor.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
   for(const d of dust){const p=d.t/DUST;ctx.fillStyle=`rgba(214,196,176,${.7*(1-p)})`;ctx.fillRect(Math.round(d.x+d.vx*p-2),Math.round(d.y-p*7-2),4,4)}
   for(const p of puffs){ctx.globalAlpha=1-p.t/PUFF;pixels(HEART,'#ff7d95',p.x-7,p.y-30-p.t*26,3);ctx.globalAlpha=1}
+  if(!sessions.length)paintEmpty();
 }
+const PLATE='#18141ee0';
 function paintEmpty(){
-  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,.8);
+  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';
   const lines=[''];
   for(const w of EMPTY_MESSAGE.split(' ')){const l=lines[lines.length-1];if(l&&ctx.measureText(l+' '+w).width>W-2*PAD-12)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w}
-  // More than one line will not fit above the floor, so it is written on it.
-  const top=lines.length>1?BAR+16:17;lines.forEach((l,i)=>ctx.fillText(l,W/2,top+i*15));
+  // More than one line will not fit in the bar, so it goes on a plate over the floor and the cat.
+  const many=lines.length>1,top=many?BAR+16:17;
+  if(many){ctx.fillStyle=PLATE;ctx.fillRect(PAD,BAR+2,W-2*PAD,lines.length*15+7)}
+  ctx.fillStyle=alpha(P.fg,.8);lines.forEach((l,i)=>ctx.fillText(l,W/2,top+i*15));
 }
 
 // ---------- loop ----------
