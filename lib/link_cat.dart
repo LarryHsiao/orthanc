@@ -23,7 +23,7 @@ class CatHome implements LinkDisplay {
   CatHome({required CatCoat coat, Random? random})
     : this._(coat, random ?? Random());
 
-  CatHome._(this._coat, this._random) : _life = CatLife(_random);
+  CatHome._(this.coat, this._random) : _life = CatLife(_random);
 
   /// Under this height the lamp and the plant are drawn smaller.
   static const _lowRoom = 150.0;
@@ -119,7 +119,8 @@ class CatHome implements LinkDisplay {
   /// How much of the shadow goes for each pixel of a leap.
   static const _shadowLift = .07;
 
-  final CatCoat _coat;
+  /// What the cat wears.
+  final CatCoat coat;
   final Random _random;
   final CatLife _life;
 
@@ -254,7 +255,7 @@ class CatHome implements LinkDisplay {
     final key = (_life.pose, _life.beat, _life.view);
     final drawing = _drawings.putIfAbsent(
       key,
-      () => CatArt.of(key.$1, key.$2, key.$3, _coat).bake(),
+      () => CatArt.of(key.$1, key.$2, key.$3, coat).bake(),
     );
     standPixels(
       canvas,

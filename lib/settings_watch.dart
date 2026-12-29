@@ -28,7 +28,6 @@ Settings reconcileSettings({
       current.jiraEmail != next.jiraEmail ||
       current.linkEdge != next.linkEdge ||
       current.linkTheme != next.linkTheme ||
-      current.catCoat != next.catCoat ||
       current.linkOpen != next.linkOpen ||
       current.quakeLinkOpen != next.quakeLinkOpen ||
       current.quakeGitOpen != next.quakeGitOpen;

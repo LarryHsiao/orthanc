@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orthanc/link_cat.dart';
 import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/link_theme.dart';
-import 'package:orthanc/settings.dart';
 
 void main() {
   test('any coat may be drawn', () {
@@ -16,60 +16,25 @@ void main() {
     expect(drawn, expected);
   });
 
-  group('choosing a theme', () {
-    test('gives the cat its coat the first time', () {
-      final expected = CatCoat.adopted(Random(7));
+  CatCoat coatOf(int seed) =>
+      (linkDisplayFor(LinkTheme.cat, seed: seed)() as CatHome).coat;
 
-      final changed = linkThemeChange(
-        const Settings(),
-        LinkTheme.cat,
-        random: Random(7),
-      );
+  test('each launch may bring a cat of any coat', () {
+    final expected = CatCoat.values.toSet();
 
-      expect(changed?.linkTheme, LinkTheme.cat);
-      expect(changed?.catCoat, expected);
-    });
+    final met = {for (var seed = 0; seed < 100; seed++) coatOf(seed)};
 
-    test('leaves the cat the coat it has', () {
-      const expected = {CatCoat.calico};
+    expect(met, expected);
+  });
 
-      final coats = {
-        for (var seed = 0; seed < 20; seed++)
-          linkThemeChange(
-            const Settings(catCoat: CatCoat.calico),
-            LinkTheme.cat,
-            random: Random(seed),
-          )?.catCoat,
-      };
+  test('a pane opened again in the same run has the same cat', () {
+    const expected = <int>[];
 
-      expect(coats, expected);
-    });
+    final changed = [
+      for (var seed = 0; seed < 100; seed++)
+        if (coatOf(seed) != coatOf(seed)) seed,
+    ];
 
-    test('draws no coat for another theme, and keeps the one there is', () {
-      const expected = [null, CatCoat.grey];
-
-      final coats = [
-        for (final coat in expected)
-          linkThemeChange(
-            Settings(linkTheme: LinkTheme.nightRoad, catCoat: coat),
-            LinkTheme.city,
-            random: Random(1),
-          )?.catCoat,
-      ];
-
-      expect(coats, expected);
-    });
-
-    test('changes nothing when it is the one shown', () {
-      const Settings? expected = null;
-
-      final changed = linkThemeChange(
-        const Settings(linkTheme: LinkTheme.cat),
-        LinkTheme.cat,
-        random: Random(1),
-      );
-
-      expect(changed, expected);
-    });
+    expect(changed, expected);
   });
 }

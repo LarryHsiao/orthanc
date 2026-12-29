@@ -477,7 +477,6 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       // Not shown here: chosen from the Link and Git panes themselves.
       linkEdge: widget.settings.value.linkEdge,
       linkTheme: widget.settings.value.linkTheme,
-      catCoat: widget.settings.value.catCoat,
       linkOpen: widget.settings.value.linkOpen,
       gitEdge: widget.settings.value.gitEdge,
       gitOpen: widget.settings.value.gitOpen,

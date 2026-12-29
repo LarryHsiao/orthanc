@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
-import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 
@@ -263,23 +262,6 @@ void main() {
       final read = settingsFromJson({'linkTheme': 'lava lamp'});
 
       expect(read.linkTheme, expected);
-    });
-
-    test('round-trips the cat\'s coat through json', () {
-      const expected = [null, CatCoat.calico];
-
-      final read = [
-        for (final coat in expected)
-          settingsFromJson(settingsToJson(Settings(catCoat: coat))).catCoat,
-      ];
-
-      expect(read, expected);
-    });
-
-    test('an unrecognized coat decodes to none', () {
-      const CatCoat? expected = null;
-
-      expect(settingsFromJson({'catCoat': 'plaid'}).catCoat, expected);
     });
 
     test('withLink changes only what it is given', () {

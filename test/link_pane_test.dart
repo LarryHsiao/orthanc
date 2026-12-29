@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orthanc/layout_node.dart';
 import 'package:orthanc/link_pane.dart';
 import 'package:orthanc/link_cat.dart';
-import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_heartbeat.dart';
 import 'package:orthanc/link_neural.dart';
 import 'package:orthanc/link_night_city.dart';
@@ -62,7 +61,6 @@ Future<void> _pump(
             onMove: onMove ?? (_) {},
             onClose: onClose ?? () {},
             seed: 1,
-            coat: CatCoat.orange,
           ),
           onSelect: onSelect ?? (_) {},
           slot: ToolPaneSlot(
@@ -492,8 +490,7 @@ void main() {
     ];
 
     final made = [
-      for (final theme in LinkTheme.values)
-        linkDisplayFor(theme, seed: 1, coat: CatCoat.orange)(),
+      for (final theme in LinkTheme.values) linkDisplayFor(theme, seed: 1)(),
     ];
 
     expect([for (final display in made) display.runtimeType], expected);
@@ -524,7 +521,6 @@ void main() {
                 onMove: (_) {},
                 onClose: () {},
                 seed: 1,
-                coat: CatCoat.orange,
               ),
               onSelect: (_) {},
               slot: ToolPaneSlot(

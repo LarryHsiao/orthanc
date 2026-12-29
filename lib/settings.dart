@@ -1,5 +1,4 @@
 import 'layout_node.dart';
-import 'link_cat_coat.dart';
 import 'link_theme.dart';
 
 /// The named terminal color schemes a user may pick in Settings. The actual
@@ -63,7 +62,6 @@ class Settings {
     this.jiraEmail,
     this.linkEdge = DockEdge.top,
     this.linkTheme = LinkTheme.heartbeat,
-    this.catCoat,
     this.linkOpen = false,
     this.gitEdge = DockEdge.right,
     this.gitOpen = false,
@@ -108,10 +106,6 @@ class Settings {
   /// window.
   final LinkTheme linkTheme;
 
-  /// The coat of the cat in the Link pane's Cat theme, or null until the
-  /// theme is first chosen.
-  final CatCoat? catCoat;
-
   /// Whether the Link pane was last left open, so a new ordinary window
   /// opens with it.
   final bool linkOpen;
@@ -150,10 +144,10 @@ class Settings {
   Settings withGitOpen(bool open, {required bool quake}) =>
       quake ? _with(quakeGitOpen: open) : _with(gitOpen: open);
 
-  /// These settings with the Link pane's [edge], [theme] or [catCoat]
-  /// changed, and everything else kept.
-  Settings withLink({DockEdge? edge, LinkTheme? theme, CatCoat? catCoat}) =>
-      _with(linkEdge: edge, linkTheme: theme, catCoat: catCoat);
+  /// These settings with the Link pane's [edge] or [theme] changed, and
+  /// everything else kept.
+  Settings withLink({DockEdge? edge, LinkTheme? theme}) =>
+      _with(linkEdge: edge, linkTheme: theme);
 
   /// These settings with the Git pane's [edge] changed, and everything else
   /// kept.
@@ -164,7 +158,6 @@ class Settings {
     double? Function()? fontSize,
     DockEdge? linkEdge,
     LinkTheme? linkTheme,
-    CatCoat? catCoat,
     bool? linkOpen,
     DockEdge? gitEdge,
     bool? gitOpen,
@@ -184,7 +177,6 @@ class Settings {
     jiraEmail: jiraEmail,
     linkEdge: linkEdge ?? this.linkEdge,
     linkTheme: linkTheme ?? this.linkTheme,
-    catCoat: catCoat ?? this.catCoat,
     linkOpen: linkOpen ?? this.linkOpen,
     gitEdge: gitEdge ?? this.gitEdge,
     gitOpen: gitOpen ?? this.gitOpen,
@@ -215,7 +207,6 @@ Map<String, dynamic> settingsToJson(Settings settings) {
     'jiraEmail': settings.jiraEmail,
     'linkEdge': settings.linkEdge.name,
     'linkTheme': settings.linkTheme.name,
-    'catCoat': settings.catCoat?.name,
     'linkOpen': settings.linkOpen,
     'gitEdge': settings.gitEdge.name,
     'gitOpen': settings.gitOpen,
@@ -243,7 +234,6 @@ Settings settingsFromJson(Map<String, dynamic> json) {
     linkEdge: DockEdge.values.asNameMap()[json['linkEdge']] ?? DockEdge.top,
     linkTheme:
         LinkTheme.values.asNameMap()[json['linkTheme']] ?? LinkTheme.heartbeat,
-    catCoat: CatCoat.values.asNameMap()[json['catCoat']],
     linkOpen: json['linkOpen'] as bool? ?? false,
     gitEdge: DockEdge.values.asNameMap()[json['gitEdge']] ?? DockEdge.right,
     gitOpen: json['gitOpen'] as bool? ?? false,

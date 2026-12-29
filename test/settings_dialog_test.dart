@@ -12,7 +12,6 @@ import 'package:orthanc/link_preview.dart';
 import 'package:orthanc/link_preview_card.dart';
 import 'package:orthanc/link_preview_sample.dart';
 import 'package:orthanc/layout_node.dart';
-import 'package:orthanc/link_cat_coat.dart';
 import 'package:orthanc/link_theme.dart';
 import 'package:orthanc/settings.dart';
 import 'package:orthanc/settings_dialog.dart';
@@ -175,21 +174,11 @@ void main() {
     expect(settings.value.fontSize, expected);
   });
 
-  testWidgets('Save keeps the Link pane theme, open state and cat', (
-    tester,
-  ) async {
-    const expected = (
-      theme: LinkTheme.neuralLink,
-      open: true,
-      coat: CatCoat.grey,
-    );
+  testWidgets('Save keeps the Link pane theme and open state', (tester) async {
+    const expected = (theme: LinkTheme.neuralLink, open: true);
     final settings = await pumpDialog(
       tester,
-      initial: const Settings(
-        linkTheme: LinkTheme.neuralLink,
-        linkOpen: true,
-        catCoat: CatCoat.grey,
-      ),
+      initial: const Settings(linkTheme: LinkTheme.neuralLink, linkOpen: true),
     );
 
     await tester.tap(find.widgetWithText(TextButton, 'Save'));
@@ -198,7 +187,6 @@ void main() {
     expect((
       theme: settings.value.linkTheme,
       open: settings.value.linkOpen,
-      coat: settings.value.catCoat,
     ), expected);
   });
 

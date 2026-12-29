@@ -41,49 +41,30 @@ Settings? linkOpenChange(
   return settings.withLinkOpen(open, quake: quake);
 }
 
-/// The settings to keep once [theme] is chosen for the Link pane, or null
-/// when it is the one shown. The Cat theme's cat gets its coat, drawn from
-/// [random], the first time it is chosen, and keeps it.
-Settings? linkThemeChange(
-  Settings settings,
-  LinkTheme theme, {
-  required Random random,
-}) {
-  if (settings.linkTheme == theme) return null;
-  final newCat = theme == LinkTheme.cat && settings.catCoat == null;
-  return settings.withLink(
-    theme: theme,
-    catCoat: newCat ? CatCoat.adopted(random) : null,
-  );
-}
-
 /// Seeds are drawn from below this.
 const seedRange = 1 << 31;
 
-/// The seed this run of the app rolls its village and its convoy from: a
-/// new one at every launch, and the same however often the pane is closed
-/// and opened.
+/// The seed this run of the app rolls its village, its convoy and its cat
+/// from: a new one at every launch, and the same however often the pane is
+/// closed and opened.
 final seedOfThisRun = Random().nextInt(seedRange);
 
-/// How the Link pane makes the picture for [theme]; the Village and the
-/// Night Road's vehicles are rolled from [seed], and the cat wears [coat].
-LinkDisplay Function() linkDisplayFor(
-  LinkTheme theme, {
-  required int seed,
-  required CatCoat coat,
-}) => switch (theme) {
-  LinkTheme.heartbeat => Heartbeat.new,
-  LinkTheme.sequencer => StepSequence.new,
-  LinkTheme.neuralLink => NeuralLink.new,
-  LinkTheme.city => NightCity.new,
-  LinkTheme.nightSky => NightSky.new,
-  LinkTheme.village => () => Village(seed: seed),
-  LinkTheme.warpDrive => WarpDrive.new,
-  LinkTheme.powerGrid => PowerGrid.new,
-  LinkTheme.nightTrain => NightTrain.new,
-  LinkTheme.nightRoad => () => NightRoad(seed: seed),
-  LinkTheme.cat => () => CatHome(coat: coat),
-};
+/// How the Link pane makes the picture for [theme]; the Village, the Night
+/// Road's vehicles and the cat's coat are rolled from [seed].
+LinkDisplay Function() linkDisplayFor(LinkTheme theme, {required int seed}) =>
+    switch (theme) {
+      LinkTheme.heartbeat => Heartbeat.new,
+      LinkTheme.sequencer => StepSequence.new,
+      LinkTheme.neuralLink => NeuralLink.new,
+      LinkTheme.city => NightCity.new,
+      LinkTheme.nightSky => NightSky.new,
+      LinkTheme.village => () => Village(seed: seed),
+      LinkTheme.warpDrive => WarpDrive.new,
+      LinkTheme.powerGrid => PowerGrid.new,
+      LinkTheme.nightTrain => NightTrain.new,
+      LinkTheme.nightRoad => () => NightRoad(seed: seed),
+      LinkTheme.cat => () => CatHome(coat: CatCoat.adopted(Random(seed))),
+    };
 
 /// What the window hands its Link pane: its focus, what it shows, where it
 /// lies, and how to change each.
@@ -96,7 +77,6 @@ class LinkPaneControls {
     required this.onMove,
     required this.onClose,
     required this.seed,
-    required this.coat,
   });
 
   /// The pane's keyboard focus, held by the window rather than by any
@@ -113,12 +93,9 @@ class LinkPaneControls {
   final void Function(DockEdge edge) onMove;
   final VoidCallback onClose;
 
-  /// The seed the Village theme's village and the Night Road's vehicles
-  /// are rolled from.
+  /// The seed the Village theme's village, the Night Road's vehicles and
+  /// the coat of the Cat theme's cat are rolled from.
   final int seed;
-
-  /// What the Cat theme's cat wears.
-  final CatCoat coat;
 }
 
 /// A standalone pane showing every session in the window that reports its
@@ -289,14 +266,10 @@ class LinkPaneView extends StatelessWidget {
     return LinkStage(
       sessions: linked,
       palette: LinkPalette.of(slot.theme),
-      // A new theme, seed or coat is a new stage: the old picture is let go
+      // A new theme or seed is a new stage: the old picture is let go
       // whole.
-      key: ValueKey((controls.theme, controls.seed, controls.coat)),
-      createDisplay: linkDisplayFor(
-        controls.theme,
-        seed: controls.seed,
-        coat: controls.coat,
-      ),
+      key: ValueKey((controls.theme, controls.seed)),
+      createDisplay: linkDisplayFor(controls.theme, seed: controls.seed),
       onSelect: onSelect,
     );
   }
