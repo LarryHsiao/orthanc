@@ -126,13 +126,14 @@ Everything since Milestone 1 has been ordinary feature work.
     GitLab is not covered.
 - **A status bar for what every pane shares.** A strip along the bottom of the
   window lists the servers running on this machine (a click opens one), what
-  is left of each account's 5-hour and 7-day quota, and the weather. A narrow
-  window gives up the weather, then the gauges, then moves servers to a `+N`
-  menu; the quota numbers always stay. Orthanc fetches none of it: a pane's
+  is left of each account's 5-hour and 7-day quota, and the weather, with a
+  quote in whatever room they leave. A narrow window gives up the quote, then
+  the weather, then the gauges, then moves servers to a `+N` menu; the quota
+  numbers always stay. Orthanc fetches none of it: a pane's
   programs write it as files in the directory named by `ORTHANC_STATUS_DIR`,
   in the format of [docs/status-files.md](docs/status-files.md), and until one
-  does the bar says it has nothing to show. A quota not updated for 15
-  minutes turns grey and shows its age.
+  does the bar says it has nothing to show, and the quote's room stays blank.
+  A quota not updated for 15 minutes turns grey and shows its age.
 - **A second window.** `Cmd+N` (macOS) or `Ctrl+N` (Windows) opens another OS
   window with its own independent workspace and pty sessions, sharing the same
   persisted settings as the first.

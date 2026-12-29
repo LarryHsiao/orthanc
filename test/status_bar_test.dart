@@ -183,6 +183,51 @@ void main() {
     expect(find.text('82%'), findsOneWidget);
   });
 
+  testWidgets('shows the quote dimmed, all of it on hover', (tester) async {
+    final expected = 'Men, it has been a long war. ' * 12;
+
+    await pump(tester, WindowStatus(quote: expected, quotas: [_quota()]));
+
+    final text = tester.widget<Text>(find.text(expected));
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(text.style?.color, inkOf(tester, 'No weather data'));
+    expect(find.byTooltip(expected), findsOneWidget);
+  });
+
+  testWidgets('keeps a quote clear of the servers and the quotas', (
+    tester,
+  ) async {
+    const quote = 'So it begins.';
+
+    await pump(
+      tester,
+      WindowStatus(
+        quote: quote,
+        servers: [_server('Board')],
+        quotas: [_quota()],
+      ),
+    );
+
+    final box = tester.getRect(find.text(quote));
+    expect(box.left, greaterThan(tester.getRect(find.text('Board')).right));
+    expect(box.right, lessThan(tester.getRect(find.text('P')).left));
+  });
+
+  testWidgets('leaves the quote out of a narrow window', (tester) async {
+    const quote = 'So it begins.';
+
+    await pump(
+      tester,
+      WindowStatus(quote: quote, quotas: [_quota()], weather: 'sunny'),
+      // The weather and the gauges still fit here; the quote's room does not.
+      width: 600,
+    );
+
+    expect(find.text('sunny'), findsOneWidget);
+    expect(find.byType(StatusGauge), findsNWidgets(2));
+    expect(find.text(quote), findsNothing);
+  });
+
   testWidgets('overflows at no width', (tester) async {
     final status = WindowStatus(
       servers: [
@@ -193,11 +238,13 @@ void main() {
         _quota(mark: 'W' * 40, fiveHour: 100, sevenDay: 100),
       ],
       weather: '☁️ 20°C 14km/h  🌇 17:09 🌕',
+      quote: 'q' * 300,
     );
     final short = WindowStatus(
       servers: [_server('Board'), _server('Henneth')],
       quotas: status.quotas,
       weather: status.weather,
+      quote: status.quote,
     );
     for (final status in [status, short, const WindowStatus()]) {
       for (var width = 80.0; width < 1800; width += 37) {

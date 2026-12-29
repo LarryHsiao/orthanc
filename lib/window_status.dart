@@ -20,6 +20,9 @@ const quotaKeptFor = Duration(days: 7);
 /// How long the weather is shown after it was written.
 const weatherKeptFor = Duration(hours: 3);
 
+/// How long a quote is shown after it was written.
+const quoteKeptFor = Duration(hours: 3);
+
 /// More than any status file runs to; a longer one is not one.
 const _longestFile = 64 * 1024;
 
@@ -88,11 +91,13 @@ class WindowStatus {
     this.servers = const [],
     this.quotas = const [],
     this.weather,
+    this.quote,
   });
 
   final List<LocalServer> servers;
   final List<AccountQuota> quotas;
   final String? weather;
+  final String? quote;
 }
 
 /// Reads the status files in [directory]. One that is missing, malformed or
@@ -101,10 +106,8 @@ WindowStatus readWindowStatus(Directory directory, {required DateTime now}) {
   return WindowStatus(
     servers: _servers(_readJson(File(p.join(directory.path, 'servers.json')))),
     quotas: _quotas(directory, now),
-    weather: _weather(
-      _readJson(File(p.join(directory.path, 'weather.json'))),
-      now,
-    ),
+    weather: _text(directory, 'weather.json', now, keptFor: weatherKeptFor),
+    quote: _text(directory, 'quote.json', now, keptFor: quoteKeptFor),
   );
 }
 
@@ -188,11 +191,19 @@ QuotaWindow? _window(Object? json) {
   return null;
 }
 
-String? _weather(Map<String, dynamic> json, DateTime now) {
+/// The line a `{text, updatedAt}` file holds, for [keptFor] after it was
+/// written.
+String? _text(
+  Directory directory,
+  String name,
+  DateTime now, {
+  required Duration keptFor,
+}) {
+  final json = _readJson(File(p.join(directory.path, name)));
   final text = json['text'];
   final updatedAt = _time(json['updatedAt']);
   if (text is! String || text.trim().isEmpty || updatedAt == null) return null;
-  if (now.difference(updatedAt) > weatherKeptFor) return null;
+  if (now.difference(updatedAt) > keptFor) return null;
   return text.trim();
 }
 

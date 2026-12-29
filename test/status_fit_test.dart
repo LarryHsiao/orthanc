@@ -26,6 +26,24 @@ void main() {
     expect(fit(whole), expected);
   });
 
+  test('draws the quote only in the room everything else leaves', () {
+    // A gap sets the quote off from the servers.
+    const room = whole + statusGroupGap + 120;
+    bool shows(double width) => statusFit(
+      width: width,
+      servers: List.filled(3, 100),
+      quotas: 100,
+      gauges: 80,
+      weather: 90,
+      more: 20,
+    ).showsQuote;
+    const expected = [true, false, false];
+
+    final result = [shows(room), shows(room - 1), shows(whole - 1)];
+
+    expect(result, expected);
+  });
+
   test('gives up the weather first', () {
     const expected = (false, true, 3);
 

@@ -54,3 +54,14 @@ with a blank `label` is skipped.
 
 Shown as it is. Leave out terminal colour codes: they are not stripped.
 Dropped 3 hours after `updatedAt`.
+
+## `quote.json`
+
+```json
+{ "text": "So it begins. — Théoden", "updatedAt": 1798000000 }
+```
+
+A single line without terminal colour codes, shown dimmed in the room the rest of the bar leaves, with the
+whole of it on hover. It is the first thing a narrow window gives up. Dropped 3
+hours after `updatedAt`. Every pane writes to the same file, so rewrite it only
+once it is some minutes old, or it changes with every pane that writes.

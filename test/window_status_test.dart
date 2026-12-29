@@ -42,6 +42,7 @@ void main() {
     expect(report.servers, isEmpty);
     expect(report.quotas, isEmpty);
     expect(report.weather, isNull);
+    expect(report.quote, isNull);
   });
 
   test('reads what is left of a quota, and when it resets', () {
@@ -150,5 +151,31 @@ void main() {
       'updatedAt': secondsBefore(weatherKeptFor + const Duration(seconds: 1)),
     });
     expect(read().weather, isNull);
+  });
+
+  test('reads the quote until it is too old', () {
+    const expected = 'So it begins.';
+    write('quote.json', {
+      'text': '$expected ',
+      'updatedAt': secondsBefore(quoteKeptFor),
+    });
+    expect(read().quote, expected);
+
+    write('quote.json', {
+      'text': expected,
+      'updatedAt': secondsBefore(quoteKeptFor + const Duration(seconds: 1)),
+    });
+    expect(read().quote, isNull);
+  });
+
+  test('drops a blank quote, and one with no time', () {
+    write('quote.json', {
+      'text': '  ',
+      'updatedAt': secondsBefore(Duration.zero),
+    });
+    expect(read().quote, isNull);
+
+    write('quote.json', {'text': 'So it begins.'});
+    expect(read().quote, isNull);
   });
 }

@@ -63,6 +63,7 @@ class StatusWatch extends ValueNotifier<WindowStatus> {
       ],
       quotas: status.quotas,
       weather: status.weather,
+      quote: status.quote,
     );
   }
 

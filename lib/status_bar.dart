@@ -12,7 +12,7 @@ import 'window_status.dart';
 
 /// The strip along the bottom of a window, for what is the same in every
 /// pane: the servers running on this machine, what is left of each account's
-/// quota, and the weather.
+/// quota, and the weather. A quote takes whatever room they leave.
 ///
 /// It keeps its height with nothing to show, so the terminals above never
 /// reflow on its account. What gives way in a narrow window is [statusFit]'s
@@ -72,7 +72,7 @@ class StatusBar extends StatelessWidget {
       maxLines: 1,
       child: Row(
         children: [
-          Expanded(child: _servers(status.servers, fit.shownServers)),
+          Expanded(child: _leading(status, fit)),
           const SizedBox(width: statusGroupGap),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: math.max(0, quotaRoom)),
@@ -106,6 +106,33 @@ class StatusBar extends StatelessWidget {
     more: more,
   );
 
+  /// The servers, and after them the quote where there is room for one.
+  Widget _leading(WindowStatus status, StatusFit fit) {
+    final servers = _servers(status.servers, fit.shownServers);
+    final quote = status.quote;
+    if (quote == null || !fit.showsQuote) return servers;
+    return Row(
+      spacing: statusGroupGap,
+      children: [
+        servers,
+        Expanded(child: _quote(quote)),
+      ],
+    );
+  }
+
+  // Quote
+
+  Widget _quote(String quote) => Center(
+    child: Tooltip(
+      message: quote,
+      child: Text(
+        quote,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: _dim),
+      ),
+    ),
+  );
+
   // Servers
 
   static const _noServers = 'No servers running';
@@ -123,6 +150,7 @@ class StatusBar extends StatelessWidget {
   Widget _servers(List<LocalServer> servers, int shown) {
     if (servers.isEmpty) return shown == 0 ? const SizedBox() : _none;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       spacing: statusServerGap,
       children: [
         for (final server in servers.take(shown))
