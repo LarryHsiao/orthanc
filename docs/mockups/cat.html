@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cat 像素貓示意</title>
-<meta name="claude:search" content="Link pane 的 Cat 主題示意：整個視窗養一隻像素貓，每個 session 是一個碗；答完一題依時間掉飼料、魚或毛線球，貓跑過去吃或玩，卡住時坐在碗邊叫。可調花色、貓的大小、pane 高度和 session 數。深色房間、終端機面板風格。">
+<meta name="claude:search" content="Link pane 的 Cat 主題示意：立體房間裡養一隻像素貓，每個 session 是後牆上的一個相框；答完一題依時間掉出飼料、魚、毛線球或老鼠，貓跑過去吃、玩或追捕，卡住時坐在相框下叫。可調花色、貓的大小、pane 高度和 session 數。深色房間、終端機面板風格。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -51,10 +51,10 @@ small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
 <body>
 <main>
 <h1>Cat：養一隻貓陪你跑 Claude</h1>
-<p class="lede">整個視窗只養一隻貓，每個 session 是地上的一個碗。Claude 答完一題，碗上方就掉東西下來：短的掉飼料，久一點掉魚，更久掉毛線球。有人卡住時，貓會坐到那個碗旁邊叫你。</p>
+<p class="lede">整個視窗只養一隻貓，每個 session 是牆上的一個相框。Claude 答完一題，相框就掉東西到地上：短的掉飼料，久一點掉魚或毛線球，更久就跑出一隻老鼠讓牠抓。有人卡住時，貓會坐到那個相框下面叫你。</p>
 
 <div class="pane">
-  <div class="bar"><span>◉</span><b>Cat</b><span id="hint">滑鼠移到碗上會顯示名字</span></div>
+  <div class="bar"><span>◉</span><b>Cat</b><span id="hint">滑鼠移到相框上會顯示名字</span></div>
   <canvas id="cv"></canvas>
 </div>
 
@@ -68,22 +68,22 @@ small.m{display:block;color:var(--dim);margin-top:8px;font-size:13px}
     <div class="row"><label for="h">Pane 高度</label><input type="range" id="h" min="120" max="300" value="200"><span id="hv" class="n">200 px</span></div>
     <div class="row"><label for="cnt">Session 數</label><input type="range" id="cnt" min="0" max="12" value="10"><span id="cv2">10</span></div>
     <div class="row"><label>名字長度</label><div class="seg" id="names"><button data-l="0" aria-pressed="true">一般</button><button data-l="1" aria-pressed="false">很長</button></div></div>
-    <div class="row"><button class="act" id="many">每碗各答一題</button></div>
-    <small class="m">名字是假資料。pane 太矮時貓會自動縮小，才看得到整隻。示範裡點碗＝答完一題；放進 app 後，點碗是跳到那個 session。</small>
+    <div class="row"><button class="act" id="many">每個都答一題</button></div>
+    <small class="m">名字是假資料。pane 太矮時貓會自動縮小，才看得到整隻。示範裡點相框＝答完一題；放進 app 後，點相框是跳到那個 session。</small>
   </div>
   <div class="box">
-    <h2>每個碗</h2>
+    <h2>每個相框</h2>
     <div id="list"></div>
   </div>
 </div>
 
 <div class="notes">
-  <div class="note" style="--c:var(--cyan)"><b>正在跑：碗在冒煙</b><p>東西還在煮。貓沒別的事時會晃過去探頭。</p></div>
-  <div class="note" style="--c:var(--yellow)"><b>卡住：碗上一個問號</b><p>貓坐到碗邊對著它叫。好幾個都卡住時，輪流去叫。</p></div>
-  <div class="note" style="--c:var(--green)"><b>完成：綠碗打勾</b><p>先掉東西下來，貓吃完後碗還是綠的，直到下一題開始。</p></div>
-  <div class="note" style="--c:var(--dim)"><b>閒置：灰色空碗</b><p>大家都沒事時，貓在碗與碗之間找個空位睡覺。</p></div>
-  <div class="note" style="--c:var(--red)"><b>出錯：碗翻倒</b><p>貓炸毛，往旁邊逃開。那碗還沒吃的、沒玩的也一起沒了。</p></div>
-  <div class="note" style="--c:var(--ink)"><b>掉什麼：看這題做了多久</b><p>不到 2 分鐘是飼料，2 分鐘起是魚，10 分鐘起是毛線球。先掉的先處理。</p></div>
+  <div class="note" style="--c:var(--cyan)"><b>正在跑：相框裡在跳動</b><p>貓沒別的事時，會在房間裡閒晃。</p></div>
+  <div class="note" style="--c:var(--yellow)"><b>卡住：相框裡一個問號</b><p>貓坐到相框下面叫。好幾個都卡住時，輪流去叫。</p></div>
+  <div class="note" style="--c:var(--green)"><b>完成：綠框打勾</b><p>東西從相框掉到地上，貓衝過去。先掉的先處理。</p></div>
+  <div class="note" style="--c:var(--dim)"><b>閒置：灰色空框</b><p>大家都沒事時，貓回地毯上睡覺。</p></div>
+  <div class="note" style="--c:var(--red)"><b>出錯：相框歪掉</b><p>貓炸毛，往旁邊逃開。</p></div>
+  <div class="note" style="--c:var(--ink)"><b>掉什麼：看這題做了多久</b><p>不到 2 分鐘是飼料，2 分鐘起是魚或毛線球，10 分鐘起是老鼠。老鼠會越跑越累，約 10 秒內一定抓到。</p></div>
 </div>
 </main>
 
@@ -95,15 +95,15 @@ const LONG_TAIL='-refactor-session-token-storage';
 const START=['working','idle','done','working','idle','idle','blocked','working','idle','done','idle','idle'];
 const STATES=[['working','跑'],['blocked','卡住'],['done','完成'],['idle','閒置'],['error','出錯']];
 const EMPTY_MESSAGE='No session linked yet. A pane links in once its program reports a status — Claude Code does on start.';
-const FISH_MINUTES=2,YARN_MINUTES=10;
+const FISH_MINUTES=2,MOUSE_MINUTES=10;
 const MINUTES=[.5,5,15];
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let auto=true,H=200,W=800,clock=0,hover=null,coat='orange',big=4,minutes=0,longNames=false;
-let bowls=[],drops=[],toys=[],puffs=[],served=0;
+let sessions=[],things=[],puffs=[],dropped=0;
 
 // ---------- pixel cat: drawn on a small grid, then enlarged ----------
-const GW=34,GH=25,FEET=23,HEAD_W=11,HEAD_H=9;
+const GW=34,GH=25,FEET=23;
 // o outline, b fur, s stripe, c patch, w white, p pink, e eye, m mouth
 const COATS={
   orange:{o:'#5a2f14',b:'#ee9a45',s:'#c76f25',c:'#ee9a45',w:'#fff0dc',p:'#f2a0a0',e:'#2a1a10',m:'#8c2f39'},
@@ -174,6 +174,16 @@ const POSES={
     p.r(7,15-up,15,8+up,'b');p.r(9,14-up,11,1,'b');p.r(5,17,19,6,'b');p.r(8,15-up,5,4,'c');stripes(p,[13,16],14-up,3);
     head(p,17,14,{eyes:'shut'});p.r(5,21,14,2,'s');p.r(17,21,3,2,'w');
   },
+  crouch(p,f){
+    const wag=f%2;
+    p.r(1,14+wag,6,2,'b');p.r(0,12+wag,2,4,'s');
+    p.r(6,14-wag,8,9,'b');p.r(9,16,13,7,'b');p.r(7,14-wag,5,4,'c');stripes(p,[11,14],16-wag,3);
+    p.r(20,21,7,2,'w');head(p,19,11,{eyes:'wide'});
+  },
+  leap(p){
+    p.r(0,12,8,2,'b');p.r(0,12,2,2,'s');p.r(2,18,7,3,'b');p.r(1,19,2,2,'w');
+    torso(p);p.r(20,17,9,3,'b');p.r(28,17,3,3,'w');head(p,20,6,{eyes:'wide'});
+  },
   scared(p,f){
     const shake=f%2;
     p.r(2+shake,3,4,8,'s');p.r(1+shake,4,1,2,'s');p.r(6+shake,6,1,2,'s');p.r(3,10,5,3,'b');
@@ -188,284 +198,403 @@ function outline(g){
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)
     if(g[y][x]==='.'&&(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1)))g[y][x]='O';
 }
+// ---------- sprites: drawn small, kept large, shrunk to the size wanted ----------
+const PRE=8;
 const sprites=new Map();
-function sprite(pose,f){
-  const key=coat+pose+f;if(sprites.has(key))return sprites.get(key);
-  const p=grid();POSES[pose](p,f);outline(p.g);
-  const c=document.createElement('canvas');c.width=GW;c.height=GH;
-  const x=c.getContext('2d'),colors=COATS[coat];
-  p.g.forEach((row,j)=>row.forEach((k,i)=>{if(k!=='.'){x.fillStyle=colors[k==='O'?'o':k];x.fillRect(i,j,1,1)}}));
+function sheet(key,rows,colors){
+  if(sprites.has(key))return sprites.get(key);
+  const c=document.createElement('canvas');c.cells=[rows[0].length,rows.length];
+  c.width=c.cells[0]*PRE;c.height=c.cells[1]*PRE;const x=c.getContext('2d');
+  rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k]){x.fillStyle=colors[k];x.fillRect(i*PRE,j*PRE,PRE,PRE)}}));
   sprites.set(key,c);return c;
 }
-
-// ---------- where things stand ----------
-const NAME_ROOM=20;
-const floorY=()=>H-NAME_ROOM-4;
-const scale=()=>Math.max(1,Math.min(big,Math.floor((floorY()-8)/GH)));
-const slot=()=>W/Math.max(1,bowls.length);
-const bowlX=b=>Math.round((bowls.indexOf(b)+.5)*slot());
-const BOWL_W=16,BOWL_H=7;
-const bowlScale=()=>Math.max(1,Math.min(3,Math.floor(slot()*.8/BOWL_W)));
-const halfCat=()=>GW/2*scale();
-const within=x=>halfCat()*2>=W?W/2:Math.max(halfCat(),Math.min(W-halfCat(),x));
-
-// ---------- what falls ----------
-function treat(min){return min>=YARN_MINUTES?'yarn':min>=FISH_MINUTES?'fish':'kibble'}
-function answer(b){
-  if(!b)return;
-  const min=minutes||MINUTES[Math.floor(Math.random()*MINUTES.length)];
-  drops.push({turn:served++,bowl:b,kind:treat(min),y:-10,v:0,landed:false,left:1});
-  set(b,'done');
+function catSprite(pose,f){
+  const key=coat+pose+f;if(sprites.has(key))return sprites.get(key);
+  const p=grid();POSES[pose](p,f);outline(p.g);
+  return sheet(key,p.g,{...COATS[coat],O:COATS[coat].o});
 }
-function dropFloor(d){return d.kind==='yarn'?floorY()-9:floorY()-BOWL_H*bowlScale()}
-function fall(dt){
-  for(const d of drops){
-    if(d.landed){d.y=dropFloor(d);continue}
-    d.v+=620*dt;d.y+=d.v*dt;const end=dropFloor(d);
-    if(d.y<end)continue;
-    d.y=end;d.landed=true;
-    if(d.kind==='yarn'){toys.push({turn:d.turn,bowl:d.bowl,x:bowlX(d.bowl),v:50*(Math.random()<.5?-1:1),spin:0,hits:0})}
+// Stands a sprite on (x,y), its feet at the middle of its lowest row.
+function stand(img,x,y,s,dir=1,spin=0){
+  const w=img.cells[0]*s,h=img.cells[1]*s;
+  ctx.save();ctx.translate(x,y-h/2);ctx.rotate(spin);ctx.scale(dir,1);ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();
+}
+
+// ---------- the room: a back wall with frames, a floor running towards you ----------
+const FRAME_TOP=8,FRAME_H=24,NAME_Y=44,WALL=52,FRONT=8;
+const FAR=.42;          // how large a thing is at the wall, against 1 at the front
+const EDGE=40;          // what falls keeps this far from the side walls
+const inset=()=>W*.05;
+// How far back a cat of scale s may stand with its ears still below the
+// names, so that it never hides a frame.
+function backFor(s){
+  const tall=GH*s,depth=H-WALL,room=depth-tall*(1-FAR);
+  return room>0?WALL+depth*tall*FAR/room:Infinity;
+}
+const WALK=16;          // the least floor, front to back, the cat needs
+function scale(){let s=big;while(s>1&&backFor(s)>nearest()-WALK)s--;return s}
+const near=y=>FAR+(1-FAR)*(y-WALL)/(H-WALL);
+const size=y=>scale()*near(y);
+const thing=y=>Math.max(2,scale()*.75)*near(y);
+const farthest=()=>backFor(scale());
+const nearest=()=>H-FRONT;
+const sides=y=>inset()*(1-(y-WALL)/(H-WALL))+EDGE;
+// Everything on the floor is kept as fractions of it, so a resize moves it along.
+function at(p){const y=farthest()+p.v*(nearest()-farthest()),e=sides(y);return{x:e+p.u*(W-2*e),y}}
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+function put(p,x,y){
+  const lo=farthest(),hi=nearest();y=clamp(y,lo,hi);const e=sides(y);
+  p.u=(x-e)/(W-2*e);p.v=(y-lo)/(hi-lo);
+}
+const LEAN=.6;          // a step towards you covers less of the screen than one sideways
+const apart=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/LEAN);
+const slot=()=>(W-2*inset())/Math.max(1,sessions.length);
+const frameX=s=>inset()+(sessions.indexOf(s)+.5)*slot();
+
+// ---------- what falls out of a frame ----------
+const chance=list=>list[Math.floor(Math.random()*list.length)];
+function treat(min){return min>=MOUSE_MINUTES?'mouse':min>=FISH_MINUTES?chance(['fish','yarn']):'kibble'}
+const FLIGHT=.75;
+function answer(s){
+  if(!s)return;
+  things.push({turn:dropped++,kind:treat(minutes||chance(MINUTES)),u:Math.random(),v:Math.random(),
+    from:frameX(s)/W,air:0,landed:false,left:1,hits:0,vx:0,vy:0,spin:0,dir:1,chased:0,think:0});
+  set(s,'done');
+}
+function fly(t,dt){t.air+=dt;if(t.air>=FLIGHT||reduce)t.landed=true}
+function roll(t,dt){
+  if(reduce)return;
+  const p=at(t),x=p.x+t.vx*dt,y=p.y+t.vy*dt;
+  put(t,x,y);t.spin+=t.vx*dt/10;
+  if(t.u<0||t.u>1){t.u=clamp(t.u,0,1);t.vx=-t.vx}
+  if(y<farthest()||y>nearest())t.vy=-t.vy;
+  const slow=Math.exp(-1.7*dt);t.vx*=slow;t.vy*=slow;
+}
+const SECOND_WIND=2;
+const TIRED=6.5;        // seconds of chase after which a mouse can run no more
+function scurry(m,dt){
+  if(m.caught||reduce)return;
+  const p=at(m),c=at(cat),hunted=cat.task?.thing===m&&cat.task.seen;
+  m.think-=dt;
+  if(m.think<=0){
+    const away=Math.atan2((p.y-c.y)/LEAN,p.x-c.x);
+    const angle=hunted?away+(Math.random()-.5)*2.4:Math.random()*Math.PI*2;
+    const pace=hunted?92*Math.max(0,1-m.chased/TIRED):Math.random()<.35?0:38;
+    m.vx=Math.cos(angle)*pace*scale();m.vy=Math.sin(angle)*pace*scale()*LEAN;
+    m.think=hunted?.25+Math.random()*.3:.4+Math.random()*.6;
   }
-  drops=drops.filter(d=>!(d.landed&&d.kind==='yarn'));
-  for(const t of toys){
-    t.x+=t.v*dt;t.spin+=t.v*dt/9;t.v*=Math.exp(-1.6*dt);
-    if(t.x<12||t.x>W-12){t.x=Math.max(12,Math.min(W-12,t.x));t.v=-t.v}
+  const x=p.x+m.vx*dt,y=p.y+m.vy*dt;put(m,x,y);
+  if(m.u<0||m.u>1){m.u=clamp(m.u,0,1);m.vx=-m.vx}
+  if(y<farthest()||y>nearest())m.vy=-m.vy;
+  if(Math.abs(m.vx)>1)m.dir=m.vx<0?-1:1;
+}
+function moveThings(dt){
+  for(const t of things){
+    if(!t.landed)fly(t,dt);
+    else if(t.kind==='yarn')roll(t,dt);
+    else if(t.kind==='mouse')scurry(t,dt);
   }
-  for(const p of puffs)p.t+=dt;puffs=puffs.filter(p=>p.t<.6);
+  for(const p of puffs)p.t+=dt;puffs=puffs.filter(p=>p.t<PUFF);
+}
+function remove(t){
+  const p=at(t);things=things.filter(x=>x!==t);puffs.push({...p,t:0});
 }
 
 // ---------- what the cat does ----------
 // The higher number wins and interrupts the lower one.
-const FLEE=4,FEED=3,CALL=2,ROAM=1,REST=0;
+const FLEE=4,PLAY=3,CALL=2,ROAM=1,REST=0;
 const HITS_PER_YARN=3;
 const EAT_SECONDS={kibble:2.2,fish:3.6};
-const cat={x:200,dir:1,pose:'sit',task:null};
-const reachable=()=>[...toys.map(toy=>({toy,turn:toy.turn})),...drops.filter(d=>d.landed).map(drop=>({drop,turn:drop.turn}))].sort((a,b)=>a.turn-b.turn);
-const inState=st=>bowls.filter(b=>b.state===st);
+const RUG={u:.72,v:.55};
+const cat={u:.3,v:.5,dir:1,pose:'sit',lift:0,task:null};
+const inState=st=>sessions.filter(s=>s.state===st);
 function wanted(){
   if(cat.task?.want===FLEE)return FLEE;
-  if(drops.length||toys.length)return FEED;
+  if(things.length)return PLAY;
   if(inState('blocked').length)return CALL;
   return inState('working').length?ROAM:REST;
 }
-// Stands beside x, on the side it comes from unless the wall is in the way.
-function beside(x,cells){
-  const off=cells*scale();let side=cat.x<=x?1:-1;
-  const room=s=>within(x-s*off)===x-s*off;
-  if(!room(side)&&room(-side))side=-side;
-  return{x:within(x-side*off),face:side};
+const roomFor=(x,y)=>{const half=GW/2*size(y);return half*2>=W?W/2:clamp(x,half,W-half)};
+// Beside p, on the side the cat comes from unless the wall is in the way.
+function beside(p,cells){
+  const off=cells*size(p.y),x=at(cat).x;let side=x<=p.x?1:-1;
+  const fits=s=>roomFor(p.x-s*off,p.y)===p.x-s*off;
+  if(!fits(side)&&fits(-side))side=-side;
+  return{x:roomFor(p.x-side*off,p.y),y:p.y-1,face:side};
 }
-function rotate(list,key){const i=list.indexOf(cat[key]);const b=list[(i+1)%list.length];cat[key]=b;return b}
+// Sitting under a frame, its tail towards the middle of the room.
+const SIT_HALF=10,SIT_OFF=4.5;
+function under(s){
+  const y=farthest(),x=frameX(s),face=x<W/2?-1:1,cell=size(y);
+  return{x:clamp(x,SIT_HALF*cell,W-SIT_HALF*cell)+face*SIT_OFF*cell,y,face};
+}
+const place=(u,v)=>()=>{const p=at({u,v});return{x:roomFor(p.x,p.y),y:p.y}};
+function rotate(list,key){const s=list[(list.indexOf(cat[key])+1)%list.length];cat[key]=s;return s}
 function choose(want){
-  if(want===FEED){
-    const next=reachable()[0];
-    if(!next)return{want,pose:'sit',time:.15,face:drops[0]&&bowlX(drops[0].bowl)<cat.x?-1:1};
-    if(next.toy)return{want,toy:next.toy,pose:'bat',time:.55,fast:true};
-    return{want,drop:next.drop,...beside(bowlX(next.drop.bowl),8.5),pose:'eat',time:next.drop.left*EAT_SECONDS[next.drop.kind],fast:true};
+  if(want===PLAY){
+    const next=things.filter(t=>t.landed).sort((a,b)=>a.turn-b.turn)[0];
+    if(!next)return{want,pose:'sit',time:.15};
+    if(next.kind==='mouse')return{want,thing:next};
+    if(next.kind==='yarn')return{want,thing:next,to:()=>beside(at(next),10),pose:'bat',time:.55,fast:true};
+    return{want,thing:next,to:()=>beside(at(next),8.5),pose:'eat',time:next.left*EAT_SECONDS[next.kind],fast:true};
   }
-  if(want===CALL){const b=rotate(inState('blocked'),'called');return{want,bowl:b,need:'blocked',...beside(bowlX(b),13),pose:'meow',time:6}}
-  if(want===ROAM){
-    if(Math.random()<.45){const b=rotate(inState('working'),'visited');return{want,bowl:b,need:'working',...beside(bowlX(b),13),pose:'sit',time:4}}
-    return{want,x:within(Math.random()*W),pose:'sit',time:2+Math.random()*3};
+  if(want===CALL){
+    const s=rotate(inState('blocked'),'called');
+    return{want,session:s,to:()=>under(s),pose:'meow',time:6};
   }
-  // Between two bowls, where neither hides it.
-  const gap=slot();
-  return{want,x:within(bowls.length>1?Math.max(1,Math.min(bowls.length-1,Math.round(cat.x/gap)))*gap:cat.x),pose:'sleep',time:1e9};
+  if(want===ROAM)return{want,to:place(Math.random(),Math.random()),pose:'sit',time:2+Math.random()*3};
+  return{want,to:place(RUG.u,RUG.v),pose:'sleep',time:Infinity};
 }
-function scare(b){
-  const away=cat.x<bowlX(b)?-1:1,far=Math.min(260,W*.4);
-  let x=within(cat.x+away*far);if(Math.abs(x-cat.x)<40)x=within(cat.x-away*far);
-  cat.task={want:FLEE,x,jolt:.9,face:-away,pose:'sit',time:.6,fast:true};
+function scare(s){
+  // A fright makes it drop the mouse, which gets a short second run.
+  const held=cat.task?.thing;if(held?.caught){held.caught=false;held.chased=TIRED-SECOND_WIND}
+  const x=at(cat).x,away=x<frameX(s)?-1:1,u=clamp(cat.u+away*.4,0,1);
+  cat.task={want:FLEE,jolt:.9,face:-away,to:place(Math.abs(u-cat.u)<.1?clamp(cat.u-away*.4,0,1):u,1),pose:'sit',time:.6,fast:true};
 }
 function stale(t){
-  if(t.drop)return!drops.includes(t.drop);
-  if(t.toy)return!toys.includes(t.toy);
-  return t.bowl&&(!bowls.includes(t.bowl)||t.bowl.state!==t.need);
+  if(t.thing)return!things.includes(t.thing);
+  return t.session&&(!sessions.includes(t.session)||t.session.state!=='blocked');
+}
+// One step towards p; true once there.
+function step(p,pace,dt,pose){
+  const c=at(cat),far=apart(p,c),go=pace*scale()*dt;
+  if(far<=Math.max(2,go)||reduce){put(cat,p.x,p.y);return true}
+  if(Math.abs(p.x-c.x)>1)cat.dir=p.x<c.x?-1:1;
+  cat.pose=pose;put(cat,c.x+(p.x-c.x)*go/far,c.y+(p.y-c.y)*go/far);return false;
 }
 function finish(t){
-  if(t.drop){drops=drops.filter(d=>d!==t.drop);puffs.push({x:cat.x,y:floorY()-GH*scale(),t:0})}
-  if(t.toy){
-    t.toy.hits++;t.toy.v=(t.face||1)*(210+Math.random()*90);
-    if(t.toy.hits>HITS_PER_YARN){toys=toys.filter(y=>y!==t.toy);puffs.push({x:t.toy.x,y:floorY()-30,t:0})}
+  if(t.pose==='eat')remove(t.thing);
+  if(t.pose==='bat'){
+    const y=t.thing;y.hits++;y.vx=cat.dir*(210+Math.random()*90);y.vy=(Math.random()-.5)*150;
+    if(y.hits>=HITS_PER_YARN)remove(y);
   }
   cat.task=null;
 }
-function live(dt){
-  let t=cat.task;
-  const want=wanted();
-  if(!t||t.want!==want||stale(t)){t=cat.task=choose(want)}
-  if(t.jolt>0){t.jolt-=dt;cat.pose='scared';cat.dir=t.face;return}
-  if(t.toy)Object.assign(t,beside(t.toy.x,11));
-  const goal=t.x==null?cat.x:t.x,gap=goal-cat.x;
-  const step=(t.fast?85:22)*scale()*dt;
-  if(!t.there&&Math.abs(gap)>Math.max(2,t.toy?step:0)){
-    cat.dir=gap<0?-1:1;cat.pose=t.fast?'run':'walk';
-    cat.x+=reduce?gap:Math.sign(gap)*Math.min(step,Math.abs(gap));return;
+const STALK=1.1,LEAP=.32,HOLD=.9,MISSED=.35;
+const LEAP_CELLS=26,CATCH_CELLS=7,LEAP_LIFT=5;
+function hunt(t,dt){
+  const m=t.thing;
+  if(m.caught){
+    t.hold=(t.hold??HOLD)-dt;cat.pose='crouch';
+    if(t.hold<=0){remove(m);cat.task=null}
+    return;
   }
-  t.there=true;if(t.face)cat.dir=t.face;cat.pose=t.pose;t.time-=dt;
-  if(t.drop)t.drop.left=Math.max(0,t.time/EAT_SECONDS[t.drop.kind]);
+  m.chased+=dt;
+  if(t.leap)return leap(t,m,dt);
+  if(t.pause>0){t.pause-=dt;cat.pose='crouch';return}
+  const goal=beside(at(m),8);
+  if(!t.seen&&m.chased<STALK){step(goal,10,dt,'crouch');cat.pose='crouch';return}
+  t.seen=true;
+  const there=step(goal,86,dt,'run');
+  if(there||apart(goal,at(cat))<LEAP_CELLS*scale()){
+    const from=at(cat);t.leap={t:0,from,to:goal};cat.dir=goal.face;m.think=0;
+  }
+}
+function leap(t,m,dt){
+  const l=t.leap;l.t=reduce?1:Math.min(1,l.t+dt/LEAP);
+  put(cat,l.from.x+(l.to.x-l.from.x)*l.t,l.from.y+(l.to.y-l.from.y)*l.t);
+  cat.pose='leap';cat.lift=Math.sin(l.t*Math.PI)*LEAP_LIFT;
+  if(l.t<1)return;
+  t.leap=null;
+  const c=at(cat),paws={x:c.x+cat.dir*8*size(c.y),y:c.y};
+  if(apart(paws,at(m))<CATCH_CELLS*scale()){m.caught=true;put(m,paws.x,paws.y+1)}
+  else t.pause=MISSED;
+}
+function live(dt){
+  cat.lift=0;
+  let t=cat.task;const want=wanted();
+  if(!t||t.want!==want||stale(t))t=cat.task=choose(want);
+  if(t.jolt>0){t.jolt-=dt;cat.pose='scared';cat.dir=t.face;return}
+  if(t.thing?.kind==='mouse')return hunt(t,dt);
+  if(t.to&&!t.there){
+    const p=t.to();
+    if(!step(p,t.fast?85:22,dt,t.fast?'run':'walk'))return;
+    t.there=true;if(p.face)cat.dir=p.face;
+  }
+  cat.pose=t.pose;t.time-=dt;
+  if(t.pose==='eat')t.thing.left=Math.max(0,t.time/EAT_SECONDS[t.thing.kind]);
   if(t.time<=0)finish(t);
 }
 
 // ---------- painting ----------
-const alpha=(hex,a)=>hex+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
-function pixels(rows,colors,x,y,s){
-  rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k]){ctx.fillStyle=colors[k];ctx.fillRect(Math.round(x)+i*s,Math.round(y)+j*s,s,s)}}));
+const alpha=(hex,a)=>hex+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0');
+function pixels(rows,color,x,y,s){
+  ctx.fillStyle=color;
+  rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')ctx.fillRect(Math.round(x)+i*s,Math.round(y)+j*s,s,s)}));
 }
-const BOWL=['.llllllllllllll.','lddddddddddddddl','kkkkkkkkkkkkkkkk','.kkkkkkkkkkkkkk.','.khhkkkkkkkkkkk.','..kkkkkkkkkkkk..','...ffffffffff...'];
-const TIPPED=['..ffkkkkkkll....','.fkkkkkkkldl....','.fkkkkkkkdddl...','..fkkkkkkddl....','...fkkkkldl..g..','....fkkkll.g.gg.','.....fkkl.ggg.gg'];
 const MARKS={
   blocked:['.yyy.','y...y','....y','..yy.','..y..','.....','..y..'],
   done:['......y','.....yy','y...yy.','yy.yy..','.yyy...','..y....'],
   error:['y...y','.y.y.','..y..','.y.y.','y...y']
 };
-const FISH=['..bbbb...b','.bbbbbb.bb','bebbbbbbbb','bbbbbbb.bb','..bbbb...b'];
-const KIBBLE=['..kk.kk..','kkkkkkkkk'];
+const FISH=['..dddd...d.','.dbbbbd.dbd','dbebbbbdbbd','dbbbbbbbbbd','dbbbbbbdbbd','.dwwwwd.dbd','..dddd...d.'];
 const YARN=['..rrr..','.rrlrr.','rlrrlrr','rrlrrlr','rrrlrrr','.rrrlr.','..rrr..'];
-const FISH_INK={b:'#9cc4de',e:'#1c222c'},KIBBLE_INK={k:'#b9803f'},YARN_INK={r:'#e0607e',l:'#ffb3c4'};
-function shade(hex,f){const n=parseInt(hex.slice(1),16);return'#'+[16,8,0].map(s=>Math.min(255,Math.round((n>>s&255)*f)).toString(16).padStart(2,'0')).join('')}
+const MICE=[
+  ['..........oo..','.....ooooogpo.','o...oggggggggo','.o.oggggggegggo','..oogggggggggp','...ogwwwwwwgo.','....oo...oo...'],
+  ['..........oo..','.....ooooogpo.','.o..oggggggggo','o..oggggggeggo','.ooogggggggggp','...ogwwwwwwgo.','...oo.....oo..']
+].map(rows=>rows.map(r=>r.slice(0,14)));
+const INK={fish:{b:'#8fbfdb',d:'#3f6d8c',e:'#1c222c',w:'#e3f1f8'},yarn:{r:'#e0607e',l:'#ffb3c4'},mouse:{o:'#5b6070',g:'#c3c8d4',w:'#f1f3f7',e:'#1c222c',p:'#f2a0a0'}};
+// Where each piece of a spilt handful lies, in cells from its middle.
+const CRUMBS=[[0,0],[-4,-1],[4,1],[-2,2],[3,-2],[-6,1],[7,0],[1,3]];
+const HEART=['.r.r.','rrrrr','rrrrr','.rrr.','..r..'];
+const PUFF=.7;
+function quad(color,a,b,c,d){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.fill()}
+const ROWS=7,TILE=96;
+// The floor's x at depth y for the part f of the way across it.
+const across=(f,y)=>{const e=inset()*(1-(y-WALL)/(H-WALL));return e+f*(W-2*e)};
 function room(){
-  const fy=floorY();
-  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#12151c';ctx.fillRect(0,fy-12,W,H-fy+12);
-  ctx.fillStyle='#232936';ctx.fillRect(0,fy-13,W,2);
-}
-function food(d,x,s){
-  if(d.kind==='fish'){
-    const w=Math.ceil(10*d.left);ctx.save();ctx.beginPath();ctx.rect(x-5*s,0,w*s,H);ctx.clip();
-    pixels(FISH,FISH_INK,x-5*s,d.y-(d.landed?3:5)*s,s);ctx.restore();
-  }else if(d.kind==='kibble'){
-    pixels(d.left>.5?KIBBLE:KIBBLE.slice(1),KIBBLE_INK,x-4.5*s,d.y-(d.left>.5?1:0)*s,s);
-  }else pixels(YARN,YARN_INK,x-10,d.y-10,3);
-}
-function steam(x,y,s){
-  for(let k=0;k<3;k++){
-    const t=(clock*.55+k/3)%1,sx=x+(k-1)*4*s+Math.round(Math.sin(t*6+k)*1.4)*s;
-    ctx.fillStyle=alpha(P.working,1-t*t);ctx.fillRect(Math.round(sx),Math.round(y-3*s-t*10*s),2*s,3*s);
+  const e=inset();
+  ctx.fillStyle='#141821';ctx.fillRect(0,0,W,WALL);
+  quad('#0f1219',[0,0],[e,0],[e,WALL],[0,H]);quad('#0f1219',[W,0],[W-e,0],[W-e,WALL],[W,H]);
+  const cols=Math.max(4,Math.round(W/TILE)),line=r=>WALL+(H-WALL)*(r/ROWS)**1.45;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<cols;c++){
+    const y0=line(r),y1=line(r+1);
+    quad((r+c)%2?'#1c212c':'#232a37',[across(c/cols,y0),y0],[across((c+1)/cols,y0),y0],[across((c+1)/cols,y1),y1],[across(c/cols,y1),y1]);
   }
+  ctx.fillStyle='#343d4e';ctx.fillRect(e,WALL-2,W-2*e,2);
+  rug();
 }
-function mark(st,x,y,s){
-  const rows=MARKS[st];if(!rows)return;
-  const m=Math.max(2,s),w=rows[0].length*m,h=rows.length*m,top=Math.round(y-h-4*s-(st==='blocked'?Math.round(Math.abs(Math.sin(clock*3))*2)*m:0));
-  ctx.fillStyle=alpha(P.bg,.82);ctx.fillRect(Math.round(x-w/2)-m,top-m,w+2*m,h+2*m);
-  pixels(rows,{y:P[st]},x-w/2,top,m);
+function rug(){
+  const p=at(RUG),w=17*size(p.y),h=5*size(p.y);
+  ctx.fillStyle='#3a2f4d';ctx.beginPath();ctx.ellipse(p.x,p.y-h*.4,w,h,0,0,7);ctx.fill();
+  ctx.strokeStyle='#5c4a78';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-h*.4,w*.82,h*.76,0,0,7);ctx.stroke();
+}
+function shadow(x,y,w){ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(x,y,w,w*.22,0,0,7);ctx.fill()}
+const frameW=()=>Math.min(34,Math.floor(slot()*.8));
+function paintFrame(s){
+  const w=frameW(),x=Math.round(frameX(s)),c=P[s.state],m=2,mid=FRAME_H/2;
+  ctx.save();ctx.translate(x,FRAME_TOP);
+  if(s.state==='error')ctx.rotate(.3);
+  ctx.fillStyle=c;ctx.fillRect(-w/2,0,w,FRAME_H);
+  ctx.fillStyle=P.bg;ctx.fillRect(-w/2+2,2,w-4,FRAME_H-4);
+  if(s.state!=='idle'){ctx.fillStyle=alpha(c,.16);ctx.fillRect(-w/2+2,2,w-4,FRAME_H-4)}
+  if(s.state==='working')for(let k=-1;k<2;k++){
+    const h=Math.round((5+4*Math.sin(clock*5+k*1.7))/2)*2;ctx.fillStyle=c;ctx.fillRect(k*5-1.5,FRAME_H-5-h,3,h);
+  }
+  const rows=MARKS[s.state];
+  if(rows){
+    const hop=s.state==='blocked'?Math.round(Math.sin(clock*5)):0;
+    pixels(rows,c,-rows[0].length*m/2,mid-rows.length*m/2+hop,m);
+  }
+  ctx.restore();
 }
 function fit(text,room){
   if(ctx.measureText(text).width<=room)return text;
   let n=text.length;while(n>1&&ctx.measureText(text.slice(0,n)+'…').width>room)n--;
   return text.slice(0,n)+'…';
 }
-function paintBowl(b){
-  const x=bowlX(b),s=bowlScale(),y=floorY()-BOWL_H*s+4,c=P[b.state],tipped=b.state==='error';
-  const waiting=drops.find(d=>d.bowl===b&&d.landed);
-  const ink={k:c,h:shade(c,1.25),l:shade(c,.75),d:shade(c,.3),f:shade(c,.55),g:KIBBLE_INK.k};
-  pixels(tipped?TIPPED:BOWL,ink,x-BOWL_W/2*s,y,s);
-  if(waiting)food(waiting,x,s);
-  if(b.state==='working')steam(x,y,s);
-}
-function paintMark(b){
-  // The food itself says an answer came; a tick over it would hide the cat's face.
-  if(b.state==='done'&&drops.some(d=>d.bowl===b&&d.landed))return;
-  const s=bowlScale();
-  mark(b.state,bowlX(b),floorY()-BOWL_H*s+4,s);
-}
 function paintNames(){
-  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  for(const b of bowls){ctx.fillStyle=hover===b?P.fg:alpha(P.fg,.65);ctx.fillText(fit(b.name,slot()-6),bowlX(b),H-6)}
+  ctx.font='11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(const s of sessions){ctx.fillStyle=hover===s?P.fg:alpha(P.fg,.7);ctx.fillText(fit(s.name,slot()-6),frameX(s),NAME_Y)}
   if(!hover)return;
-  const w=Math.min(W-8,ctx.measureText(hover.name).width+14),x=Math.max(w/2+4,Math.min(W-w/2-4,bowlX(hover)));
-  ctx.fillStyle='#2a3140';ctx.fillRect(x-w/2,H-21,w,20);
-  ctx.fillStyle=P.fg;ctx.fillText(hover.name,x,H-6,w-8);
+  const w=Math.min(W-8,ctx.measureText(hover.name).width+14),x=clamp(frameX(hover),w/2+4,W-w/2-4);
+  ctx.fillStyle='#2a3140';ctx.fillRect(x-w/2,NAME_Y-12,w,17);
+  ctx.fillStyle=P.fg;ctx.fillText(hover.name,x,NAME_Y,w-8);
 }
-const RATE={walk:7,run:11,eat:5,sit:.8,meow:1.6,bat:4,sleep:.9,scared:12};
+function paintThing(t){
+  let{x,y}=at(t),up=0;const s=thing(y);
+  if(!t.landed){
+    const p=t.air/FLIGHT,x0=t.from*W;
+    shadow(x0+(x-x0)*p,WALL+(y-WALL)*p,5*s*p);
+    x=x0+(x-x0)*p;up=(y-FRAME_TOP-FRAME_H)*(1-p)+Math.sin(p*Math.PI)*12;
+  }
+  if(t.kind==='kibble'){
+    const spread=t.landed?s:s*.35;
+    for(const[i,j]of CRUMBS.slice(0,Math.ceil(CRUMBS.length*t.left))){ctx.fillStyle='#d39a52';ctx.fillRect(x+i*spread-s,y-up+j*spread*.6-s*1.4,s*1.8,s*1.5);ctx.fillStyle='#8a5a28';ctx.fillRect(x+i*spread-s,y-up+j*spread*.6-s*.3,s*1.8,s*.5)}
+    return;
+  }
+  if(t.landed)shadow(x,y,5*s);
+  if(t.kind==='fish'){
+    ctx.save();ctx.beginPath();ctx.rect(x-6*s,0,12*s*t.left,H);ctx.clip();stand(sheet('fish',FISH,INK.fish),x,y-up,s);ctx.restore();
+  }else if(t.kind==='yarn')stand(sheet('yarn',YARN,INK.yarn),x,y-up,s*1.15,1,Math.round(t.spin/(Math.PI/2))*Math.PI/2);
+  else{
+    const running=t.landed&&!t.caught&&Math.hypot(t.vx,t.vy)>4,f=running?Math.floor(clock*14)%2:0;
+    stand(sheet('mouse'+f,MICE[f],INK.mouse),x,y-up,s,t.dir);
+  }
+}
+const RATE={walk:7,run:11,eat:5,sit:.8,meow:1.6,bat:4,sleep:.9,scared:12,crouch:6,leap:1};
 function paintCat(){
-  const s=scale(),f=Math.floor(clock*RATE[cat.pose])%4,w=GW*s,h=GH*s,y=floorY()-h+s;
-  ctx.fillStyle='#00000055';ctx.fillRect(Math.round(cat.x-10*s),floorY(),20*s,s);
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(cat.x),y);ctx.scale(cat.dir,1);
-  ctx.drawImage(sprite(cat.pose,f),-w/2,0,w,h);ctx.restore();
+  const{x,y}=at(cat),s=size(y),f=Math.floor(clock*RATE[cat.pose])%4,top=y-GH*s;
+  shadow(['sit','meow','bat'].includes(cat.pose)?x-cat.dir*SIT_OFF*s:x,y,11*s);stand(catSprite(cat.pose,f),x,y+s-cat.lift*s,s,cat.dir);
   ctx.font='600 13px "JetBrains Mono",monospace';ctx.textAlign='center';
   if(cat.pose==='sleep'){
     const t=clock*.4%1;ctx.fillStyle=alpha(P.fg,.8*(1-t));
-    ctx.fillText(t<.5?'z':'zZ',cat.x+cat.dir*(8*s+t*8),y+11*s-t*14);
+    ctx.fillText(t<.5?'z':'zZ',x+cat.dir*(8*s+t*8),top+11*s-t*14);
   }
-  if(cat.pose==='meow'&&(f%2||reduce)){ctx.fillStyle=P.blocked;ctx.fillText('喵！',cat.x-cat.dir*(9*s+10),Math.max(14,y+6*s))}
+  if(cat.pose==='meow'&&(f%2||reduce)){ctx.fillStyle=P.blocked;ctx.fillText('喵！',x-cat.dir*(9*s+12),top+7*s)}
 }
-const HEART=['.r.r.','rrrrr','rrrrr','.rrr.','..r..'];
 function paint(){
-  room();
-  if(!bowls.length)paintEmpty();
-  paintCat();
-  bowls.forEach(paintBowl);
-  for(const t of toys){ctx.save();ctx.translate(Math.round(t.x),floorY()-7);ctx.rotate(Math.round(t.spin/(Math.PI/2))*Math.PI/2);pixels(YARN,YARN_INK,-10.5,-10.5,3);ctx.restore()}
-  for(const d of drops)if(!d.landed)food(d,bowlX(d.bowl),bowlScale());
-  bowls.forEach(paintMark);
-  for(const p of puffs){ctx.globalAlpha=1-p.t/.6;pixels(HEART,{r:'#ff7d95'},p.x-7,Math.max(4,p.y+14-p.t*24),3);ctx.globalAlpha=1}
+  room();sessions.forEach(paintFrame);
+  if(!sessions.length)paintEmpty();
   paintNames();
+  // Farthest first, so what is nearer covers what is behind it.
+  const onFloor=[{y:at(cat).y,draw:paintCat},...things.map(t=>({y:at(t).y,draw:()=>paintThing(t)}))];
+  onFloor.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+  for(const p of puffs){ctx.globalAlpha=1-p.t/PUFF;pixels(HEART,'#ff7d95',p.x-7,p.y-30-p.t*26,3);ctx.globalAlpha=1}
 }
 function paintEmpty(){
-  ctx.font='13px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=P.idle;
+  ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=alpha(P.fg,.6);
   const lines=[''];
-  for(const w of EMPTY_MESSAGE.split(' ')){const l=lines[lines.length-1];if(l&&ctx.measureText(l+' '+w).width>W-24)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w}
-  lines.forEach((l,i)=>ctx.fillText(l,W/2,20+i*17));
+  for(const w of EMPTY_MESSAGE.split(' ')){const l=lines[lines.length-1];if(l&&ctx.measureText(l+' '+w).width>W-2*inset()-12)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w}
+  lines.forEach((l,i)=>ctx.fillText(l,W/2,18+i*15));
 }
 
 // ---------- loop ----------
 let last=performance.now(),autoT=0;
 const busy=()=>inState('working').length+inState('blocked').length;
 function demo(){
-  const b=bowls[Math.floor(Math.random()*bowls.length)],r=Math.random();if(!b)return;
-  if(b.state==='working'){if(r<.45&&drops.length+toys.length<2)answer(b);else if(r<.55)set(b,'blocked');else if(r<.6)set(b,'error')}
-  else if(b.state==='blocked'){if(r<.4)set(b,'working')}
-  else if(b.state==='error'){if(r<.4)set(b,'working')}
-  else if(r<.35&&busy()<3)set(b,'working');
-  else if(b.state==='done'&&r<.5&&!drops.some(d=>d.bowl===b))set(b,'idle');
+  const s=chance(sessions),r=Math.random();if(!s)return;
+  if(s.state==='working'){if(r<.45&&things.length<2)answer(s);else if(r<.55)set(s,'blocked');else if(r<.6)set(s,'error')}
+  else if(s.state==='blocked'||s.state==='error'){if(r<.4)set(s,'working')}
+  else if(r<.35&&busy()<3)set(s,'working');
+  else if(s.state==='done'&&r<.5)set(s,'idle');
 }
 function tick(now){
-  const dt=Math.max(0,Math.min((now-last)/1000,.1));last=now;clock+=reduce?0:dt;
+  const dt=clamp((now-last)/1000,0,.1);last=now;clock+=reduce?0:dt;
   if(auto){autoT+=dt;if(autoT>1.4){autoT=0;demo()}}
-  fall(dt);live(dt);
+  moveThings(dt);live(dt);
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
   paint();requestAnimationFrame(tick);
 }
 
 // ---------- UI ----------
-function size(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cat.x=within(cat.x);if(cat.task?.x!=null)cat.task=null}
-function clearTreats(b){drops=drops.filter(d=>d.bowl!==b);toys=toys.filter(t=>t.bowl!==b)}
-function set(b,st){
-  if(st==='error'&&b.state!=='error'){clearTreats(b);scare(b)}
-  b.state=st;renderList();
+function resize(){W=cv.clientWidth;cv.style.height=H+'px';cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+function set(s,st){
+  if(st==='error'&&s.state!=='error')scare(s);
+  s.state=st;renderList();
 }
 function setCount(n){
-  while(bowls.length>n){const b=bowls.pop();clearTreats(b);if(hover===b)hover=null}
-  while(bowls.length<n){const i=bowls.length;bowls.push({base:NAMES[i],state:START[i]})}
-  if(cat.task?.want!==FLEE)cat.task=null;
+  sessions.length=Math.min(sessions.length,n);
+  if(!sessions.includes(hover))hover=null;
+  while(sessions.length<n){const i=sessions.length;sessions.push({base:NAMES[i],state:START[i]})}
   rename();
 }
-function rename(){for(const b of bowls)b.name=b.base+(longNames?LONG_TAIL:'');renderList()}
+function rename(){for(const s of sessions)s.name=s.base+(longNames?LONG_TAIL:'');renderList()}
 function stopAuto(){auto=false;for(const x of document.querySelectorAll('#auto button'))x.setAttribute('aria-pressed',x.dataset.a==='0')}
 function renderList(){
-  document.getElementById('list').innerHTML=bowls.map((b,i)=>`<div class="who"><span class="n" title="${b.name}">${b.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${b.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('');
+  document.getElementById('list').innerHTML=sessions.map((s,i)=>`<div class="who"><span class="n" title="${s.name}">${s.name}</span><div class="seg" data-i="${i}">${STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${s.state===k}">${t}</button>`).join('')}</div><button class="act" data-ans="${i}">答完一題</button></div>`).join('');
 }
 function seg(id,fn){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===t);fn(t.dataset)})}
 seg('coat',d=>{coat=d.c});
-seg('big',d=>{big=+d.b;size()});
+seg('big',d=>{big=+d.b});
 seg('long',d=>{minutes=+d.m});
 seg('auto',d=>{auto=d.a==='1'});
 seg('names',d=>{longNames=d.l==='1';rename()});
 document.getElementById('list').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   stopAuto();
-  if(t.dataset.ans)answer(bowls[+t.dataset.ans]);else set(bowls[+t.parentElement.dataset.i],t.dataset.s);
+  if(t.dataset.ans)answer(sessions[+t.dataset.ans]);else set(sessions[+t.parentElement.dataset.i],t.dataset.s);
 });
-const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';size()});
+const hIn=document.getElementById('h');hIn.addEventListener('input',()=>{H=+hIn.value;document.getElementById('hv').textContent=H+' px';resize()});
 const cIn=document.getElementById('cnt');cIn.addEventListener('input',()=>{document.getElementById('cv2').textContent=cIn.value;setCount(+cIn.value)});
-document.getElementById('many').addEventListener('click',()=>{stopAuto();for(const b of bowls)answer(b)});
-const bowlAt=x=>bowls[Math.floor(x/slot())]??null;
-cv.addEventListener('mousemove',e=>{hover=bowlAt(e.offsetX);document.getElementById('hint').textContent=hover?`${hover.name} · 點一下＝答完一題`:'滑鼠移到碗上會顯示名字'});
-cv.addEventListener('mouseleave',()=>{hover=null;document.getElementById('hint').textContent='滑鼠移到碗上會顯示名字'});
-cv.addEventListener('click',e=>answer(bowlAt(e.offsetX)));
-const ro=new ResizeObserver(size);ro.observe(cv);
-size();setCount(10);requestAnimationFrame(tick);
+document.getElementById('many').addEventListener('click',()=>{stopAuto();for(const s of sessions)answer(s)});
+const HINT='滑鼠移到相框上會顯示名字';
+const frameAt=(x,y)=>y<WALL?sessions[Math.floor((x-inset())/slot())]??null:null;
+function point(s){hover=s;cv.style.cursor=s?'pointer':'default';document.getElementById('hint').textContent=s?`${s.name} · 點一下＝答完一題`:HINT}
+cv.addEventListener('mousemove',e=>point(frameAt(e.offsetX,e.offsetY)));
+cv.addEventListener('mouseleave',()=>point(null));
+cv.addEventListener('click',e=>answer(frameAt(e.offsetX,e.offsetY)));
+const ro=new ResizeObserver(resize);ro.observe(cv);
+resize();setCount(10);requestAnimationFrame(tick);
 }
 </script>
 </body>
