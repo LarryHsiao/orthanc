@@ -10,6 +10,8 @@ commit messages on each [GitHub Release](https://github.com/LarryHsiao/orthanc/r
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-30
+
 ### Added
 
 - `Cmd+=`, `Cmd+-` and `Cmd+0` (`Ctrl` on Windows) enlarge, shrink and reset

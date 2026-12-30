@@ -15,9 +15,9 @@ Linux is not supported.
 
 ## Status: shipping
 
-Fifty-one tagged releases stand, `v1.0.0` through `v1.23.1`, for
+Fifty-two tagged releases stand, `v1.0.0` through `v1.24.0`, for
 both platforms. Milestones 0 and 1 are complete and walked by hand
-on macOS and Windows alike. `flutter test` runs 1,481 tests, 10 of them
+on macOS and Windows alike. `flutter test` runs 1,694 tests, 10 of them
 macOS-only and skipped on Windows.
 
 Everything since Milestone 1 has been ordinary feature work.
@@ -440,7 +440,7 @@ pane that wants no color can still set `NO_COLOR` for itself.
 flutter test
 ```
 
-1,481 tests across 101 files, 10 of them macOS-only and skipped elsewhere. The
+1,694 tests across 115 files, 10 of them macOS-only and skipped elsewhere. The
 pure decisions above are unit-tested directly, along with the layout tree,
 title composition, and settings validation and (de)serialization; the pane
 bar, the settings dialog and the link preview card carry widget tests, and
